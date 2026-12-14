@@ -1,0 +1,25 @@
+export default {
+  connects: [
+    { s: 'lambda', dir: 'in', how: 'Automatic logs + metrics (Invocations, Errors, Throttles, Duration)', why: 'Zero-setup visibility into every function.' },
+    { s: 'apigateway', dir: 'in', how: 'Metrics + access logs', why: 'API latency and error rates per route/stage.' },
+    { s: 'sqs', dir: 'in', how: 'Queue metrics', why: 'Backlog and age of oldest message — the key signal for async pipelines.' },
+    { s: 'dynamodb', dir: 'in', how: 'Capacity, throttles, latency metrics', why: 'Spot hot partitions and capacity problems.' },
+    { icon: 'ecs', name: 'ECS / EC2', dir: 'in', how: 'Container Insights / CloudWatch agent', why: 'CPU, memory, and app logs from servers and containers.' },
+    { s: 'sns', dir: 'out', how: 'Alarm action', why: 'Page on-call (PagerDuty, Slack, email) when an alarm fires.' },
+    { s: 'eventbridge', dir: 'out', how: 'Alarm state-change events', why: 'Trigger automation (runbooks, tickets) from alarm transitions.' },
+    { icon: 'codedeploy', name: 'CodeDeploy', dir: 'out', how: 'Alarms as deployment guards', why: 'Automatically roll back a Lambda/ECS deploy when errors spike.' },
+    { icon: 'ec2', name: 'Auto Scaling', dir: 'out', how: 'Scaling policies on alarms/metrics', why: 'Scale capacity on demand (CPU, queue depth).' },
+    { s: 'xray', dir: 'both', how: 'Application Signals · Transaction Search', why: 'Correlate metrics, logs and traces in one view.' },
+    { icon: 'firehose', name: 'Firehose / OpenSearch', dir: 'out', how: 'Logs subscription filters', why: 'Stream logs to S3/OpenSearch/third-party (Splunk, DataDog).' },
+  ],
+  viz: [
+    { nodes: [['s', 'lambda', 'Service', 2.1, 1.15], ['a', null, 'Latency p99', 0, 0, { tone: 'blue' }], ['b', null, 'Errors (5XX %)', 4.2, 0, { tone: 'red' }], ['c', null, 'Traffic (req/s)', 0, 2.3, { tone: 'green' }], ['d', null, 'Saturation\nthrottles · queue age', 4.2, 2.3, { tone: 'amber' }]],
+      edges: [['s', 'a', 'log'], ['s', 'b', 'log'], ['s', 'c', 'log'], ['s', 'd', 'log']] },
+    { nodes: [['l', 'lambda', 'Function', 0, 0], ['j', null, '{"level":"error",\n "requestId":"abc",\n "orderId":123}', 2.7, 0, { tone: 'grey' }], ['q', null, 'Logs Insights\nfilter level="error"\n| stats count() by bin(5m)', 2.7, 1.9, { tone: 'purple' }], ['r', null, '42 errors / 5 min', 5.4, 1.9, { tone: 'red' }]],
+      edges: [['l', 'j', 'log'], ['j', 'q', 'log'], ['q', 'r', 'res']], seq: true },
+    { nodes: [['m', null, 'Metric: 5XX rate', 0, 1, { tone: 'grey' }], ['a', 'r-amazoncloudwatchalarm', 'ALARM\n3 of 5 breaching', 2.5, 1], ['s', 'sns', 'SNS → on-call', 5, 0], ['cd', 'codedeploy', 'Roll back deploy', 5, 2]],
+      edges: [['m', 'a', 'fail'], ['a', 's', 'event'], ['a', 'cd', 'event']], seq: true },
+    { nodes: [['c', 'cloudwatch', 'CloudWatch', 0, 1.2], ['s', null, 'Synthetics canaries', 3, 0, { tone: 'green' }], ['m', null, 'Metric filters', 3, 0.8, { tone: 'blue' }], ['sub', null, 'Subscription filters', 3, 1.6, { tone: 'purple' }], ['ci', null, 'Contributor Insights', 3, 2.4, { tone: 'amber' }]],
+      edges: [['c', 's', 'log'], ['c', 'm', 'log'], ['c', 'sub', 'log'], ['c', 'ci', 'log']], seq: true, step: 0.5 },
+  ],
+};

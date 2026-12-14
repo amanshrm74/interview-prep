@@ -1,0 +1,27 @@
+export default {
+  connects: [
+    { s: 'lambda', dir: 'out', how: 'Lambda event source mapping polls, batches, deletes on success', why: 'Serverless consumers that scale with queue depth (your poller → Lambda + SQS migration).' },
+    { s: 'sns', dir: 'in', how: 'Queue subscribed to a topic (queue policy allows SNS)', why: 'Durable fan-out: each consumer gets its own buffered copy with retries and DLQ.' },
+    { s: 'eventbridge', dir: 'in', how: 'Rule target', why: 'Route matching domain events into a work queue for one consumer.' },
+    { s: 's3', dir: 'in', how: 'Bucket event notification', why: 'Queue upload events so processing can be throttled and retried.' },
+    { s: 'apigateway', dir: 'in', how: 'AWS service integration: SendMessage', why: 'Accept requests and return 202 immediately — async API pattern.' },
+    { s: 'stepfunctions', dir: 'both', how: 'SendMessage task · .waitForTaskToken', why: 'Hand work to a queue-based worker and pause the workflow until it reports back.' },
+    { icon: 'ecs', name: 'ECS / Fargate workers', dir: 'out', how: 'Workers long-poll ReceiveMessage; scale on queue depth', why: 'Long-running or heavy consumers (> 15 min, big memory) that don\'t fit Lambda.' },
+    { s: 'cloudwatch', dir: 'out', how: 'Metrics: AgeOfOldestMessage, Visible, DLQ depth', why: 'Alarm when consumers fall behind or poison messages pile up.' },
+    { icon: 'kms', name: 'KMS', dir: 'out', how: 'SSE-KMS', why: 'Encrypt message bodies with keys you control (also needs SNS/producers allowed in the key policy).' },
+  ],
+  viz: [
+    { nodes: [['p', 'lambda', 'Producer: 1 2 3', 0, 1], ['sq', 'sqs', 'Standard', 2.5, 0], ['fq', 'sqs', 'FIFO', 2.5, 2], ['c1', null, '3 · 1 · 2 · 2(dup)', 5, 0, { tone: 'amber' }], ['c2', null, '1 · 2 · 3', 5, 2, { tone: 'green' }]],
+      edges: [['p', 'sq', 'msg'], ['p', 'fq', 'msg'], ['sq', 'c1', 'msg'], ['fq', 'c2', 'msg']], notes: [[5, 0.65, 'best-effort order', 'amber'], [5, 2.65, 'exact order + dedup', 'green']] },
+    { nodes: [['q', 'sqs', 'orders.fifo', 0, 1], ['g1', null, 'group order-1\nplaced → paid → delivered', 3, 0, { tone: 'blue' }], ['g2', null, 'group order-2\nplaced → cancelled', 3, 2, { tone: 'purple' }], ['w1', 'lambda', 'worker', 6.6, 0], ['w2', 'lambda', 'worker', 6.6, 2]],
+      edges: [['q', 'g1', 'msg'], ['q', 'g2', 'msg'], ['g1', 'w1', 'msg', 'in order'], ['g2', 'w2', 'msg', 'in parallel']] },
+    { nodes: [['q', 'sqs', 'Queue', 0, 0.6], ['p', null, 'Lambda pollers\nbatch of 10', 3, 0.6, { tone: 'purple' }], ['f', 'lambda', 'Function', 3, 2.3]],
+      edges: [['p', 'q', 'req', 'poll', { curve: 0.35 }], ['q', 'p', 'msg', 'batch', { curve: 0.35 }], ['p', 'f', 'msg'], ['f', 'q', 'fail', 'failed IDs only']], seq: true },
+    { nodes: [['q', 'sqs', 'Queue', 0, 1], ['cw', 'cloudwatch', 'CloudWatch', 2.6, 1], ['a1', null, 'AgeOfOldest > 5 min', 6, 0.2, { tone: 'red' }], ['a2', null, 'DLQ visible > 0', 6, 1.8, { tone: 'red' }]],
+      edges: [['q', 'cw', 'log'], ['cw', 'a1', 'fail', 'behind'], ['cw', 'a2', 'fail', 'poison']] },
+    { nodes: [['p', 'lambda', 'Producer', 0, 0.9], ['s3', 's3', 'payload 20 MB', 2.6, 0], ['q', 'sqs', 'message = S3 key', 2.6, 1.8], ['c', 'lambda', 'Consumer', 5.2, 0.9]],
+      edges: [['p', 's3', 'data', 'PUT'], ['p', 'q', 'msg', 'key'], ['q', 'c', 'msg'], ['c', 's3', 'req', 'GET']], seq: true, notes: [[2.6, 2.75, 'claim-check pattern']] },
+    { nodes: [['t', 'sns', 'SNS topic', 0, 0], ['pol', null, 'Queue policy\nallow sns:SendMessage\nif SourceArn = topic', 2.8, 0, { tone: 'purple' }], ['q', 'sqs', 'Queue (SSE-KMS)', 5.9, 0], ['o', 'r-internet', 'Other account', 2.8, 1.8]],
+      edges: [['t', 'pol', 'msg'], ['pol', 'q', 'res', 'allowed'], ['o', 'q', 'fail', 'denied']] },
+  ],
+};

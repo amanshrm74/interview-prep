@@ -42,3 +42,19 @@ scene: {
 ```
 
 Packet kinds: `req` (blue), `res` (green), `data` (amber), `msg` (purple), `event` (pink), `fail` (red, stops and shakes), `log` (grey).
+
+## Extras per subtopic (`data/<topic>/extra/<id>.js`)
+
+```js
+export default {
+  // "Connects to other services" hub. dir: in = other service sends to/calls this one, out = this one calls it, both
+  connects: [{ s: 'lambda' /* or icon + name */, dir: 'in' | 'out' | 'both', how, why }],
+  // one animated diagram per core concept (same order as `concepts`), rendered by assets/js/viz2d.js
+  viz: [{
+    nodes: [[id, icon | null, label, x, y, { tone?, w?, big?, dash? }]],  // icon null = text box
+    edges: [[from, to, kind, label?, { curve?, both?, dash? }]],
+    groups: [[x0, y0, x1, y1, label, tone]], notes: [[x, y, text, tone?]],
+    seq: true,  // animate edges one after another
+  }],
+};
+```

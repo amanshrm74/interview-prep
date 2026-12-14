@@ -54,6 +54,14 @@ async function renderLearn() {
   crumbs(`<a href="index.html">Home</a> › <a href="topic.html?t=${t.id}">${esc(t.title)}</a>`);
 
   const { default: c } = await import(`../../data/${t.id}/${meta.id}.js`);
+  let x = { connects: [], viz: [] };
+  try { x = { ...x, ...(await import(`../../data/${t.id}/extra/${meta.id}.js`)).default }; } catch (e) { console.warn('no extras', e); }
+  const viz = await import('./viz2d.js');
+  const vizSvg = (i) => { try { return x.viz[i] ? `<div class="viz-wrap">${viz.renderViz(x.viz[i])}</div>` : ''; } catch (e) { console.error(e); return ''; } };
+  const conn = x.connects.map((k) => {
+    const s = k.s ? t.subtopics.find((q) => q.id === k.s) : null;
+    return { ...k, name: k.name || s?.title || k.s, icon: k.icon || s?.icon, link: s ? `learn.html?t=${t.id}&s=${s.id}` : null };
+  });
   const done = store.get();
   const prev = t.subtopics[idx - 1], next = t.subtopics[idx + 1];
   const sub = (id) => t.subtopics.find((s) => s.id === id);
@@ -89,7 +97,14 @@ async function renderLearn() {
     <table class="limits">${c.limits.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>
 
     <h2>Core concepts</h2>
-    <div class="concepts">${c.concepts.map((x) => `<div class="card"><h3>${x.h}</h3>${x.html}</div>`).join('')}</div>
+    <div class="concepts">${c.concepts.map((q, i) => `<div class="card concept">${vizSvg(i)}<h3>${q.h}</h3>${q.html}</div>`).join('')}</div>
+
+    ${conn.length ? `<h2>Connects to other services</h2>
+    <p class="muted" style="margin:0 0 8px;font-size:14px">Tap a service to see why they connect and how. <span class="dirkey"><i style="--c:#4da3ff"></i>sends to ${esc(meta.title)}</span> <span class="dirkey"><i style="--c:#ffb347"></i>${esc(meta.title)} sends/calls</span> <span class="dirkey"><i style="--c:#c77dff"></i>both</span></p>
+    <div class="hub-box"><div id="hub"></div><div class="hub-detail" id="hubDetail"></div></div>
+    <div class="conn-list">${conn.map((k, i) => `<div class="card conn" data-i="${i}"><div class="row"><img class="ic" src="${ICON(k.icon)}" alt="">
+      <div><div class="t">${k.link ? `<a href="${k.link}">${esc(k.name)}</a>` : esc(k.name)} <span class="dir d-${k.dir}">${viz.DIR[k.dir].t.split(' ')[0]}</span></div>
+      <div class="how">${esc(k.how)}</div></div></div><p>${k.why}</p></div>`).join('')}</div>` : ''}
 
     <h2>When to use / when not</h2>
     <div class="two"><div class="card use"><h3>Use it when</h3><ul>${c.use.map((x) => `<li>${x}</li>`).join('')}</ul></div>
@@ -117,6 +132,17 @@ async function renderLearn() {
     e.target.checked ? s.add(key) : s.delete(key);
     store.set(s);
   };
+
+  if (conn.length) {
+    const det = $('#hubDetail');
+    viz.renderHub($('#hub'), { icon: meta.icon }, conn, (i) => {
+      document.querySelectorAll('.conn').forEach((el) => el.classList.toggle('on', +el.dataset.i === i));
+      if (i < 0) { det.innerHTML = '<span class="muted">Tap a service around the hub.</span>'; return; }
+      const k = conn[i];
+      det.innerHTML = `<div class="row"><img class="ic" src="${ICON(k.icon)}" alt=""><div><div class="t">${esc(k.name)} <span class="dir d-${k.dir}">${viz.DIR[k.dir].t}</span></div>
+        <div class="how">${esc(k.how)}</div></div></div><p>${k.why}</p>${k.link ? `<a href="${k.link}">Open ${esc(k.name)} ›</a>` : ''}`;
+    });
+  }
 
   try {
     const { FlowScene } = await import('./scene3d.js');

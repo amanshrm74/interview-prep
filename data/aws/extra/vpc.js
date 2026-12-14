@@ -1,0 +1,27 @@
+export default {
+  connects: [
+    { icon: 'ecs', name: 'ECS / EC2', dir: 'both', how: 'Tasks/instances get ENIs in your subnets', why: 'Run app servers privately; security groups control who reaches them.' },
+    { s: 'lambda', dir: 'both', how: 'VPC config → Hyperplane ENIs', why: 'Only when the function must reach private resources (RDS, ElastiCache).' },
+    { icon: 'rds', name: 'RDS / Aurora', dir: 'both', how: 'DB subnet group in private subnets', why: 'Databases with no public IP, reachable only from app security groups.' },
+    { s: 's3', dir: 'out', how: 'Gateway endpoint (route table entry)', why: 'Private, free access to S3 — no NAT data charges.' },
+    { s: 'dynamodb', dir: 'out', how: 'Gateway endpoint', why: 'Private, free access to DynamoDB from private subnets.' },
+    { icon: 'privatelink', name: 'Interface endpoints', dir: 'out', how: 'PrivateLink ENIs for SQS, Secrets Manager, Bedrock, ECR…', why: 'Reach AWS APIs without any internet path.' },
+    { icon: 'elb', name: 'Load balancers', dir: 'in', how: 'ALB/NLB in public subnets', why: 'The only public entry point; forwards to private targets.' },
+    { icon: 'tgw', name: 'Transit Gateway', dir: 'both', how: 'VPC attachments', why: 'Hub-and-spoke connectivity between many VPCs and on-prem.' },
+    { icon: 'vpn', name: 'VPN / Direct Connect', dir: 'both', how: 'Virtual private gateway / TGW', why: 'Hybrid connectivity to hospital/corporate data centres.' },
+    { s: 'route53', dir: 'both', how: 'Private hosted zones · Resolver', why: 'Internal DNS names for services inside the VPC.' },
+    { s: 'cloudwatch', dir: 'out', how: 'VPC Flow Logs', why: 'Accepted/rejected traffic records for debugging and security.' },
+  ],
+  viz: [
+    { nodes: [['ps', null, 'Public subnet RT\n0.0.0.0/0 → igw', 0, 0, { tone: 'green' }], ['pv', null, 'Private subnet RT\n0.0.0.0/0 → nat', 0, 1.7, { tone: 'blue' }], ['igw', 'r-amazonvpcinternetgateway', 'Internet Gateway', 2.9, 0], ['nat', 'r-amazonvpcnatgateway', 'NAT Gateway', 2.9, 1.7], ['net', 'r-internet', 'Internet', 5.2, 0]],
+      edges: [['ps', 'igw', 'req'], ['pv', 'nat', 'req'], ['nat', 'igw', 'req'], ['igw', 'net', 'req', '', { both: true }]] },
+    { nodes: [['p', 'r-internet', 'Packet', 0, 0], ['n', null, 'NACL (subnet)\nstateless · allow + deny', 2.6, 0, { tone: 'amber' }], ['s', null, 'Security group (ENI)\nstateful · allow only', 2.6, 1.6, { tone: 'green' }], ['e', 'r-amazonec2instance', 'Instance / task', 6, 1.6]],
+      edges: [['p', 'n', 'req'], ['n', 's', 'req', 'rule 100 allow'], ['s', 'e', 'res', 'from ALB-SG']], seq: true },
+    { nodes: [['a', 'vpc', 'VPC A', 0, 0], ['b', 'vpc', 'VPC B', 2.2, 0], ['c', 'vpc', 'VPC C', 4.4, 0], ['t', 'tgw', 'Transit Gateway', 2.2, 1.9], ['d', 'vpc', 'VPC D', 0, 1.9], ['e', 'vpc', 'VPC E', 4.4, 1.9]],
+      edges: [['a', 'b', 'res', 'peering', { both: true }], ['b', 'c', 'res', 'peering', { both: true }], ['a', 'c', 'fail', 'not transitive', { curve: -0.6 }], ['d', 't', 'res', '', { both: true }], ['t', 'e', 'res', '', { both: true }]] },
+    { nodes: [['l', 'lambda', 'Lambda (VPC)', 0, 1], ['eni', null, 'Hyperplane ENI\n(private subnet)', 2.4, 1, { tone: 'purple' }], ['db', 'rds', 'RDS', 4.8, 0], ['nat', 'r-amazonvpcnatgateway', 'NAT → internet', 4.8, 1], ['s3', 's3', 'S3 via endpoint', 4.8, 2]],
+      edges: [['l', 'eni', 'req'], ['eni', 'db', 'data'], ['eni', 'nat', 'req'], ['eni', 's3', 'data']] },
+    { nodes: [['e', 'r-amazonec2instance', 'ENI traffic', 0, 1], ['f', null, 'Flow Logs\n10.0.1.5 → 10.0.2.9 :5432\nREJECT', 2.8, 1, { tone: 'red' }], ['cw', 'r-amazoncloudwatchlogs', 'CloudWatch Logs', 5.4, 0.2], ['s3', 's3', 'S3 (Athena)', 5.4, 1.8]],
+      edges: [['e', 'f', 'log'], ['f', 'cw', 'log'], ['f', 's3', 'log']] },
+  ],
+};

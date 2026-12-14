@@ -1,0 +1,28 @@
+export default {
+  connects: [
+    { s: 'apigateway', dir: 'in', how: 'StartExecution / StartSyncExecution integration', why: 'An API call starts a workflow (sync Express for short request/response).' },
+    { s: 'eventbridge', dir: 'in', how: 'Rule / Scheduler target', why: 'Events and schedules start workflows (refund requested, nightly batch).' },
+    { s: 'lambda', dir: 'out', how: 'Task state: Invoke', why: 'Custom business logic per step; retries and catches live in the workflow.' },
+    { s: 'dynamodb', dir: 'out', how: 'Optimised SDK integration (PutItem/UpdateItem)', why: 'Persist state without a glue Lambda.' },
+    { s: 'sqs', dir: 'both', how: 'SendMessage · .waitForTaskToken', why: 'Hand off to queue workers and pause until they call back.' },
+    { s: 'sns', dir: 'out', how: 'Publish', why: 'Notify people/systems at workflow milestones or on failure.' },
+    { icon: 'ecs', name: 'ECS / Fargate', dir: 'out', how: 'RunTask.sync', why: 'Long or heavy steps (video processing) — the workflow waits for the container to finish.' },
+    { s: 'bedrock', dir: 'out', how: 'InvokeModel integration', why: 'AI steps (classify, extract) inside document pipelines with built-in retries.' },
+    { s: 's3', dir: 'out', how: 'Distributed Map reads items from S3', why: 'Process thousands of files/rows in parallel child executions.' },
+    { s: 'cloudwatch', dir: 'out', how: 'Execution metrics + logs', why: 'Alarm on failed/timed-out executions.' },
+    { s: 'xray', dir: 'out', how: 'Tracing enabled on state machine', why: 'Trace across every step and service.' },
+  ],
+  viz: [
+    { nodes: [['t', null, 'Task', 0, 0, { tone: 'blue' }], ['c', null, 'Choice\nCOD or prepaid?', 2.2, 0, { tone: 'amber' }], ['p', null, 'Parallel', 4.4, 0, { tone: 'purple' }], ['w', null, 'Wait 10 min', 4.4, 1.5, { tone: 'grey' }], ['m', null, 'Map (each item)', 2.2, 1.5, { tone: 'blue' }], ['s', null, 'Succeed', 0, 1.5, { tone: 'green' }]],
+      edges: [['t', 'c', 'req'], ['c', 'p', 'req'], ['p', 'w', 'req'], ['w', 'm', 'req'], ['m', 's', 'res']], seq: true, step: 0.6 },
+    { nodes: [['t', 'lambda', 'Charge payment', 0, 1], ['r', null, 'Retry 2 s · 4 s · 8 s\n+ jitter', 3.2, 0, { tone: 'amber' }], ['ok', null, 'Next state', 6, 0, { tone: 'green' }], ['c', null, 'Catch → Refund', 3.2, 2, { tone: 'red' }]],
+      edges: [['t', 'r', 'fail', 'Timeout'], ['r', 'ok', 'res', 'success'], ['t', 'c', 'fail', 'terminal error']], seq: true },
+    { nodes: [['s', 'stepfunctions', 'Workflow', 0, 1.2], ['a', 'lambda', 'request/response', 3.2, 0], ['b', 'ecs', '.sync — wait for job', 3.2, 1.2], ['c', 'r-user', 'task token — human', 3.2, 2.4]],
+      edges: [['s', 'a', 'req'], ['s', 'b', 'req', 'waits'], ['s', 'c', 'event', '', { curve: 0.3 }], ['c', 's', 'res', '', { curve: 0.3 }]], notes: [[3.2, 3.25, 'callback: SendTaskSuccess(token)', 'green']] },
+    { nodes: [['s', 'stepfunctions', 'Workflow', 0, 1.6], ['d', 'dynamodb', 'PutItem', 3, 0], ['q', 'sqs', 'SendMessage', 3, 1.05], ['b', 'bedrock', 'InvokeModel', 3, 2.1], ['n', 'sns', 'Publish', 3, 3.15]],
+      edges: [['s', 'd', 'data'], ['s', 'q', 'msg'], ['s', 'b', 'req'], ['s', 'n', 'event']], seq: true, step: 0.5, notes: [[0, 2.5, 'no glue Lambda']] },
+    { nodes: [['o', 'stepfunctions', 'Orchestrator', 0, 1], ['a', 'lambda', 'Stock', 1.9, 0], ['b', 'lambda', 'Pay', 1.9, 1], ['c', 'lambda', 'Rider', 1.9, 2], ['e', 'eventbridge', 'Event bus', 4.4, 1], ['x', 'lambda', 'Stock', 6.2, 0], ['y', 'lambda', 'Pay', 6.2, 1], ['z', 'lambda', 'Rider', 6.2, 2]],
+      edges: [['o', 'a', 'req'], ['o', 'b', 'req'], ['o', 'c', 'req'], ['e', 'x', 'event'], ['e', 'y', 'event'], ['e', 'z', 'event']],
+      groups: [[-0.7, -0.6, 2.6, 2.75, 'orchestration', 'blue'], [3.7, -0.6, 6.9, 2.75, 'choreography', 'pink']] },
+  ],
+};
