@@ -54,13 +54,14 @@ async function renderLearn() {
   crumbs(`<a href="index.html">Home</a> › <a href="topic.html?t=${t.id}">${esc(t.title)}</a>`);
 
   const { default: c } = await import(`../../data/${t.id}/${meta.id}.js`);
-  let x = { connects: [], viz: [] };
-  try { x = { ...x, ...(await import(`../../data/${t.id}/extra/${meta.id}.js`)).default }; } catch (e) { console.warn('no extras', e); }
+  let x = { connects: c.connects || [], viz: c.viz || [] };
+  if (!c.connects) { try { x = { ...x, ...(await import(`../../data/${t.id}/extra/${meta.id}.js`)).default }; } catch (e) { /* no extras */ } }
   const viz = await import('./viz2d.js');
   const vizSvg = (i) => { try { return x.viz[i] ? `<div class="viz-wrap">${viz.renderViz(x.viz[i])}</div>` : ''; } catch (e) { console.error(e); return ''; } };
   const conn = x.connects.map((k) => {
-    const s = k.s ? t.subtopics.find((q) => q.id === k.s) : null;
-    return { ...k, name: k.name || s?.title || k.s, icon: k.icon || s?.icon, link: s ? `learn.html?t=${t.id}&s=${s.id}` : null };
+    const [tid, sid] = k.s && k.s.includes('/') ? k.s.split('/') : [t.id, k.s];
+    const s = k.s ? getTopic(tid)?.subtopics.find((q) => q.id === sid) : null;
+    return { ...k, name: k.name || s?.title || k.s, icon: k.icon || s?.icon, link: s ? `learn.html?t=${tid}&s=${s.id}` : null };
   });
   const done = store.get();
   const prev = t.subtopics[idx - 1], next = t.subtopics[idx + 1];
@@ -119,8 +120,8 @@ async function renderLearn() {
     <h2>30-second answer</h2>
     <div class="pitch">${c.pitch}</div>
 
-    ${c.related?.length ? `<h2>Connects to</h2><div class="chips">${c.related.map(sub).filter(Boolean).map((s) =>
-      `<a href="learn.html?t=${t.id}&s=${s.id}"><img src="${ICON(s.icon)}" alt="">${esc(s.title)}</a>`).join('')}</div>` : ''}
+    ${c.related?.length ? `<h2>Related topics</h2><div class="chips">${c.related.map((r) => { const [tid, sid] = r.includes('/') ? r.split('/') : [t.id, r]; const s = getTopic(tid)?.subtopics.find((q) => q.id === sid); return s ? { s, tid } : null; }).filter(Boolean).map(({ s, tid }) =>
+      `<a href="learn.html?t=${tid}&s=${s.id}"><img src="${ICON(s.icon)}" alt="">${esc(s.title)}</a>`).join('')}</div>` : ''}
 
     <nav class="pager">
       ${prev ? `<a href="learn.html?t=${t.id}&s=${prev.id}">‹ Previous<b>${esc(prev.title)}</b></a>` : '<span></span>'}

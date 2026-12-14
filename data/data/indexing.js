@@ -1,0 +1,111 @@
+export default {
+  title: 'Indexes & query plans',
+  brain: `Picture a <b>phone directory</b>. Without one, finding "Sharma, Gurgaon" means reading every page (<b>sequential scan</b>). A B-tree index is the directory: open the middle, go left or right a few times, and you land on the right line, which tells you the <b>page and slot</b> of the real record. A directory sorted by <i>(city, name)</i> is useless if you only know the name: that's the <b>leftmost-prefix rule</b>. And every directory has to be updated whenever someone moves house (<b>write cost</b>).`,
+  resume: `For dashboards like Pivot Smartflow's analytics (sterilisation status, cycle counts, incidents), and for the React/Redux dashboards at EPAM, the classic interview question is "this list page got slow — what do you do?". The answer is <code>EXPLAIN (ANALYZE, BUFFERS)</code>, find the seq scan or bad estimate, then add the right composite or partial index.`,
+  scene: {
+    nodes: [
+      { id: 'q', icon: 'r-genericapplication', label: 'Query', pos: [-6.2, 0] },
+      { id: 'pl', text: 'planner\ncost-based', tone: 'purple', pos: [-3.6, 0], size: 1.15 },
+      { id: 'root', text: 'root', tone: 'blue', pos: [-1, 0], size: 1 },
+      { id: 'i1', text: 'A – M', tone: 'blue', pos: [1.4, -1.7], size: 1 },
+      { id: 'i2', text: 'N – Z', tone: 'blue', pos: [1.4, 1.7], size: 1 },
+      { id: 'leaf', text: 'leaf: Gurgaon\n→ (page 12, slot 5)', tone: 'green', w: 1.7, pos: [4.2, -1.7], size: 1.05 },
+      { id: 'heap', text: 'table heap\n(8 kB pages)', tone: 'amber', w: 1.4, pos: [4.2, 1.7], size: 1.1 },
+    ],
+    links: [['q', 'pl'], ['pl', 'root'], ['root', 'i1'], ['root', 'i2'], ['i1', 'leaf'], ['leaf', 'heap'], ['pl', 'heap', { bend: 2.2 }]],
+    scenarios: [
+      {
+        name: 'Index scan',
+        steps: [
+          { text: '<code>SELECT * FROM restaurants WHERE city = \'Gurgaon\'</code>. The planner estimates costs from statistics: index scan ≈ 8 vs sequential scan ≈ 9,000.', flows: [{ from: 'q', to: 'pl', label: 'WHERE city = …' }], badges: { pl: 'index wins' } },
+          { text: 'The B-tree descends root → inner page → leaf: a handful of page reads, even for millions of rows (O(log n)).', flows: [{ from: 'pl', to: 'root' }, { from: 'root', to: 'i1', at: 1 }, { from: 'i1', to: 'leaf', at: 2 }] },
+          { text: 'The leaf entry holds the row\'s physical location (<b>ctid</b>). PostgreSQL fetches just that heap page.', flows: [{ from: 'leaf', to: 'heap', kind: 'data', label: 'fetch page 12' }] },
+        ],
+      },
+      {
+        name: 'Seq scan trap',
+        steps: [
+          { text: '<code>WHERE lower(email) = \'aman@x.com\'</code>. There\'s an index on <code>email</code>, but not on <code>lower(email)</code>, so the index can\'t be used.', flows: [{ from: 'q', to: 'pl', label: 'lower(email) = …' }], badges: { pl: '!no usable index' } },
+          { text: '→ <b>Seq Scan</b>: every page of the table is read and filtered. Fine for 1,000 rows, disastrous for 10 million.', flows: [{ from: 'pl', to: 'heap', kind: 'fail', count: 5, gap: 0.2, label: 'read ALL pages' }] },
+          { text: 'Fix: an <b>expression index</b> <code>CREATE INDEX ON users (lower(email))</code> (or the citext type). Confirm with <code>EXPLAIN ANALYZE</code>.', flows: [{ from: 'pl', to: 'root', kind: 'res', label: 'Index Scan ✓' }] },
+        ],
+      },
+      {
+        name: 'Index-only scan',
+        steps: [
+          { text: 'Dashboard query: <code>SELECT status, count(*) … WHERE restaurant_id = 9</code>.', flows: [{ from: 'q', to: 'pl' }] },
+          { text: 'Index <code>(restaurant_id) INCLUDE (status)</code> holds every column the query needs.', flows: [{ from: 'pl', to: 'root' }, { from: 'root', to: 'i1', at: 1 }, { from: 'i1', to: 'leaf', at: 2 }] },
+          { text: 'If the visibility map says the pages are all-visible, PostgreSQL <b>never touches the heap</b> — Index Only Scan. (Needs a recently vacuumed table.)', flows: [{ from: 'leaf', to: 'pl', kind: 'res', label: 'answer from index', bend: -1.6 }], badges: { heap: 'skipped' } },
+        ],
+      },
+      {
+        name: 'Composite order',
+        steps: [
+          { text: 'Index <code>(restaurant_id, created_at)</code>. Query by <code>restaurant_id = 9 ORDER BY created_at DESC LIMIT 20</code> → perfect: seek + read 20 entries in order, no sort.', flows: [{ from: 'pl', to: 'root', kind: 'res' }, { from: 'root', to: 'i1', kind: 'res', at: 1 }] },
+          { text: 'Query by <code>created_at</code> alone can\'t seek: entries are sorted by restaurant first (<b>leftmost-prefix rule</b>). PG 18 can sometimes skip-scan, but don\'t rely on it — order columns by equality filters first, then range/sort.', flows: [{ from: 'pl', to: 'root', kind: 'fail', label: 'created_at only' }] },
+        ],
+      },
+    ],
+  },
+  limits: [
+    ['Default index type', 'B-tree (equality, ranges, sorting, prefix LIKE \'abc%\')'],
+    ['Other types', 'GIN (JSONB, arrays, full-text), GiST (geo, ranges), BRIN (huge append-only, time-ordered), Hash'],
+    ['Composite indexes', 'Up to 32 columns; usable from the leftmost columns'],
+    ['Build without blocking writes', '<code>CREATE INDEX CONCURRENTLY</code> (slower, can\'t run inside a transaction)'],
+    ['Cost of each index', 'Slower INSERT/UPDATE (unless HOT), more WAL, more storage, more vacuum work'],
+  ],
+  concepts: [
+    { h: 'B-tree', html: '<p>Balanced tree of sorted keys; leaf entries point to heap tuples (ctid). O(log n) lookups, ordered range scans, and can satisfy ORDER BY without sorting.</p>' },
+    { h: 'Composite & leftmost prefix', html: '<p>Index (a, b, c) helps filters on a, a+b, a+b+c. Put equality columns first, then range/sort columns. One good composite often beats several single-column indexes.</p>' },
+    { h: 'Covering, partial, expression', html: '<ul><li><b>INCLUDE</b> extra columns → index-only scans</li><li><b>Partial</b>: <code>WHERE status = \'ACTIVE\'</code> — small and hot</li><li><b>Expression</b>: <code>lower(email)</code>, <code>(data-&gt;&gt;\'type\')</code></li></ul>' },
+    { h: 'Scan types', html: '<p><b>Seq Scan</b> (read all), <b>Index Scan</b> (index → heap), <b>Index Only Scan</b> (no heap), <b>Bitmap Heap Scan</b> (collect many matches, read pages in order). Low-selectivity filters often correctly choose Seq Scan.</p>' },
+    { h: 'Reading EXPLAIN ANALYZE', html: '<p>Compare <b>estimated rows vs actual rows</b> (bad stats → bad plan), look for Seq Scans on big tables, nested loops over many rows, "Rows Removed by Filter", sort spilling to disk. Add BUFFERS to see I/O.</p>' },
+    { h: 'GIN for JSONB & search', html: '<p>Inverted index for containment queries (<code>data @&gt; \'{"veg": true}\'</code>), array membership, full-text <code>tsvector</code>. Bigger and slower to update than B-tree.</p>' },
+  ],
+  use: [
+    'Columns in frequent WHERE, JOIN and ORDER BY clauses on large tables',
+    'Foreign key columns (PostgreSQL doesn\'t index them automatically)',
+    'Partial indexes for hot subsets (active orders, unprocessed jobs)',
+    'Unique indexes to enforce business rules (one active cart per user)',
+  ],
+  avoid: [
+    'Indexing every column "just in case" — write amplification',
+    'Low-selectivity columns alone (boolean, status with 3 values) — use partial/composite',
+    'Tiny tables — a seq scan is already the fastest',
+  ],
+  failures: [
+    { w: 'Query ignores the index', why: 'Function on the column, type mismatch, leading wildcard LIKE \'%x\', wrong composite order, or stale statistics.', fix: 'Expression index, matching types, trigram (pg_trgm) GIN for contains-search, ANALYZE.' },
+    { w: 'Writes slowed down', why: 'Too many indexes on a hot table.', fix: 'Drop unused ones (pg_stat_user_indexes idx_scan = 0), combine into composites.' },
+    { w: 'CREATE INDEX locked the table', why: 'Plain CREATE INDEX blocks writes for the whole build.', fix: 'CREATE INDEX CONCURRENTLY; check for INVALID indexes if it fails.' },
+    { w: 'OFFSET pagination getting slower', why: 'OFFSET 100000 still reads and throws away 100k rows.', fix: 'Keyset pagination: WHERE (created_at, id) < (:last) ORDER BY … LIMIT 20 with a matching index.' },
+  ],
+  qa: [
+    { q: 'A list API became slow as the table grew. How do you investigate?', a: '<p>Reproduce the exact query, run <code>EXPLAIN (ANALYZE, BUFFERS)</code>. Look for Seq Scan on the big table, estimated vs actual row mismatches, sorts, and OFFSET costs. Typical fix: composite index matching filters then sort order, e.g. <code>(restaurant_id, created_at DESC)</code>, keyset pagination instead of OFFSET, and ANALYZE if stats are stale. Then verify the plan and latency, and check write impact.</p>' },
+    { q: 'How does a composite index work and how do you order its columns?', a: '<p>Entries are sorted by the first column, then the second within it, etc. It\'s usable for any leftmost prefix. Order: equality-filtered columns first, then the range or ORDER BY column. Example: <code>WHERE restaurant_id = ? AND status = ? ORDER BY created_at</code> → <code>(restaurant_id, status, created_at)</code>.</p>' },
+    { q: 'Why might PostgreSQL choose a sequential scan even with an index?', a: '<p>If the filter matches a large fraction of rows, reading the table sequentially is cheaper than many random heap fetches. Also: small tables, stale stats, or an unusable index (function/type mismatch).</p>' },
+    { q: 'What are the costs of indexes?', a: '<p>Each index must be updated on INSERT and most UPDATEs (more I/O and WAL, fewer HOT updates), takes storage and memory, and adds vacuum work. Measure usage and remove unused indexes.</p>' },
+  ],
+  pitch: `Indexes let PostgreSQL find rows without reading the whole table. B-tree is the default, giving O(log n) lookups, ranges and ordering. GIN is for JSONB and full-text, and BRIN for huge time-ordered tables. I design composite indexes around the query, with equality columns first and the sort column last, and use covering, partial or expression indexes where they fit. I verify everything with <code>EXPLAIN ANALYZE</code>, comparing estimated against actual rows. I also keep in mind that every index slows writes, and I build indexes with <code>CONCURRENTLY</code> in production.`,
+  related: ['postgres', 'schema', 'partitioning', 'migrations'],
+  connects: [
+    { s: 'postgres', dir: 'both', how: 'Maintained on every write; used by the planner', why: 'Indexes live inside Postgres and change both read and write cost.' },
+    { s: 'migrations', dir: 'in', how: 'CREATE INDEX CONCURRENTLY in migrations', why: 'Add indexes without blocking production writes.' },
+    { icon: 'opensearch', name: 'OpenSearch', dir: 'out', how: 'CDC / sync job', why: 'When you need relevance search, fuzzy matching or facets beyond B-tree/GIN.' },
+    { s: 'aws/cloudwatch', dir: 'out', how: 'Performance Insights / pg_stat_statements', why: 'Find the top slow queries that need an index.' },
+    { s: 'sqlvsnosql', dir: 'both', how: 'GSIs are DynamoDB\'s equivalent', why: 'Same idea — design indexes from access patterns.' },
+  ],
+  viz: [
+    { nodes: [['r', null, 'root', 2.4, 0, { tone: 'blue' }], ['a', null, 'A – M', 1.1, 1.2, { tone: 'blue' }], ['n', null, 'N – Z', 3.7, 1.2, { tone: 'blue' }], ['l', null, 'Gurgaon → (12,5)', 0.3, 2.4, { tone: 'green' }], ['l2', null, 'Mumbai → (40,2)', 2.6, 2.4, { tone: 'green' }]],
+      edges: [['r', 'a', 'req'], ['a', 'l', 'req']], seq: true, notes: [[4.6, 2.5, 'O(log n)', 'green']] },
+    { nodes: [['i', null, 'index (restaurant_id, created_at)', 2.3, 0, { tone: 'purple' }], ['ok1', null, 'restaurant_id = 9 ✓', 0, 1.4, { tone: 'green' }], ['ok2', null, '+ ORDER BY created_at ✓', 2.3, 2.4, { tone: 'green' }], ['bad', null, 'created_at only ✗', 4.6, 1.4, { tone: 'red' }]],
+      edges: [['ok1', 'i', 'res'], ['ok2', 'i', 'res'], ['bad', 'i', 'fail']] },
+    { nodes: [['c', null, 'INCLUDE (status)\n→ index-only', 0, 0, { tone: 'green' }], ['p', null, 'WHERE status=\'ACTIVE\'\n→ partial (small)', 2.6, 0, { tone: 'amber' }], ['e', null, 'lower(email)\n→ expression', 5.2, 0, { tone: 'blue' }]],
+      notes: [[2.6, 1.0, 'shape the index like the query']] },
+    { nodes: [['s', null, 'Seq Scan\nread all pages', 0, 0, { tone: 'red' }], ['i', null, 'Index Scan\nindex → heap', 3.3, 0, { tone: 'amber' }], ['o', null, 'Index Only\nno heap', 6.4, 0, { tone: 'green' }], ['b', null, 'Bitmap Heap Scan\nmany matches, page order', 3.3, 1.5, { tone: 'blue' }]],
+      edges: [['s', 'i', 'res', 'selective filter'], ['i', 'o', 'res', 'covering']] },
+    { nodes: [['e', null, 'Seq Scan on orders\nrows est 50 · actual 480,000', 0, 0.8, { tone: 'red' }], ['f', null, 'ANALYZE +\ncomposite index', 4.4, 0, { tone: 'amber' }], ['g', null, 'Index Scan · 3 ms', 4.4, 1.7, { tone: 'green' }]],
+      edges: [['e', 'f', 'fail', 'mis-estimate'], ['f', 'g', 'res']], seq: true },
+    { nodes: [['d', null, '{"veg":true,"spicy":2}', 0, 0.8, { tone: 'amber' }], ['g', null, 'GIN index\nkey → rows', 2.8, 0.8, { tone: 'purple' }], ['q', null, 'data @> \'{"veg":true}\'', 5.4, 0.8, { tone: 'green' }]],
+      edges: [['d', 'g', 'data', 'tokens'], ['q', 'g', 'req', 'lookup', { curve: 0.4 }]] },
+  ],
+};

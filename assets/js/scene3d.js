@@ -48,6 +48,30 @@ function iconTexture(name) {
   return tex;
 }
 
+const TEXT_COLORS = { amber: '#ffb347', blue: '#4da3ff', green: '#3ddc84', red: '#ff6b6b', purple: '#c77dff', pink: '#ff5fa2', grey: '#9aa4b2' };
+function textTexture(text, tone = 'grey', w = 1) {
+  const H = 256, W = Math.round(256 * w);
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const c = TEXT_COLORS[tone] || tone;
+  ctx.beginPath(); ctx.roundRect(6, 6, W - 12, H - 12, 30);
+  ctx.fillStyle = '#111933'; ctx.fill();
+  ctx.lineWidth = 10; ctx.strokeStyle = c; ctx.stroke();
+  const lines = String(text).split('\n');
+  let fs = 64;
+  ctx.font = `700 ${fs}px system-ui, sans-serif`;
+  const widest = Math.max(...lines.map((l) => ctx.measureText(l).width));
+  fs = Math.min(fs, Math.floor(fs * (W - 40) / Math.max(widest, 1)), Math.floor((H - 50) / lines.length / 1.2));
+  ctx.font = `700 ${fs}px system-ui, sans-serif`;
+  ctx.fillStyle = c; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  lines.forEach((l, i) => ctx.fillText(l, W / 2, H / 2 + (i - (lines.length - 1) / 2) * fs * 1.2));
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 function el(cls, text) {
   const d = document.createElement('div');
   d.className = cls;
@@ -178,10 +202,11 @@ export class FlowScene {
     const [x, zPos] = this._map(n.pos[0], n.pos[1]);
     group.position.set(x, 0, zPos);
 
-    const tex = iconTexture(n.icon);
-    const side = new THREE.MeshStandardMaterial({ color: 0xe9edf5, roughness: 0.6, transparent: true });
+    const wf = n.text ? (n.w || 1) : 1;
+    const tex = n.text ? textTexture('', n.tone, wf) : iconTexture(n.icon);
+    const side = new THREE.MeshStandardMaterial({ color: n.text ? 0x1d2747 : 0xe9edf5, roughness: 0.6, transparent: true });
     const face = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
-    const tile = new THREE.Mesh(new THREE.BoxGeometry(size, size, 0.16), [side, side, side, side, face, side]);
+    const tile = new THREE.Mesh(new THREE.BoxGeometry(size * wf, size, 0.16), [side, side, side, side, face, side]);
     tile.position.y = size / 2 + 0.25;
     tile.castShadow = true;
     group.add(tile);
@@ -202,14 +227,22 @@ export class FlowScene {
     ring.position.y = 0.08;
     group.add(ring);
 
-    const label = new CSS2DObject(el('node-label', n.label));
+    let textEl = null;
+    if (n.text) {
+      const tl = new CSS2DObject(el('tile-text t-' + (n.tone || 'grey'), n.text));
+      tl.position.set(0, 0, 0.1);
+      tile.add(tl);
+      textEl = tl.element;
+    }
+    const label = new CSS2DObject(el('node-label', n.label || ''));
+    if (!n.label) label.element.style.display = 'none';
     label.position.set(0, -0.05, size * 0.55);
     label.center.set(0.5, 0);
     group.add(label);
 
     this.scene.add(group);
     this.nodes.set(n.id, {
-      def: n, group, tile, ring, mats: [side, face], size,
+      def: n, group, tile, ring, mats: [side, face], size, textEl,
       top: new THREE.Vector3(x, size + 0.5, zPos),
       mid: new THREE.Vector3(x, size / 2 + 0.25, zPos),
       phase: Math.random() * Math.PI * 2, focus: 0, focusTarget: 0, dim: 0, dimTarget: 0,
@@ -252,7 +285,7 @@ export class FlowScene {
     this.nodes.forEach((n) => {
       const p = n.group.position;
       pts.push(new THREE.Vector3(p.x, n.size + 0.9, p.z), new THREE.Vector3(p.x, -0.4, p.z + n.size * 0.6));
-      pts.push(new THREE.Vector3(p.x - n.size * 0.8, 0.6, p.z), new THREE.Vector3(p.x + n.size * 0.8, 0.6, p.z));
+      pts.push(new THREE.Vector3(p.x - n.size * 0.8 * (n.def.w || 1), 0.6, p.z), new THREE.Vector3(p.x + n.size * 0.8 * (n.def.w || 1), 0.6, p.z));
     });
     this.scene.children.filter((o) => o.isLineLoop).forEach((o) => {
       const a = o.geometry.attributes.position;
@@ -424,7 +457,7 @@ export class FlowScene {
     const cam = this.camera.position;
     this.nodes.forEach((n) => {
       const p = n.group.position;
-      n.tile.lookAt(cam);
+      n.tile.quaternion.copy(this.camera.quaternion);
       n.focus += (n.focusTarget - n.focus) * Math.min(1, dt * 6);
       n.dim += (n.dimTarget - n.dim) * Math.min(1, dt * 6);
       n.tile.position.y = n.size / 2 + 0.25 + Math.sin(t * 1.6 + n.phase) * 0.04 + n.focus * 0.25;
@@ -433,6 +466,7 @@ export class FlowScene {
       n.ring.material.opacity = n.focus * (0.6 + Math.sin(t * 5) * 0.3);
       const op = 1 - n.dim * 0.55;
       n.mats.forEach((m) => (m.opacity = op));
+      if (n.textEl) n.textEl.style.opacity = op;
     });
 
     // links fade

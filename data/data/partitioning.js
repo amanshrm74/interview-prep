@@ -1,0 +1,100 @@
+export default {
+  title: 'Partitioning & sharding',
+  brain: `<b>Partitioning</b> is putting one huge filing cabinet's papers into <b>one drawer per month</b>, all in the same room. Searching December only opens December's drawer, and throwing away 2023 means removing a whole drawer instead of shredding page by page. <b>Sharding</b> is opening <b>separate offices</b> (databases) and sending each customer's files to one office by a rule. Each office is smaller and faster, but any question that spans offices means calling all of them.`,
+  resume: `High-volume workflows like order history, audit logs, sterilisation cycle events and GDPR request logs grow forever. Interviewers like "the orders table has 2 billion rows, what now?". Partitioning by time plus retention policies is usually the first answer. Sharding comes in only when one primary can't handle the writes.`,
+  scene: {
+    nodes: [
+      { id: 'app', icon: 'r-genericapplication', label: 'App', pos: [-6.4, 0] },
+      { id: 'par', text: 'orders\n(partitioned by month)', tone: 'amber', w: 1.7, pos: [-3, -1.6], size: 1.1 },
+      { id: 'p10', text: '2026_10', tone: 'grey', w: 1.1, pos: [0.8, -3.2], size: 0.95 },
+      { id: 'p11', text: '2026_11', tone: 'grey', w: 1.1, pos: [0.8, -1.6], size: 0.95 },
+      { id: 'p12', text: '2026_12', tone: 'green', w: 1.1, pos: [0.8, 0], size: 0.95 },
+      { id: 'rt', text: 'shard router\nhash(customer_id) % 2', tone: 'purple', w: 1.8, pos: [-3, 2.2], size: 1.1 },
+      { id: 's1', icon: 'r-postgres', label: 'Shard A', pos: [1.6, 2.2] },
+      { id: 's2', icon: 'r-postgres', label: 'Shard B', pos: [4.4, 2.2] },
+    ],
+    links: [['app', 'par'], ['par', 'p10'], ['par', 'p11'], ['par', 'p12'], ['app', 'rt'], ['rt', 's1'], ['rt', 's2', { bend: -0.8 }]],
+    scenarios: [
+      {
+        name: 'Partition pruning',
+        steps: [
+          { text: 'The orders table is <b>range-partitioned by created_at</b>: one child table per month. The app still queries just <code>orders</code>.', flows: [{ from: 'app', to: 'par', label: 'WHERE created_at ≥ Dec 1' }] },
+          { text: 'The planner <b>prunes</b> partitions that can\'t match and only scans December. Each partition\'s indexes are small and hot in memory.', flows: [{ from: 'par', to: 'p12', kind: 'res', label: 'scan only Dec' }], badges: { p10: 'pruned', p11: 'pruned' } },
+          { text: 'A query <b>without the partition key</b> (e.g. by customer only) must check every partition — always include the key in hot queries.', flows: [{ from: 'par', to: 'p10', kind: 'fail' }, { from: 'par', to: 'p11', kind: 'fail' }, { from: 'par', to: 'p12', kind: 'fail' }] },
+        ],
+      },
+      {
+        name: 'Cheap retention',
+        steps: [
+          { text: 'Retention says: keep 2 years. <code>DELETE FROM orders WHERE created_at &lt; …</code> on billions of rows = hours of I/O, WAL and vacuum.', flows: [{ from: 'app', to: 'par', kind: 'fail', label: 'DELETE millions' }] },
+          { text: 'With partitions: <code>ALTER TABLE orders DETACH PARTITION orders_2026_10</code>, archive it to S3, then <code>DROP TABLE</code>. Near-instant, no bloat.', flows: [{ from: 'par', to: 'p10', kind: 'res', label: 'DETACH + DROP' }], badges: { p10: 'archived' } },
+          { text: 'A scheduled job (pg_partman or a cron Lambda) <b>creates next month\'s partition ahead of time</b> so inserts never fail.', flows: [{ from: 'app', to: 'par', kind: 'event', label: 'create Jan partition' }] },
+        ],
+      },
+      {
+        name: 'Sharding',
+        steps: [
+          { text: 'Write volume outgrows one primary. Data is split across <b>separate databases</b> by a shard key — here <code>customer_id</code>.', flows: [{ from: 'app', to: 'rt', label: 'order for cust 7' }] },
+          { text: 'The router hashes the key and sends all of customer 7\'s data to Shard B. Single-customer queries stay on one shard — fast.', flows: [{ from: 'rt', to: 's2', kind: 'data', label: 'cust 7 → B' }, { from: 'rt', to: 's1', kind: 'data', label: 'cust 4 → A', at: 0.6 }] },
+          { text: 'But "all orders for restaurant 9" spans shards: <b>scatter-gather</b> to every shard and merge. Cross-shard joins and transactions get hard — pick the key from the dominant access pattern.', flows: [{ from: 'rt', to: 's1', kind: 'req', label: 'restaurant 9?' }, { from: 'rt', to: 's2', kind: 'req' }], badges: { rt: 'merge results' } },
+        ],
+      },
+    ],
+  },
+  limits: [
+    ['Partitioning methods', 'RANGE (time), LIST (region/tenant), HASH (spread evenly)'],
+    ['Primary keys / unique', 'Must include the partition key'],
+    ['Pruning', 'At plan time and execution time — needs the partition key in the WHERE'],
+    ['Sensible partition count', 'Hundreds to low thousands; too many hurts planning'],
+    ['Sharding options', 'App-level routing, Citus (distributed Postgres), Aurora Limitless Database, or a different datastore (DynamoDB)'],
+  ],
+  concepts: [
+    { h: 'Declarative partitioning', html: '<p><code>CREATE TABLE orders (...) PARTITION BY RANGE (created_at)</code>, then child tables per range. One logical table; the planner routes inserts and prunes reads.</p>' },
+    { h: 'Choosing a partition key', html: '<p>The column almost every big query filters on, usually time for event/log data. Aim for partitions of manageable size (e.g. monthly).</p>' },
+    { h: 'Retention by partition', html: '<p>Detach/drop old partitions instead of bulk DELETE. Archive detached partitions to S3/Parquet for analytics.</p>' },
+    { h: 'Sharding key', html: '<p>High cardinality, evenly distributed, matches the main access pattern (tenant_id, customer_id). Avoid keys that create hot shards (a single mega-tenant).</p>' },
+    { h: 'Cross-shard costs', html: '<p>Scatter-gather queries, no cross-shard foreign keys, distributed transactions (avoid → sagas), global unique IDs (UUIDv7/Snowflake), resharding pain (consistent hashing / many logical shards on few hosts).</p>' },
+  ],
+  use: [
+    'Partition: huge, time-ordered tables with retention (events, logs, orders history)',
+    'Partition: multi-tenant tables where queries are always per tenant (LIST/HASH)',
+    'Shard: write throughput or data size beyond one primary, with a natural shard key',
+  ],
+  avoid: [
+    'Partitioning small tables "for performance" — adds planning overhead',
+    'Sharding before exhausting indexing, caching, replicas, vertical scaling',
+    'Shard keys that don\'t match how data is queried',
+  ],
+  failures: [
+    { w: 'Inserts fail on Jan 1', why: 'No partition exists for the new month.', fix: 'Pre-create partitions (pg_partman / cron) + a DEFAULT partition + alarm.' },
+    { w: 'Queries got slower after partitioning', why: 'Queries don\'t include the partition key, so every partition is scanned.', fix: 'Add the key to queries, or pick a key that matches access.' },
+    { w: 'Hot shard', why: 'One giant tenant/customer on one shard.', fix: 'Finer key, split big tenants, many logical shards per host.' },
+    { w: 'Resharding nightmare', why: 'hash % N with N physical shards — changing N moves most keys.', fix: 'Many logical shards mapped to hosts, or consistent hashing.' },
+  ],
+  qa: [
+    { q: 'Partitioning vs sharding?', a: '<p>Partitioning splits a table into child tables <b>inside one database</b> — transparent to the app, helps pruning, index size and retention. Sharding splits data across <b>multiple database servers</b> — scales writes and storage beyond one node, but the app or a middleware must route queries and cross-shard operations get hard.</p>' },
+    { q: 'The orders table has 2 billion rows. What do you do?', a: '<p>Check access patterns: most queries hit recent data by customer or restaurant. Range-partition by created_at monthly with matching composite indexes, archive and drop partitions past retention, move analytics to a replica or lake. If write throughput is the limit, consider sharding by customer_id, or moving hot key-value paths to DynamoDB.</p>' },
+    { q: 'How do you choose a shard key?', a: '<p>From the dominant access pattern so most queries hit one shard, with high cardinality and even distribution. Tenant or customer ID is common. Plan for hot keys and resharding (many logical shards), and design IDs to be globally unique.</p>' },
+  ],
+  pitch: `Partitioning splits one big table into child tables, usually monthly ranges, inside the same database. Queries that include the partition key scan only the relevant partitions, indexes stay small, and retention becomes "drop a partition" instead of a huge DELETE. Sharding spreads data across separate databases by a key like customer_id to scale writes beyond one primary. The cost is that cross-shard queries become scatter-gather and joins and transactions get hard. So I partition early for big time-series tables and shard only when a single primary truly isn't enough.`,
+  related: ['indexing', 'replication', 'sqlvsnosql', 'migrations'],
+  connects: [
+    { s: 'indexing', dir: 'both', how: 'Indexes are per partition', why: 'Smaller indexes that stay in memory.' },
+    { s: 'aws/s3', dir: 'out', how: 'Archive detached partitions (Parquet)', why: 'Cheap long-term storage queryable with Athena.' },
+    { s: 'aws/eventbridge', dir: 'in', how: 'Scheduled job creates future partitions', why: 'Never miss next month\'s partition.' },
+    { s: 'aws/dynamodb', dir: 'both', how: 'Built-in hash partitioning', why: 'DynamoDB shards automatically by partition key — same trade-offs, managed.' },
+    { icon: 'aurora', name: 'Aurora Limitless / Citus', dir: 'out', how: 'Managed horizontal sharding for Postgres', why: 'Distributed tables without hand-written routing.' },
+  ],
+  viz: [
+    { nodes: [['t', null, 'orders (parent)', 0, 0.8, { tone: 'amber' }], ['a', null, '2026_10', 3, 0, { tone: 'grey' }], ['b', null, '2026_11', 3, 0.8, { tone: 'grey' }], ['c', null, '2026_12', 3, 1.6, { tone: 'green' }]],
+      edges: [['t', 'a', 'data'], ['t', 'b', 'data'], ['t', 'c', 'data', 'INSERT routed']] },
+    { nodes: [['q1', null, 'WHERE created_at ≥ Dec', 0, 0, { tone: 'green' }], ['q2', null, 'WHERE customer_id = 7', 0, 1.6, { tone: 'red' }], ['one', null, '1 partition', 3.6, 0, { tone: 'green' }], ['all', null, 'all partitions', 3.6, 1.6, { tone: 'red' }]],
+      edges: [['q1', 'one', 'res', 'pruned'], ['q2', 'all', 'fail', 'no key']] },
+    { nodes: [['d', null, 'DELETE 300M rows\nhours · bloat', 0, 0, { tone: 'red' }], ['p', null, 'DETACH + DROP\nmilliseconds', 0, 1.6, { tone: 'green' }], ['s', 's3', 'archive', 3.2, 1.6]],
+      edges: [['p', 's', 'data', 'Parquet']] },
+    { nodes: [['k', null, 'customer_id = 7', 0, 0.8, { tone: 'amber' }], ['h', null, 'hash → logical shard 113', 2.8, 0.8, { tone: 'purple' }], ['a', 'r-postgres', 'host A', 5.6, 0], ['b', 'r-postgres', 'host B', 5.6, 1.7]],
+      edges: [['k', 'h', 'data'], ['h', 'b', 'data', 'map 113 → B']], seq: true },
+    { nodes: [['q', null, 'orders for restaurant 9', 0, 0.8, { tone: 'red' }], ['a', 'r-postgres', 'shard A', 3, 0], ['b', 'r-postgres', 'shard B', 3, 1.7], ['m', null, 'merge + sort', 5.6, 0.8, { tone: 'amber' }]],
+      edges: [['q', 'a', 'req'], ['q', 'b', 'req'], ['a', 'm', 'res'], ['b', 'm', 'res']], seq: true },
+  ],
+};

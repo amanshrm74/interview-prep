@@ -1,0 +1,102 @@
+export default {
+  title: 'Schema design',
+  brain: `Picture <b>well-labelled drawers that point at each other</b>. Each fact lives in exactly one drawer: a customer's phone number lives in <i>customers</i>, not copied into every order (<b>normalisation</b>). Orders hold a <b>reference card</b> to the customer (a foreign key), so the database itself refuses an order for a customer who doesn't exist. Rules written on the drawer, like "quantity must be &gt; 0" or "email unique", are enforced for <b>every</b> app that touches it, not only for well-behaved ones.`,
+  resume: `Domains you've worked on map cleanly to schemas: <b>loan documents</b> (application → documents → extracted fields → review decisions), <b>surgical instruments</b> (trays → instruments → sterilisation cycles → incidents), and <b>food delivery</b>. A common senior-round exercise is "design the tables for X, then tell me which indexes and constraints you'd add".`,
+  scene: {
+    nodes: [
+      { id: 'app', icon: 'r-genericapplication', label: 'API', pos: [-6.4, 0] },
+      { id: 'cust', text: 'customers\nid · email UNIQUE', tone: 'blue', w: 1.6, pos: [-3.4, -1.8], size: 1.1 },
+      { id: 'ord', text: 'orders\nid · customer_id FK\nstatus · total', tone: 'amber', w: 1.6, pos: [-0.2, 0], size: 1.2 },
+      { id: 'item', text: 'order_items\norder_id FK · dish_id FK\nqty CHECK > 0', tone: 'green', w: 1.8, pos: [3.2, -1.8], size: 1.2 },
+      { id: 'dish', text: 'dishes\nid · price · attrs JSONB', tone: 'purple', w: 1.8, pos: [3.2, 1.9], size: 1.1 },
+      { id: 'rest', text: 'restaurants\nid · city', tone: 'pink', w: 1.4, pos: [-3.4, 1.9], size: 1.05 },
+    ],
+    links: [['ord', 'cust'], ['item', 'ord'], ['item', 'dish'], ['ord', 'rest'], ['app', 'ord']],
+    scenarios: [
+      {
+        name: 'Relations',
+        steps: [
+          { text: 'Each entity has its own table and a <b>primary key</b>. Orders reference customers and restaurants by <b>foreign key</b> — the customer\'s details live in one place only.', flows: [{ from: 'ord', to: 'cust', kind: 'data', label: 'customer_id' }, { from: 'ord', to: 'rest', kind: 'data', label: 'restaurant_id' }] },
+          { text: 'Many-to-many (an order has many dishes; a dish is in many orders) goes through a <b>junction table</b>: order_items, which can also store qty and the price at order time.', flows: [{ from: 'item', to: 'ord', kind: 'data', label: 'order_id' }, { from: 'item', to: 'dish', kind: 'data', label: 'dish_id' }] },
+          { text: 'One JOIN assembles the order view. Index the FK columns (<code>order_items(order_id)</code>) — PostgreSQL doesn\'t do it for you.', flows: [{ from: 'app', to: 'ord', label: 'JOIN items + dishes' }, { from: 'ord', to: 'item', kind: 'res', at: 1.2 }, { from: 'item', to: 'dish', kind: 'res', at: 2.2 }] },
+        ],
+      },
+      {
+        name: 'Constraints guard data',
+        steps: [
+          { text: 'A buggy script inserts an order item for dish 999, which doesn\'t exist.', flows: [{ from: 'app', to: 'ord', label: 'INSERT item dish=999' }, { from: 'ord', to: 'item', at: 1.2 }] },
+          { text: 'The <b>foreign key</b> rejects it: <code>violates foreign key constraint</code>. Bad data never lands, whichever service wrote it.', flows: [{ from: 'item', to: 'dish', kind: 'fail', label: 'FK violation' }] },
+          { text: '<code>CHECK (qty &gt; 0)</code>, <code>NOT NULL</code> and <code>UNIQUE (email)</code> stop the other classic bugs. A unique index is also the race-proof way to prevent duplicate sign-ups.', flows: [{ from: 'app', to: 'cust', kind: 'fail', label: 'duplicate email', bend: 0.8 }], badges: { cust: 'UNIQUE ✓' } },
+        ],
+      },
+      {
+        name: 'Denormalise for reads',
+        steps: [
+          { text: 'The order list page needs totals. Summing order_items for every row on every request gets expensive.', flows: [{ from: 'app', to: 'ord', label: 'list orders' }, { from: 'ord', to: 'item', kind: 'data', count: 3, gap: 0.25, at: 1.2 }] },
+          { text: 'Store a <b>derived column</b> <code>orders.total</code>, written in the same transaction as the items (or by a trigger). Deliberate, controlled duplication.', flows: [{ from: 'item', to: 'ord', kind: 'data', label: 'total = Σ items' }], badges: { ord: 'total cached' } },
+          { text: 'Flexible, rarely-filtered attributes (spice level, allergens shown on the menu) go in <b>JSONB</b> — with a GIN index if you filter on them. Core fields stay as real columns.', focus: ['dish'], badges: { dish: '{"spicy":2,"veg":true}' } },
+        ],
+      },
+    ],
+  },
+  limits: [
+    ['Normal forms', '1NF atomic values · 2NF no partial key dependency · 3NF no transitive dependency'],
+    ['Primary keys', '<code>bigint GENERATED ALWAYS AS IDENTITY</code> or UUID; PG 18 has <code>uuidv7()</code> (time-ordered, index-friendly)'],
+    ['Foreign keys', 'Not indexed automatically on the referencing column — add the index yourself'],
+    ['Money', '<code>numeric(12,2)</code> or integer paise — never float'],
+    ['Time', '<code>timestamptz</code> (stores UTC, converts per session time zone)'],
+  ],
+  concepts: [
+    { h: 'Normalisation', html: '<p>Store each fact once, so updates can\'t leave copies disagreeing. Normalise to 3NF by default; denormalise deliberately for proven read hotspots.</p>' },
+    { h: 'Keys', html: '<p>Surrogate keys (identity/UUID) for stability; natural keys (email, PAN) as UNIQUE constraints. Random UUIDv4 fragments B-tree inserts; UUIDv7 or bigint are friendlier.</p>' },
+    { h: 'Constraints', html: '<ul><li>NOT NULL, CHECK, UNIQUE, FOREIGN KEY</li><li>Partial unique: one active cart per user <code>WHERE status=\'ACTIVE\'</code></li><li>Exclusion constraints: no overlapping bookings</li></ul>' },
+    { h: 'Relationships', html: '<p>1:N → FK on the many side. N:M → junction table. 1:1 → FK + UNIQUE. Decide ON DELETE behaviour (RESTRICT / CASCADE / SET NULL) consciously.</p>' },
+    { h: 'JSONB', html: '<p>For semi-structured, sparse or evolving attributes. Query with <code>-&gt;&gt;</code>, <code>@&gt;</code>; index with GIN or expression indexes. Don\'t hide relational data in JSON blobs.</p>' },
+    { h: 'Soft delete & audit', html: '<p><code>deleted_at</code> with partial indexes, or move to history tables; audit tables or triggers for who-changed-what. GDPR: be able to truly delete or anonymise.</p>' },
+  ],
+  use: [
+    'Core business entities with relationships and rules (orders, payments, users, inventory)',
+    'Data shared by several services/reports where integrity matters',
+    'Constraints as the last line of defence against race conditions (unique, exclusion)',
+  ],
+  avoid: [
+    'One giant JSON column for everything ("schemaless Postgres")',
+    'EAV tables (entity-attribute-value) for core data — painful queries',
+    'Floats for money, timestamps without time zone',
+  ],
+  failures: [
+    { w: 'Duplicate users from double-click sign-up', why: 'Uniqueness checked in code only (check-then-insert race).', fix: 'UNIQUE index + handle unique_violation (23505) as "already exists".' },
+    { w: 'Orphan rows', why: 'No FK; a delete left order_items pointing nowhere.', fix: 'Foreign keys with explicit ON DELETE behaviour.' },
+    { w: 'Rounding errors in totals', why: 'Money stored as float.', fix: 'numeric or integer minor units.' },
+    { w: 'Slow deletes on parent table', why: 'FK on child without an index → full scan per deleted parent row.', fix: 'Index every FK column.' },
+  ],
+  qa: [
+    { q: 'Design the schema for a food-delivery order.', a: '<p>customers, restaurants, dishes (restaurant_id FK, price numeric, attrs JSONB), orders (customer_id FK, restaurant_id FK, status enum/check, total, created_at timestamptz), order_items (order_id FK, dish_id FK, qty CHECK &gt; 0, unit_price snapshot), payments (order_id FK, provider_ref UNIQUE, status), plus order_status_history for auditing. Indexes: orders(customer_id, created_at DESC), orders(restaurant_id, status) partial on active, order_items(order_id).</p>' },
+    { q: 'When would you denormalise?', a: '<p>When a measured read path is too expensive and the duplicated value can be kept consistent cheaply: cached totals updated in the same transaction, materialised views refreshed on a schedule, or read models built from events. Never casually — every copy needs an owner and an update path.</p>' },
+    { q: 'JSONB vs columns?', a: '<p>Columns for fields you filter, join, constrain or report on. JSONB for sparse, variable or vendor-shaped data (raw webhook payloads, extracted document fields that vary by type). GIN or expression indexes when you must query inside it.</p>' },
+    { q: 'UUID or bigint primary keys?', a: '<p>bigint identity: compact, fast, ordered — but guessable and needs central generation. UUID: generated anywhere, not guessable, good for distributed systems and public IDs. Random UUIDv4 hurts index locality; UUIDv7 (time-ordered, native in PG 18) gives most of both.</p>' },
+  ],
+  pitch: `I start schema design from the entities and the access patterns. Tables are normalised to around 3NF so each fact lives once, with foreign keys, NOT NULL, CHECK and UNIQUE constraints enforcing integrity no matter which service writes. I index every FK and the main query paths, store money as numeric and time as timestamptz, and use JSONB only for genuinely flexible attributes. When reads need it I denormalise deliberately, with cached totals or read models that have a clear update path.`,
+  related: ['indexing', 'transactions', 'migrations', 'sqlvsnosql'],
+  connects: [
+    { s: 'indexing', dir: 'out', how: 'Indexes on PKs, FKs, query paths', why: 'Schema and indexes are designed together.' },
+    { s: 'migrations', dir: 'in', how: 'Versioned migration files (Prisma, Knex, Flyway)', why: 'Every schema change is reviewed, repeatable and reversible.' },
+    { s: 'transactions', dir: 'both', how: 'Constraints checked at statement / commit', why: 'Integrity holds even under concurrency.' },
+    { s: 'sqlvsnosql', dir: 'both', how: 'Same domain, different modelling', why: 'Relational normalisation vs DynamoDB access-pattern design.' },
+    { icon: 'glue', name: 'Analytics / data lake', dir: 'out', how: 'Exports, CDC, Glue catalog', why: 'Reporting without loading the OLTP database.' },
+  ],
+  viz: [
+    { nodes: [['bad', null, 'orders\ncustomer_name, customer_phone…', 0, 0.8, { tone: 'red' }], ['c', null, 'customers\n(phone once)', 3.6, 0, { tone: 'green' }], ['o', null, 'orders\ncustomer_id FK', 3.6, 1.6, { tone: 'green' }]],
+      edges: [['bad', 'c', 'res', 'normalise'], ['o', 'c', 'data', 'FK']] },
+    { nodes: [['v4', null, 'UUIDv4 random\nscattered inserts', 0, 0, { tone: 'red' }], ['v7', null, 'UUIDv7 / bigint\nappend at right edge', 0, 1.6, { tone: 'green' }], ['b', null, 'B-tree index', 3.4, 0.8, { tone: 'purple' }]],
+      edges: [['v4', 'b', 'fail', 'page splits'], ['v7', 'b', 'res', 'sequential']] },
+    { nodes: [['w', 'r-user', 'any writer', 0, 0.8], ['c', null, 'NOT NULL · CHECK\nUNIQUE · FK', 2.8, 0.8, { tone: 'purple' }], ['ok', null, 'valid row', 5.4, 0, { tone: 'green' }], ['no', null, 'rejected', 5.4, 1.6, { tone: 'red' }]],
+      edges: [['w', 'c', 'req'], ['c', 'ok', 'res'], ['c', 'no', 'fail']] },
+    { nodes: [['o', null, 'orders', 0, 0.8, { tone: 'amber' }], ['oi', null, 'order_items\n(junction)', 2.8, 0.8, { tone: 'green' }], ['d', null, 'dishes', 5.4, 0.8, { tone: 'purple' }]],
+      edges: [['oi', 'o', 'data', 'N:1'], ['oi', 'd', 'data', 'N:1']], notes: [[2.8, 1.75, 'orders N : M dishes']] },
+    { nodes: [['col', null, 'columns: id, price, status\n(filter, join, constrain)', 0, 0.8, { tone: 'blue' }], ['j', null, 'attrs JSONB\n{"spicy":2,"allergens":[…]}', 3.8, 0.8, { tone: 'amber' }]],
+      notes: [[1.9, 1.85, 'structured core + flexible edge']] },
+    { nodes: [['r', null, 'row', 0, 0.8, { tone: 'grey' }], ['s', null, 'deleted_at set\n(soft delete)', 2.8, 0, { tone: 'amber' }], ['h', null, 'audit / history\ntable', 2.8, 1.6, { tone: 'purple' }], ['g', null, 'GDPR: anonymise\nor hard delete', 5.6, 0.8, { tone: 'red' }]],
+      edges: [['r', 's', 'data'], ['r', 'h', 'log'], ['s', 'g', 'fail']] },
+  ],
+};

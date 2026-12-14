@@ -175,4 +175,9 @@ svg.hub.has-active .hub-sat:not(.on) { opacity: .5; }
 .conn p { margin: 8px 0 0; font-size: 14.5px; }
 .conn.on { border-color: var(--accent-2); }
 
-@media (max-width: 600px) { .stage { height: 64vh; max-height: 560px; } .node-label { font-size: 10.5px; white-space: normal; max-width: 92px; text-align: center; line-height: 1.15; } .packet-label { font-size: 10px; } }
+
+.tile-text { font: 700 12px/1.25 system-ui, sans-serif; white-space: pre; text-align: center; pointer-events: none; }
+.t-amber { color: #ffb347; } .t-blue { color: #6fb5ff; } .t-green { color: #3ddc84; } .t-red { color: #ff6b6b; }
+.t-purple { color: #c77dff; } .t-pink { color: #ff5fa2; } .t-grey { color: #c9d2ea; }
+
+@media (max-width: 600px) { .stage { height: 64vh; max-height: 560px; } .node-label { font-size: 10.5px; white-space: normal; max-width: 92px; text-align: center; line-height: 1.15; } .packet-label { font-size: 10px; } .tile-text { font-size: 10px; } }

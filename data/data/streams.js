@@ -1,0 +1,103 @@
+export default {
+  title: 'Redis Pub/Sub & Streams',
+  brain: `<b>Pub/Sub is a radio broadcast</b>: whoever is tuned in right now hears the announcement, and anyone who wasn't listening misses it forever. <b>Streams are a logbook</b>: every message is written down with an ID, so a reader can come back later and continue from where they stopped. Readers in a <b>consumer group</b> share the work and tick off ("ack") each entry they finish.`,
+  resume: `Your <b>real-time notification engine</b> (Node.js, Socket.io, Redis pub/sub, PostgreSQL) is exactly this topic. Expect "how do multiple Socket.io servers deliver to a user connected elsewhere?" (Redis adapter / pub/sub), "what if a server was down when the message was published?" (pub/sub drops it, so persist to Postgres or use Streams), and "how would you scale it?".`,
+  scene: {
+    nodes: [
+      { id: 'ord', icon: 'lambda', label: 'Order service', pos: [-6.2, 0] },
+      { id: 'r', icon: 'r-redis', label: 'Redis', pos: [-2.6, 0] },
+      { id: 'sa', icon: 'r-server', label: 'Socket A', pos: [1, -2.6], size: 1.1 },
+      { id: 'sb', icon: 'r-server', label: 'Socket B', pos: [1, -0.8], size: 1.1 },
+      { id: 'w1', icon: 'lambda', label: 'Worker 1', pos: [1, 1.1], size: 1.1 },
+      { id: 'w2', icon: 'lambda', label: 'Worker 2', pos: [1, 2.9], size: 1.1 },
+      { id: 'u1', icon: 'r-mobileclient', label: 'Customer', pos: [4.6, -2.6], size: 1.1 },
+      { id: 'u2', icon: 'r-mobileclient', label: 'Rider', pos: [4.6, -0.8], size: 1.1 },
+      { id: 'pel', text: 'pending list\n(unacked)', tone: 'amber', w: 1.3, pos: [4.6, 2], size: 1 },
+    ],
+    links: [['ord', 'r'], ['r', 'sa'], ['r', 'sb'], ['r', 'w1'], ['r', 'w2'], ['sa', 'u1'], ['sb', 'u2'], ['w2', 'pel']],
+    scenarios: [
+      {
+        name: 'Pub/Sub fan-out',
+        steps: [
+          { text: 'Order 42 is out for delivery. The order service <code>PUBLISH order:42 "OUT_FOR_DELIVERY"</code>.', flows: [{ from: 'ord', to: 'r', kind: 'event', label: 'PUBLISH' }] },
+          { text: 'Every socket server <b>subscribed</b> to that channel gets it instantly — whichever server holds the user\'s WebSocket.', flows: [{ from: 'r', to: 'sa', kind: 'event' }, { from: 'r', to: 'sb', kind: 'event' }] },
+          { text: 'Each server pushes to its connected clients over WebSocket. This is how the Socket.io Redis adapter scales rooms across many servers.', flows: [{ from: 'sa', to: 'u1', kind: 'res', label: 'socket.emit' }, { from: 'sb', to: 'u2', kind: 'res', label: 'socket.emit' }] },
+        ],
+      },
+      {
+        name: 'Pub/Sub drops',
+        steps: [
+          { text: 'Socket server B restarts during a deploy and is disconnected from Redis.', focus: ['sb'], badges: { sb: '!restarting' } },
+          { text: 'A status update is published now. Redis delivers only to <b>currently connected</b> subscribers — <b>at-most-once</b>, no storage.', flows: [{ from: 'ord', to: 'r', kind: 'event', label: 'PUBLISH' }, { from: 'r', to: 'sa', kind: 'event', at: 1.2 }, { from: 'r', to: 'sb', kind: 'fail', at: 1.2, label: 'missed' }] },
+          { text: 'The rider\'s app never hears it. Fix: persist notifications in Postgres and let clients <b>fetch missed ones on reconnect</b> (last-seen ID), or use Streams for durable delivery.', flows: [{ from: 'sb', to: 'u2', kind: 'res', label: 'GET /notifications?since=…' }] },
+        ],
+      },
+      {
+        name: 'Streams + groups',
+        steps: [
+          { text: '<code>XADD notifications * orderId 42 type OUT_FOR_DELIVERY</code> appends an entry with an ID (timestamp-sequence). It stays in the stream until trimmed.', flows: [{ from: 'ord', to: 'r', kind: 'msg', label: 'XADD' }] },
+          { text: 'Workers in consumer group <code>notifier</code> call <code>XREADGROUP</code>. Each entry goes to <b>one</b> consumer in the group — load balancing like a queue.', flows: [{ from: 'r', to: 'w1', kind: 'msg', label: 'entry 1' }, { from: 'r', to: 'w2', kind: 'msg', label: 'entry 2', at: 0.5 }] },
+          { text: 'Delivered entries sit in the <b>pending entries list</b> until the worker sends <code>XACK</code>.', flows: [{ from: 'w1', to: 'r', kind: 'res', label: 'XACK 1' }, { from: 'w2', to: 'pel', kind: 'fail', label: 'crashed', at: 0.6 }] },
+          { text: 'Worker 2 crashed before acking. Another consumer claims stale pending entries with <code>XAUTOCLAIM</code> and processes them — <b>at-least-once</b>, so handlers must be idempotent.', flows: [{ from: 'pel', to: 'w1', kind: 'msg', label: 'XAUTOCLAIM', bend: 1.2 }] },
+        ],
+      },
+    ],
+  },
+  limits: [
+    ['Pub/Sub delivery', 'At-most-once, fire-and-forget, no history; slow subscribers can be disconnected (output buffer limits)'],
+    ['Sharded Pub/Sub', '<code>SPUBLISH</code>/<code>SSUBSCRIBE</code> (Redis 7+) to scale channels in Cluster'],
+    ['Streams delivery', 'Persisted log; consumer groups + XACK → at-least-once'],
+    ['Stream entry ID', '<code>&lt;ms-timestamp&gt;-&lt;seq&gt;</code>, monotonically increasing'],
+    ['Retention', 'Trim with <code>XADD … MAXLEN ~ N</code> or <code>MINID</code> — memory-bound'],
+  ],
+  concepts: [
+    { h: 'Pub/Sub', html: '<p>Channels and pattern subscriptions; messages go only to connected subscribers. Ideal for live UI updates, cache-invalidation broadcasts, cross-server WebSocket fan-out.</p>' },
+    { h: 'Streams', html: '<p>Append-only log with IDs. Read by range (XRANGE), tail (XREAD BLOCK), or via consumer groups (XREADGROUP) with acks, pending list and claiming of stuck messages.</p>' },
+    { h: 'Consumer groups', html: '<p>Each group gets every entry; within a group each entry goes to one consumer. Multiple groups = fan-out (notifications group, analytics group).</p>' },
+    { h: 'Scaling WebSockets', html: '<p>Sticky connections per server + Redis adapter (pub/sub) to route room events to the right servers. Persist messages in a DB for history and reconnects.</p>' },
+    { h: 'Redis vs SQS/Kafka/SNS', html: '<p>Redis: low latency, simple, memory-bound, weaker durability. SQS/SNS: managed, durable, no ops. Kafka/Kinesis: large-scale durable logs with long retention and replay.</p>' },
+  ],
+  use: [
+    'Pub/Sub: real-time notifications to connected clients, Socket.io scaling, ephemeral broadcasts',
+    'Streams: lightweight durable queues, activity feeds, event sourcing at small/medium scale',
+    'When Redis is already in your stack and latency matters',
+  ],
+  avoid: [
+    'Pub/Sub for messages that must not be lost',
+    'Streams for huge, long-retention event histories (memory cost) → Kafka/Kinesis/S3',
+    'Cross-team event buses that need schemas and routing → EventBridge',
+  ],
+  failures: [
+    { w: 'Users miss notifications', why: 'Pub/Sub drops messages when a subscriber is disconnected.', fix: 'Persist + catch-up on reconnect, or Streams.' },
+    { w: 'Pending list grows forever', why: 'Consumers crash or never XACK.', fix: 'XACK after success, XAUTOCLAIM idle entries, dead-letter after N deliveries.' },
+    { w: 'Redis memory blow-up', why: 'Streams never trimmed.', fix: 'MAXLEN/MINID trimming, archive elsewhere.' },
+    { w: 'Slow subscriber disconnected', why: 'Client output buffer limit exceeded.', fix: 'Fast consumers, offload work to a queue, sharded channels.' },
+  ],
+  qa: [
+    { q: 'How did your real-time notification engine work?', a: '<p>Clients connect to Socket.io servers behind a load balancer. Events (e.g. order status) are saved to PostgreSQL, then published to Redis. Every Socket.io server is subscribed (Redis adapter) and emits to the user\'s room if that user is connected to it. On reconnect, clients fetch missed notifications from the DB by last-seen ID, because pub/sub alone is at-most-once.</p>' },
+    { q: 'Redis Pub/Sub vs Redis Streams?', a: '<p>Pub/Sub is fire-and-forget broadcast to connected subscribers — no storage, no acks. Streams persist entries with IDs, support consumer groups, acknowledgements, pending lists and reclaiming, giving at-least-once processing and replay within retention.</p>' },
+    { q: 'When would you choose SQS or Kafka over Redis Streams?', a: '<p>SQS when you want fully managed durability and scaling without memory concerns. Kafka/Kinesis for high-throughput event logs with long retention, many independent consumers and replay. Redis Streams fit when Redis is already there and volumes/retention are modest.</p>' },
+  ],
+  pitch: `Redis offers two messaging styles. <b>Pub/Sub</b> is a low-latency, fire-and-forget broadcast to currently connected subscribers. It's perfect for scaling Socket.io across servers, but it's at-most-once, so in my notification engine I persisted events in PostgreSQL and let clients catch up on reconnect. <b>Streams</b> are a persisted log with consumer groups, acks and claiming of stuck messages, which gives at-least-once processing with idempotent handlers. For long retention or very high volume I'd move to SQS, Kinesis or Kafka.`,
+  related: ['redis', 'aws/sqs', 'aws/sns', 'caching'],
+  connects: [
+    { s: 'redis', dir: 'both', how: 'Same server, different commands', why: 'Messaging alongside caching and rate limiting.' },
+    { icon: 'r-server', name: 'Socket.io servers', dir: 'out', how: 'Redis adapter (pub/sub)', why: 'Deliver room events to users on any server.' },
+    { s: 'postgres', dir: 'both', how: 'Persist notifications; publish after commit', why: 'History and catch-up for missed real-time messages.' },
+    { s: 'aws/sqs', dir: 'both', how: 'Alternative / downstream durable queue', why: 'When durability and managed scaling beat Redis latency.' },
+    { s: 'aws/sns', dir: 'both', how: 'Managed pub/sub alternative', why: 'Fan-out with retries, DLQs and mobile push.' },
+    { icon: 'kinesis', name: 'Kinesis / Kafka', dir: 'out', how: 'Bridge high-volume streams', why: 'Long retention and replay at scale.' },
+    { s: 'aws/apigateway', dir: 'in', how: 'WebSocket API alternative', why: 'Managed WebSockets instead of running Socket.io servers.' },
+  ],
+  viz: [
+    { nodes: [['p', 'lambda', 'publisher', 0, 0.9], ['ch', null, 'channel order:42', 2.6, 0.9, { tone: 'pink' }], ['a', 'r-server', 'subscriber A', 5.2, 0], ['b', 'r-server', 'subscriber B (offline)', 5.2, 1.8]],
+      edges: [['p', 'ch', 'event'], ['ch', 'a', 'event', 'delivered'], ['ch', 'b', 'fail', 'lost']] },
+    { nodes: [['x', null, 'stream: 1-0 · 2-0 · 3-0 · 4-0', 2.4, 0, { tone: 'purple', w: 4.6 }], ['r1', null, 'XRANGE\n(history)', 0, 1.5, { tone: 'blue' }], ['r2', null, 'XREAD BLOCK\n(tail)', 2.4, 1.5, { tone: 'green' }], ['r3', null, 'XREADGROUP\n(work)', 4.8, 1.5, { tone: 'amber' }]],
+      edges: [['r1', 'x', 'res'], ['r2', 'x', 'res'], ['r3', 'x', 'res']] },
+    { nodes: [['s', null, 'stream', 0, 0.9, { tone: 'purple' }], ['g1', null, 'group: notifier', 2.6, 0, { tone: 'amber' }], ['g2', null, 'group: analytics', 2.6, 1.8, { tone: 'blue' }], ['c1', 'lambda', 'c1', 5, -0.3], ['c2', 'lambda', 'c2', 5, 0.8], ['c3', 'lambda', 'c3', 5, 1.9]],
+      edges: [['s', 'g1', 'msg', 'every entry'], ['s', 'g2', 'msg', 'every entry'], ['g1', 'c1', 'msg'], ['g1', 'c2', 'msg'], ['g2', 'c3', 'msg']] },
+    { nodes: [['u1', 'r-mobileclient', 'user on A', 0, 0], ['a', 'r-server', 'Socket A', 2.4, 0], ['r', 'r-redis', 'Redis adapter', 2.4, 1.6], ['b', 'r-server', 'Socket B', 4.8, 1.6], ['u2', 'r-mobileclient', 'user on B', 4.8, 0]],
+      edges: [['a', 'r', 'event', 'emit room'], ['r', 'b', 'event'], ['b', 'u2', 'res']], seq: true },
+    { nodes: [['r', 'r-redis', 'Redis\nms · memory-bound', 0, 0.8], ['s', 'sqs', 'SQS / SNS\nmanaged · durable', 2.8, 0.8], ['k', 'kinesis', 'Kafka / Kinesis\nretention · replay', 5.6, 0.8]] },
+  ],
+};
