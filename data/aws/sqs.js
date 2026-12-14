@@ -1,0 +1,101 @@
+export default {
+  title: 'Amazon SQS',
+  brain: `Picture a <b>ticket rail in a restaurant kitchen</b>. Waiters clip orders on the rail and walk away (producers don't wait). Cooks grab a ticket, and while they cook it is <b>hidden from the other cooks</b> (visibility timeout). When the dish is done they <b>throw the ticket away</b> (DeleteMessage). If a cook faints, the ticket reappears on the rail after a while and someone else picks it up. A ticket that keeps failing gets moved to the <b>"problem orders" board</b> (DLQ).`,
+  resume: `This is your strongest story: <b>"Migrated a critical polling workflow to AWS Lambda and SQS through phased cutover; supported 10K+ messages per day."</b> Interviewers will dig into visibility timeout, DLQs, duplicates/idempotency, ordering, and how you <b>monitored the cutover</b> (queue depth, age of oldest message, DLQ count).`,
+  scene: {
+    nodes: [
+      { id: 'app', icon: 'r-mobileclient', label: 'Customer app', pos: [-6.2, -1.5] },
+      { id: 'api', icon: 'lambda', label: 'Order API', pos: [-3.6, -1.5] },
+      { id: 'q', icon: 'sqs', label: 'orders-queue', pos: [-0.6, -1.5] },
+      { id: 'dlq', icon: 'sqs', label: 'orders-dlq', pos: [-0.6, 2.2] },
+      { id: 'w1', icon: 'lambda', label: 'Worker A', pos: [2.6, -2.8] },
+      { id: 'w2', icon: 'lambda', label: 'Worker B', pos: [2.6, -0.2] },
+      { id: 'ddb', icon: 'dynamodb', label: 'Orders table', pos: [5.6, -1.5] },
+      { id: 'cw', icon: 'r-amazoncloudwatchalarm', label: 'Alarm: DLQ > 0', pos: [2.6, 2.6], size: 1.1 },
+    ],
+    links: [['app', 'api'], ['api', 'q'], ['q', 'w1'], ['q', 'w2'], ['w1', 'ddb'], ['w2', 'ddb'], ['q', 'dlq'], ['dlq', 'cw']],
+    scenarios: [
+      {
+        name: 'Decouple & buffer',
+        steps: [
+          { text: 'Dinner rush: hundreds of orders per second hit the Order API.', flows: [{ from: 'app', to: 'api', count: 5, gap: 0.2 }] },
+          { text: 'The API just does <code>SendMessage</code> and answers immediately — it doesn\'t wait for restaurants, payments or riders.', flows: [{ from: 'api', to: 'q', kind: 'msg', count: 5, gap: 0.2 }, { from: 'api', to: 'app', kind: 'res', label: '202 Accepted', at: 0.8 }] },
+          { text: 'Messages are stored <b>redundantly across AZs</b>. The queue absorbs the spike; workers drain it at a speed the database can handle.', focus: ['q'], badges: { q: 'depth: 1,240' } },
+          { text: 'Workers pull at their own pace. If they\'re down for an hour, nothing is lost — messages wait (default retention 4 days, up to 14).', flows: [{ from: 'q', to: 'w1', kind: 'msg' }, { from: 'q', to: 'w2', kind: 'msg', at: 0.4 }] },
+        ],
+      },
+      {
+        name: 'Visibility timeout',
+        steps: [
+          { text: 'Worker A <b>long-polls</b> (<code>WaitTimeSeconds=20</code>): it waits for messages instead of hammering empty receives. Fewer requests, lower cost.', flows: [{ from: 'w1', to: 'q', label: 'ReceiveMessage (20 s wait)' }] },
+          { text: 'It receives message #42. SQS <b>hides</b> #42 from other consumers for the visibility timeout (default 30 s) — it is "in flight", not deleted.', flows: [{ from: 'q', to: 'w1', kind: 'msg', label: '#42 + receipt handle' }], badges: { q: '#42 invisible 30 s' } },
+          { text: 'Worker A saves the order…', flows: [{ from: 'w1', to: 'ddb', kind: 'data', label: 'PutItem' }] },
+          { text: '…and only then calls <code>DeleteMessage</code> with the receipt handle. <b>Delete after success</b> — that\'s what gives at-least-once processing.', flows: [{ from: 'w1', to: 'q', kind: 'res', label: 'DeleteMessage #42' }] },
+        ],
+      },
+      {
+        name: 'Failure & DLQ',
+        steps: [
+          { text: 'Message #77 has a malformed payload. Worker B crashes before deleting it.', flows: [{ from: 'q', to: 'w2', kind: 'msg', label: '#77' }, { from: 'w2', to: 'ddb', kind: 'fail', label: 'crash', at: 1.3 }] },
+          { text: 'Visibility timeout expires → #77 <b>reappears</b> and is retried. <code>ApproximateReceiveCount</code> goes 2, 3…', flows: [{ from: 'q', to: 'w1', kind: 'fail', label: 'receive #2' }, { from: 'q', to: 'w2', kind: 'fail', label: 'receive #3', at: 1.4 }] },
+          { text: 'The <b>redrive policy</b> (<code>maxReceiveCount = 3</code>) moves it to the <b>DLQ</b>, so one poison message doesn\'t block or loop forever.', flows: [{ from: 'q', to: 'dlq', kind: 'fail', label: '#77 → DLQ' }] },
+          { text: 'A CloudWatch alarm on DLQ depth pages on-call. After a fix, use <b>DLQ redrive</b> to send messages back to the source queue.', flows: [{ from: 'dlq', to: 'cw', kind: 'log', label: 'depth = 1' }], badges: { cw: '!ALARM' } },
+        ],
+      },
+      {
+        name: 'Duplicates',
+        steps: [
+          { text: 'Standard queues are <b>at-least-once</b>: rarely, the same message is delivered twice — or a worker times out after writing but before deleting.', flows: [{ from: 'q', to: 'w1', kind: 'msg', label: '#90' }, { from: 'q', to: 'w2', kind: 'msg', label: '#90 (again)', at: 0.6 }] },
+          { text: 'Both try to create the order. The table uses a <b>conditional write</b> on <code>orderId</code>: the first wins…', flows: [{ from: 'w1', to: 'ddb', kind: 'res', label: 'created' }] },
+          { text: '…the second gets ConditionalCheckFailed and simply deletes the message. Result: <b>exactly-once effect</b> on top of at-least-once delivery.', flows: [{ from: 'w2', to: 'ddb', kind: 'fail', label: 'already exists' }] },
+        ],
+      },
+    ],
+  },
+  limits: [
+    ['Message size', '1 MiB (raised from 256 KiB in Aug 2025); bigger → S3 + pointer (claim check / Extended Client)'],
+    ['Retention', '1 minute – 14 days (default 4 days)'],
+    ['Visibility timeout', '0 s – 12 h (default 30 s)'],
+    ['Long polling', 'WaitTimeSeconds up to 20 s'],
+    ['Batch', 'Up to 10 messages per Send/Receive/Delete batch'],
+    ['Delay', 'Per-queue or per-message delay up to 15 min'],
+    ['Throughput', 'Standard: nearly unlimited. FIFO: 300 API calls/s per action (3,000 msgs/s with batching); high-throughput mode goes much higher'],
+    ['In-flight messages', '~120,000 per queue (standard and FIFO)'],
+  ],
+  concepts: [
+    { h: 'Standard vs FIFO', html: '<ul><li><b>Standard</b>: at-least-once, best-effort ordering, massive throughput</li><li><b>FIFO</b>: strict order per <b>message group ID</b>, deduplication within 5 minutes (dedup ID or content-based), lower throughput</li></ul>' },
+    { h: 'Message groups', html: '<p>In FIFO, order is per group: use <code>orderId</code> as the group so events for one order are processed in sequence while different orders run in parallel.</p>' },
+    { h: 'Lambda event source mapping', html: '<p>Lambda polls for you, batches up to 10 (or more with a batching window), scales pollers with queue depth. Use <code>ReportBatchItemFailures</code>; set queue visibility timeout ≥ 6× the function timeout; cap with maximum concurrency.</p>' },
+    { h: 'Key metrics', html: '<ul><li><code>ApproximateNumberOfMessagesVisible</code> (backlog)</li><li><code>ApproximateAgeOfOldestMessage</code> (are we falling behind?)</li><li><code>NumberOfMessagesSent/Deleted</code></li><li>DLQ visible messages</li></ul>' },
+    { h: 'Patterns', html: '<p>Load levelling, work queues, SNS→SQS fan-out, claim check (payload in S3), async request/reply with a correlation ID, delay queues for scheduled retries.</p>' },
+    { h: 'Security', html: '<p>Queue (resource) policies for cross-account/SNS access, SSE-SQS or SSE-KMS encryption, VPC interface endpoints.</p>' },
+  ],
+  use: [
+    'Decoupling an API from slow or unreliable downstream work',
+    'Absorbing traffic spikes (load levelling) to protect databases',
+    'Work queues with retries and DLQs (emails, PDF generation, webhooks)',
+    'Ordered processing per entity with FIFO message groups',
+  ],
+  avoid: [
+    'Many independent consumers need the same message → SNS or EventBridge fan-out (SQS is consumed once)',
+    'Replay/history or stream processing with multiple readers → Kinesis / Kafka (MSK)',
+    'Request/response needing an immediate answer',
+    'Content-based routing to many targets → EventBridge',
+  ],
+  failures: [
+    { w: 'Message processed twice', why: 'At-least-once delivery, or visibility timeout shorter than processing time.', fix: 'Idempotent consumers; visibility timeout > processing time (extend with ChangeMessageVisibility for long jobs).' },
+    { w: 'Poison message loop', why: 'A message that always fails gets retried forever.', fix: 'DLQ with maxReceiveCount, alarm on DLQ depth, partial batch failures.' },
+    { w: 'Backlog growing', why: 'Consumers slower than producers, throttled downstream, or Lambda concurrency capped.', fix: 'Alarm on AgeOfOldestMessage, scale consumers, batch writes, fix the bottleneck.' },
+    { w: 'Out-of-order events', why: 'Standard queues don\'t guarantee order.', fix: 'FIFO with message group per entity, or version numbers / timestamps and ignore stale updates.' },
+    { w: 'Message expired before processing', why: 'Retention too short during a long outage.', fix: 'Retention 14 days for critical queues, and DLQ retention longer than the source queue.' },
+  ],
+  qa: [
+    { q: 'Explain visibility timeout.', a: '<p>When a consumer receives a message, SQS hides it for the visibility timeout instead of deleting it. If the consumer deletes it in time, it\'s gone; if not (crash/timeout), it becomes visible again and is retried. Set it longer than the worst-case processing time; for Lambda, ≥ 6× the function timeout. Long jobs can extend it with ChangeMessageVisibility.</p>' },
+    { q: 'How do you guarantee exactly-once processing?', a: '<p>SQS standard gives at-least-once, and even FIFO dedup only covers a 5-minute window on send. So I make the <b>effect</b> idempotent: dedupe on a business key with a DynamoDB conditional write or a unique constraint, store the result, and delete the message after success. That gives effectively-once outcomes.</p>' },
+    { q: 'Standard vs FIFO — how do you choose?', a: '<p>Standard for throughput when order doesn\'t matter or can be handled with versioning. FIFO when the order of events per entity matters (order status transitions, ledger entries) — use the entity ID as message group ID to keep parallelism across entities.</p>' },
+    { q: 'SQS vs SNS vs EventBridge?', a: '<p><b>SQS</b>: a queue — one consumer group pulls and each message is processed once, with buffering and retries. <b>SNS</b>: push pub/sub fan-out to many subscribers, simple attribute filtering. <b>EventBridge</b>: an event bus with rich content-based routing, SaaS/AWS event sources, schedules, archive and replay. Common combo: SNS/EventBridge → SQS per consumer for durability.</p>' },
+    { q: 'How did you monitor the poller → SQS cutover?', a: '<p>Dashboards and alarms on queue depth, age of oldest message, Lambda errors/throttles and duration, DLQ depth, and a business-level reconciliation (counts processed by old vs new path during dual-run). Rollback was a config switch back to the old poller until metrics stayed green.</p>' },
+  ],
+  pitch: `SQS is a fully managed, durable queue that decouples producers from consumers and absorbs spikes. Consumers poll, get a message that's hidden for the <b>visibility timeout</b>, and delete it only after success. Failures reappear and retry, and after maxReceiveCount they go to a <b>DLQ</b>. Standard queues are at-least-once with best-effort ordering, so I build <b>idempotent consumers</b>. FIFO gives per-group ordering and dedup when order matters. I used this to replace a polling workflow with Lambda + SQS, rolled out in phases and monitored on queue age and DLQ depth, handling 10K+ messages a day.`,
+  related: ['lambda', 'sns', 'eventbridge', 'dynamodb', 'cloudwatch'],
+};
