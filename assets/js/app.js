@@ -1,4 +1,5 @@
 import { topics, getTopic } from '../../data/topics.js';
+import { Narrator, speakable } from './narrator.js';
 
 const ICON = (n) => `assets/icons/${n}.svg`;
 const params = new URLSearchParams(location.search);
@@ -38,15 +39,27 @@ function renderTopic() {
   const groups = [...new Set(t.subtopics.map((s) => s.group))];
   $('#main').innerHTML = `
     <h1>${esc(t.title)}</h1><p class="lead">${esc(t.blurb)}</p>
+    <div class="listen-row"><button class="btn-audio big" id="listenAll">🎧 Listen to the whole topic</button>
+      <span class="muted">${t.subtopics.length} lessons, one after another · or tap 🎧 on any card</span></div>
     ${groups.map((g) => `<div class="group-title">${esc(g)}</div><div class="grid">${t.subtopics.filter((s) => s.group === g).map((s) => `
-      <a class="card" href="learn.html?t=${t.id}&s=${s.id}"><div class="row"><img class="ic" src="${ICON(s.icon)}" alt="">
+      <div class="card-wrap"><a class="card" href="learn.html?t=${t.id}&s=${s.id}"><div class="row"><img class="ic" src="${ICON(s.icon)}" alt="">
       <div><div class="t">${esc(s.title)} ${done.has(`${t.id}/${s.id}`) ? '<span class="pill done">✓ done</span>' : ''}</div>
-      <div class="s">${esc(s.tagline)}</div></div></div></a>`).join('')}</div>`).join('')}`;
+      <div class="s">${esc(s.tagline)}</div></div></div></a>
+      <button class="card-audio" data-s="${s.id}" aria-label="Listen to ${esc(s.title)}">🎧</button></div>`).join('')}</div>`).join('')}`;
+  $('#listenAll').onclick = () => startPlaylist(t, t.subtopics, 0);
+  document.querySelectorAll('.card-audio').forEach((b) => {
+    b.onclick = (e) => { e.preventDefault(); startPlaylist(t, [t.subtopics.find((q) => q.id === b.dataset.s)], 0); };
+  });
 }
 
-async function renderLearn() {
-  const t = getTopic(params.get('t'));
-  const idx = t ? t.subtopics.findIndex((s) => s.id === params.get('s')) : -1;
+let active = { scene: null, hub: null };
+
+async function renderLearn(tid = params.get('t'), sid = params.get('s')) {
+  const t = getTopic(tid);
+  const idx = t ? t.subtopics.findIndex((s) => s.id === sid) : -1;
+  try { liveScene()?.dispose(); } catch {}
+  try { active.hub?.stop(); } catch {}
+  active = { scene: null, hub: null };
   if (idx < 0) return (location.href = 'index.html');
   const meta = t.subtopics[idx];
   const key = `${t.id}/${meta.id}`;
@@ -71,6 +84,8 @@ async function renderLearn() {
     <div class="sub-head"><img src="${ICON(meta.icon)}" alt=""><div><h1>${esc(c.title || meta.title)}</h1>
       <div class="muted">${esc(meta.tagline)}</div></div></div>
     <label class="done-toggle"><input type="checkbox" id="done" ${done.has(key) ? 'checked' : ''}> Mark as revised</label>
+    <div class="listen-row"><button class="btn-audio" id="listenOne">🎧 Listen to this lesson</button>
+      ${next ? `<button class="btn-audio ghost" id="listenRest">🎧 Listen from here to the end of ${esc(t.title)}</button>` : ''}</div>
     <div class="brain"><b>How to picture it</b>${c.brain}</div>
 
     <h2>See it flow</h2>
@@ -136,7 +151,7 @@ async function renderLearn() {
 
   if (conn.length) {
     const det = $('#hubDetail');
-    viz.renderHub($('#hub'), { icon: meta.icon }, conn, (i) => {
+    active.hub = viz.renderHub($('#hub'), { icon: meta.icon }, conn, (i) => {
       document.querySelectorAll('.conn').forEach((el) => el.classList.toggle('on', +el.dataset.i === i));
       if (i < 0) { det.innerHTML = '<span class="muted">Tap a service around the hub.</span>'; return; }
       const k = conn[i];
@@ -147,7 +162,7 @@ async function renderLearn() {
 
   try {
     const { FlowScene } = await import('./scene3d.js');
-    new FlowScene($('#stage'), c.scene, {
+    active.scene = new FlowScene($('#stage'), c.scene, {
       tabs: $('#tabs'), caption: $('#caption'), counter: $('#counter'),
       playBtn: $('#play'), prevBtn: $('#prev'), nextBtn: $('#next'), resetBtn: $('#reset'),
     });
@@ -155,7 +170,83 @@ async function renderLearn() {
     console.error(err);
     $('#stage').innerHTML = '<p style="color:#ccd;padding:16px">3D view could not load on this device.</p>';
   }
+
+  const ctx = { t, idx, meta, c, conn };
+  $('#listenOne').onclick = () => startPlaylist(t, [meta], 0, ctx);
+  if (next) $('#listenRest').onclick = () => startPlaylist(t, t.subtopics.slice(idx), 0, ctx);
+  return ctx;
 }
+
+// ---------------- audio teacher ----------------
+function liveScene() { let s = active.scene; while (s && s.replacedBy) s = s.replacedBy; return s; }
+let narrator = null;
+const getNarrator = () => (narrator ||= new Narrator());
+const q = (sel) => document.querySelector(sel);
+const qa = (sel) => [...document.querySelectorAll(sel)];
+
+function buildScript({ meta, c, conn }, intro = '') {
+  const sp = speakable;
+  const name = meta.title;
+  const S = [];
+  S.push({ section: 'Introduction', el: q('.sub-head'), block: 'start', text: `${intro} ${sp(c.title || meta.title)}. ${sp(meta.tagline)}.` });
+  S.push({ section: 'How to picture it', el: q('.brain'), text: `How to picture it. ${sp(c.brain)}` });
+  const scs = c.scene.scenarios;
+  S.push({ section: 'See it flow', el: q('.viewer'), block: 'start', text: `Now let's watch it flow. Follow the animation; there ${scs.length === 1 ? 'is one scenario' : `are ${scs.length} scenarios`}.`, onStart: () => liveScene()?.goto(0, 0) });
+  scs.forEach((sc, si) => sc.steps.forEach((st, sj) => S.push({
+    section: `Flow · ${sc.name} · step ${sj + 1}/${sc.steps.length}`, el: q('.viewer'), block: 'start',
+    text: `${sj === 0 ? `Scenario ${si + 1}: ${sp(sc.name)}. ` : ''}${sp(st.text)}`,
+    onStart: () => liveScene()?.goto(si, sj),
+  })));
+  if (c.resume) S.push({ section: 'Your resume angle', el: q('.resume'), text: `Your resume angle. ${sp(c.resume)}` });
+  const rows = qa('table.limits tr');
+  c.limits.forEach(([k, v], i) => S.push({ section: 'Key numbers & limits', el: rows[i], text: `${i === 0 ? 'Key numbers and limits to remember. ' : ''}${sp(k)}: ${sp(v)}.` }));
+  const cards = qa('.card.concept');
+  c.concepts.forEach((x, i) => S.push({ section: `Core concepts · ${i + 1}/${c.concepts.length}`, el: cards[i], text: `${i === 0 ? 'Core concepts. ' : ''}${sp(x.h)}. ${sp(x.html)}` }));
+  if (conn.length) {
+    const dir = (k) => (k.dir === 'in' ? `${k.name} sends to ${name}` : k.dir === 'out' ? `${name} calls or sends to ${k.name}` : 'they work in both directions');
+    conn.forEach((k, i) => S.push({
+      section: `Connections · ${i + 1}/${conn.length}`, el: q('.hub-box'),
+      text: `${i === 0 ? `How ${name} connects to other services. ` : ''}${sp(k.name)}: ${sp(dir(k))}, through ${sp(k.how)}. ${sp(k.why)}`,
+      onStart: () => active.hub?.select(i),
+    }));
+  }
+  S.push({ section: 'When to use', el: q('.two .use'), text: `When to use it. ${c.use.map(sp).join('. ')}.` });
+  S.push({ section: 'When not to', el: q('.two .avoid'), text: `And think twice when: ${c.avoid.map(sp).join('. ')}.` });
+  const fails = qa('.card.fail');
+  c.failures.forEach((f, i) => S.push({ section: `Failure scenarios · ${i + 1}/${c.failures.length}`, el: fails[i], text: `${i === 0 ? 'Failure scenarios. ' : ''}${sp(f.w)}. Why it happens: ${sp(f.why)} The fix: ${sp(f.fix)}` }));
+  const dets = qa('details.qa');
+  c.qa.forEach((x, i) => S.push({
+    section: `Interview questions · ${i + 1}/${c.qa.length}`, el: dets[i], block: 'start',
+    text: `${i === 0 ? 'Interview questions. ' : ''}Question ${i + 1}. ${sp(x.q)} Here's a strong answer. ${sp(x.a)}`,
+    onStart: () => { dets.forEach((d) => (d.open = false)); if (dets[i]) dets[i].open = true; },
+  }));
+  S.push({ section: '30-second answer', el: q('.pitch'), text: `Finally, your 30-second answer. ${sp(c.pitch)}` });
+  S.push({ section: 'Done', el: q('.pitch'), text: `That's the end of ${sp(name)}.` });
+  return S;
+}
+
+async function startPlaylist(t, list, i, ctx = null) {
+  const n = getNarrator();
+  if (!n.supported) { alert('Sorry — this browser has no text-to-speech.'); return; }
+  const sub = list[i];
+  if (!ctx) {
+    // must speak something inside the tap so iPhone allows audio; the lesson follows
+    n.prime(list.length > 1 && i === 0 ? `${t.title}. ${list.length} lessons.` : sub.title);
+    history.pushState({}, '', `learn.html?t=${t.id}&s=${sub.id}`);
+    document.body.dataset.page = 'learn';
+    ctx = await renderLearn(t.id, sub.id);
+    window.scrollTo(0, 0);
+  }
+  const more = i + 1 < list.length;
+  const intro = list.length > 1 ? `Lesson ${i + 1} of ${list.length}.` : '';
+  n.load(buildScript(ctx, intro), { title: list.length > 1 ? `${sub.title} · ${i + 1}/${list.length}` : sub.title, nextTopic: more });
+  const go = () => startPlaylist(t, list, i + 1);
+  n.onNextTopic = more ? go : null;
+  n.onFinish = more ? go : () => n.say(list.length > 1 ? `That completes ${t.title}. Well done!` : '');
+  n.start();
+}
+
+window.addEventListener('popstate', () => location.reload());
 
 const page = document.body.dataset.page;
 ({ home: renderHome, topic: renderTopic, learn: renderLearn })[page]?.();

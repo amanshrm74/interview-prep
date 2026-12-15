@@ -58,3 +58,11 @@ export default {
   }],
 };
 ```
+
+## Audio teacher
+
+`assets/js/narrator.js` reads each lesson with the browser's built-in text-to-speech (no audio files).
+The script is generated from the subtopic data in `buildScript()` (`assets/js/app.js`): intro → analogy → every 3D
+scenario step (the scene jumps to that step) → resume angle → limits → concepts → connections (hub highlights) →
+when to use → failures → interview Q&A (each question opens) → 30-second answer. Topic playlists render the next
+lesson in place so speech keeps going without a page reload. A screen wake lock keeps the phone awake while playing.

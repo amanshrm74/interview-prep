@@ -205,5 +205,5 @@ export function renderHub(container, center, items, onSelect) {
   let k = 0;
   select(0, false);
   timer = setInterval(() => { if (!auto) return; k = (k + 1) % N; select(k, false); }, 4200);
-  return { select: (i) => select(i, true) };
+  return { select: (i) => select(i, true), stop: () => clearInterval(timer) };
 }

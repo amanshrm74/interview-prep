@@ -327,6 +327,7 @@ export class FlowScene {
       container.appendChild(Object.assign(document.createElement('div'), { className: 'hint', textContent: 'drag to rotate · 2 fingers on phone' }));
       const fresh = new FlowScene(container, def, ui);
       fresh.setScenario(scenarioIdx);
+      this.replacedBy = fresh;
       return;
     }
     this.camera.aspect = w / h;
@@ -356,6 +357,16 @@ export class FlowScene {
     this.scenarioIdx = i;
     [...this.ui.tabs.children].forEach((b, j) => b.classList.toggle('active', i === j));
     this._startStep(0);
+  }
+
+  // used by the audio narrator: show a specific scenario step and hold it (no auto-advance)
+  goto(si, sj) {
+    if (si !== this.scenarioIdx) {
+      this.scenarioIdx = si;
+      [...this.ui.tabs.children].forEach((b, j) => b.classList.toggle('active', si === j));
+    }
+    if (this.playing) this.togglePlay();
+    this._startStep(sj);
   }
 
   togglePlay() {
@@ -516,6 +527,7 @@ export class FlowScene {
   }
 
   dispose() {
+    this.disposed = true;
     this.renderer.setAnimationLoop(null);
     window.removeEventListener('resize', this._onResize);
     this._io.disconnect();
