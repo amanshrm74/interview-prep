@@ -1,5 +1,5 @@
-import { topics, getTopic } from '../../data/topics.js';
-import { Narrator, speakable } from './narrator.js';
+import { topics, getTopic } from '../../data/topics.js?v=__V__';
+import { Narrator, speakable } from './narrator.js?v=__V__';
 
 const ICON = (n) => `assets/icons/${n}.svg`;
 const params = new URLSearchParams(location.search);
@@ -66,10 +66,10 @@ async function renderLearn(tid = params.get('t'), sid = params.get('s')) {
   document.title = `${meta.title} · Interview Prep`;
   crumbs(`<a href="index.html">Home</a> › <a href="topic.html?t=${t.id}">${esc(t.title)}</a>`);
 
-  const { default: c } = await import(`../../data/${t.id}/${meta.id}.js`);
+  const { default: c } = await import(`../../data/${t.id}/${meta.id}.js?v=__V__`);
   let x = { connects: c.connects || [], viz: c.viz || [] };
-  if (!c.connects) { try { x = { ...x, ...(await import(`../../data/${t.id}/extra/${meta.id}.js`)).default }; } catch (e) { /* no extras */ } }
-  const viz = await import('./viz2d.js');
+  if (!c.connects) { try { x = { ...x, ...(await import(`../../data/${t.id}/extra/${meta.id}.js?v=__V__`)).default }; } catch (e) { /* no extras */ } }
+  const viz = await import('./viz2d.js?v=__V__');
   const vizSvg = (i) => { try { return x.viz[i] ? `<div class="viz-wrap">${viz.renderViz(x.viz[i])}</div>` : ''; } catch (e) { console.error(e); return ''; } };
   const conn = x.connects.map((k) => {
     const [tid, sid] = k.s && k.s.includes('/') ? k.s.split('/') : [t.id, k.s];
@@ -161,7 +161,7 @@ async function renderLearn(tid = params.get('t'), sid = params.get('s')) {
   }
 
   try {
-    const { FlowScene } = await import('./scene3d.js');
+    const { FlowScene } = await import('./scene3d.js?v=__V__');
     active.scene = new FlowScene($('#stage'), c.scene, {
       tabs: $('#tabs'), caption: $('#caption'), counter: $('#counter'),
       playBtn: $('#play'), prevBtn: $('#prev'), nextBtn: $('#next'), resetBtn: $('#reset'),
@@ -227,7 +227,7 @@ function buildDetailedScript({ meta, c, conn }, intro = '') {
 
 const audioCache = {};
 async function loadAudio(tid) {
-  if (!(tid in audioCache)) { try { audioCache[tid] = (await import(`../../data/${tid}/audio.js`)).default; } catch { audioCache[tid] = null; } }
+  if (!(tid in audioCache)) { try { audioCache[tid] = (await import(`../../data/${tid}/audio.js?v=__V__`)).default; } catch { audioCache[tid] = null; } }
   return audioCache[tid];
 }
 
