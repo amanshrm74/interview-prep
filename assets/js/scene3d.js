@@ -165,8 +165,10 @@ export class FlowScene {
   }
 
   _addZone(z) {
-    let [x1, z1] = this._map(z.rect[0], z.rect[1]);
-    let [x2, z2] = this._map(z.rect[2], z.rect[3]);
+    // Optional mrect: hand-tuned portrait rectangle in final [h1, v1, h2, v2] coords.
+    const pr = this.portrait && z.mrect;
+    let [x1, z1] = pr ? [z.mrect[0], z.mrect[1]] : this._map(z.rect[0], z.rect[1]);
+    let [x2, z2] = pr ? [z.mrect[2], z.mrect[3]] : this._map(z.rect[2], z.rect[3]);
     [x1, x2] = [Math.min(x1, x2), Math.max(x1, x2)];
     [z1, z2] = [Math.min(z1, z2), Math.max(z1, z2)];
     const color = new THREE.Color(z.color || '#8c4fff');
@@ -199,7 +201,8 @@ export class FlowScene {
   _addNode(n) {
     const size = n.size || 1.3;
     const group = new THREE.Group();
-    const [x, zPos] = this._map(n.pos[0], n.pos[1]);
+    // Optional mpos: hand-tuned portrait position in final [horizontal, vertical] coords.
+    const [x, zPos] = this.portrait && n.mpos ? n.mpos : this._map(n.pos[0], n.pos[1]);
     group.position.set(x, 0, zPos);
 
     const wf = n.text ? (n.w || 1) : 1;

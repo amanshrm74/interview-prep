@@ -1,0 +1,91 @@
+export default {
+  title: 'TypeScript type system',
+  brain: `TypeScript types are <b>shapes, not name tags</b> (structural typing). If something has the right holes and pegs, it fits, whatever it's called. A union <code>A | B</code> is a <b>sealed envelope</b>: you can only use what A and B have in common until you <b>check which one it is</b> (narrowing). After that, the compiler knows exactly what's inside. Remember that all of this <b>disappears at runtime</b>. Types are the architect's blueprint, not a security guard at the door.`,
+  resume: `All your recent work is TypeScript across Node and React. Interviewers probe whether you <i>model</i> with types: discriminated unions for states (order status, surgical instrument tracking states in Pivot Smartflow), unknown versus any, interface versus type, and generics.`,
+  scene: {
+    nodes: [
+      { id: 'evt', text: 'event: TrayEvent', tone: 'amber', w: 1.6, pos: [-5.6, 0], size: 1.05, mpos: [0, -6] },
+      { id: 'sw', text: 'switch (event.type)', tone: 'purple', w: 1.8, pos: [-2, 0], size: 1.05, mpos: [0, -3.4] },
+      { id: 'a', text: '"scanned"\n{ trayId, station }', tone: 'blue', w: 1.7, pos: [2, -2.6], size: 0.95, mpos: [-2.3, -0.2] },
+      { id: 'b', text: '"sterilized"\n{ trayId, cycleId }', tone: 'green', w: 1.7, pos: [2, 0], size: 0.95, mpos: [0, 1.2] },
+      { id: 'c', text: '"flagged"\n{ trayId, reason }', tone: 'red', w: 1.7, pos: [2, 2.6], size: 0.95, mpos: [2.3, -0.2] },
+      { id: 'nv', text: 'default:\nassertNever(event)', tone: 'grey', w: 1.8, pos: [5.6, 0], size: 0.95, mpos: [0, 4] },
+    ],
+    links: [['evt', 'sw'], ['sw', 'a'], ['sw', 'b'], ['sw', 'c'], ['sw', 'nv', { dashed: true }]],
+    scenarios: [
+      {
+        name: 'Narrowing a union',
+        steps: [
+          { text: '<code>type TrayEvent = Scanned | Sterilized | Flagged</code> — each has a literal <code>type</code> field (the <b>discriminant</b>).', focus: ['evt'] },
+          { text: 'Before checking, only shared fields (<code>trayId</code>, <code>type</code>) are accessible. <code>event.reason</code> is a compile error.', flows: [{ from: 'evt', to: 'sw' }] },
+          { text: 'Inside <code>case "flagged":</code> TypeScript <b>narrows</b> <code>event</code> to <code>Flagged</code> — <code>event.reason</code> is now typed.', flows: [{ from: 'sw', to: 'a', kind: 'res' }, { from: 'sw', to: 'b', kind: 'res' }, { from: 'sw', to: 'c', kind: 'res', label: 'reason: string' }] },
+          { text: 'Someone adds <code>"dispatched"</code> to the union. The <code>default</code> branch passes <code>event</code> to <code>assertNever(x: never)</code> — the build fails until every case is handled: <b>exhaustiveness checking</b>.', flows: [{ from: 'sw', to: 'nv', kind: 'fail', label: 'not never!' }], badges: { nv: '!compile error' } },
+        ],
+      },
+      {
+        name: 'Structural typing',
+        steps: [
+          { text: '<code>function track(t: { trayId: string })</code> accepts <b>any</b> object with a string trayId — a class instance, a DB row, a plain literal. Names don\'t matter, shapes do.', flows: [{ from: 'a', to: 'sw', kind: 'res', bend: 0.4 }, { from: 'b', to: 'sw', kind: 'res', bend: 0.4 }] },
+          { text: 'Gotcha: <code>type UserId = string</code> and <code>type OrderId = string</code> are interchangeable — mixing them up compiles. Use <b>branded types</b> (<code>string & { __brand: "UserId" }</code>) when it matters.', focus: ['evt'] },
+        ],
+      },
+    ],
+  },
+  limits: [
+    ['TypeScript version', 'TS 7.0 (July 2026) is the native Go port with ~8–12× faster builds; TS 6.0 was the last JS-based compiler'],
+    ['any vs unknown', 'any disables checking; unknown forces you to narrow before use'],
+    ['never', 'The empty type — unreachable code, exhaustive checks, impossible branches'],
+    ['Erasure', 'Types are removed at compile time — no runtime cost, no runtime protection'],
+    ['strict', '<code>"strict": true</code> (strictNullChecks, noImplicitAny, …) plus <code>noUncheckedIndexedAccess</code> recommended'],
+  ],
+  concepts: [
+    { h: 'Structural typing', html: '<p>Compatibility is by shape. Excess property checks apply only to fresh object literals. Brands/nominal tricks when distinct IDs matter.</p>' },
+    { h: 'Unions & narrowing', html: '<p>Narrow with <code>typeof</code>, <code>instanceof</code>, <code>in</code>, equality, discriminant fields, and user-defined guards <code>(x): x is Foo</code>.</p>' },
+    { h: 'Discriminated unions', html: '<p>Model states, not optional bags: <code>{status:"loading"} | {status:"ok", data} | {status:"error", error}</code>. Impossible states become unrepresentable.</p>' },
+    { h: 'interface vs type', html: '<p>Both describe objects. interface: extendable, declaration merging, nicer errors for object shapes. type: unions, intersections, mapped/conditional types. Pick a convention and stay consistent.</p>' },
+    { h: 'Generics', html: '<p>Type parameters keep relationships: <code>function first&lt;T&gt;(xs: T[]): T | undefined</code>. Constrain with <code>extends</code>; let inference do the work.</p>' },
+    { h: 'Inference & satisfies', html: '<p>Let TS infer locals; annotate boundaries (function params, exports). <code>satisfies</code> checks a value against a type without widening it; <code>as const</code> keeps literal types.</p>' },
+  ],
+  use: [
+    'Discriminated unions for states and events',
+    'unknown at boundaries (JSON, catch clauses)',
+    'Generics for reusable utilities and repositories',
+    'strict mode everywhere',
+  ],
+  avoid: [
+    'any (and casts with as) to silence errors',
+    'Optional-everything interfaces instead of unions',
+    'Trusting types for external data without runtime validation',
+  ],
+  failures: [
+    { w: 'Runtime crash despite "typed" code', why: 'JSON cast with as User, never validated.', fix: 'Validate at the boundary (zod) — see Types at runtime.' },
+    { w: 'New enum value silently unhandled', why: 'No exhaustiveness check.', fix: 'switch + assertNever(x: never).' },
+    { w: 'Cannot read property of undefined', why: 'strictNullChecks off / unchecked index access.', fix: 'strict + noUncheckedIndexedAccess.' },
+    { w: 'IDs mixed up', why: 'Structural typing treats all strings the same.', fix: 'Branded types.' },
+  ],
+  qa: [
+    { q: 'any vs unknown vs never?', a: '<p><b>any</b> turns off type checking. <b>unknown</b> accepts anything but must be narrowed before use — the safe choice for untrusted input. <b>never</b> has no values: functions that throw, exhausted unions, impossible branches.</p>' },
+    { q: 'What is a discriminated union?', a: '<p>A union whose members share a literal-typed field (like <code>type</code> or <code>status</code>). Checking that field narrows the value to one member. Combined with a never check you get compile-time exhaustiveness.</p>' },
+    { q: 'interface vs type alias?', a: '<p>For object shapes they\'re mostly interchangeable. Interfaces support declaration merging and extends; type aliases can express unions, intersections, tuples, mapped and conditional types. I use interfaces for public object contracts and types for unions and computed types.</p>' },
+    { q: 'What does structural typing mean?', a: '<p>Types are compatible if their shapes match, regardless of names. It\'s flexible (any object with the right fields works) but means same-shaped concepts like IDs are interchangeable unless branded.</p>' },
+  ],
+  pitch: `TypeScript is structurally typed: compatibility comes from shape, not name. I use the type system to model the domain, so discriminated unions represent states and events, and a never-based exhaustiveness check breaks the build when someone adds a case. I keep strict mode on with noUncheckedIndexedAccess, use unknown instead of any at the boundaries, and let inference work inside functions. Types are erased at runtime, so external data still gets validated.`,
+  related: ['tsadvanced', 'tsruntime', 'express'],
+  connects: [
+    { s: 'tsadvanced', dir: 'out', how: 'Generics → mapped & conditional types', why: 'Build reusable, derived types.' },
+    { s: 'tsruntime', dir: 'out', how: 'Types vanish at runtime', why: 'Validation fills the gap.' },
+    { s: 'express', dir: 'out', how: 'Typed req/res, handlers, services', why: 'Safer refactors across the API.' },
+    { s: 'data/schema', dir: 'in', how: 'DB schema → generated types', why: 'Queries and code agree on shapes.' },
+    { icon: 'r-genericapplication', name: 'React (TSX)', dir: 'both', how: 'Typed props & state unions', why: 'Same model on front end and back end.' },
+  ],
+  viz: [
+    { nodes: [['a', null, 'class Tray\n{ trayId }', 0, 0.8, { tone: 'blue' }], ['b', null, '{ trayId: "T1" }', 0, 2.2, { tone: 'grey' }], ['f', null, 'track(t: { trayId })', 3.4, 1.5, { tone: 'green' }]],
+      edges: [['a', 'f', 'res', 'fits'], ['b', 'f', 'res', 'fits']] },
+    { nodes: [['u', null, 'A | B', 0, 0.8, { tone: 'amber' }], ['ia', null, 'A', 3, 0, { tone: 'blue' }], ['ib', null, 'B', 3, 1.6, { tone: 'green' }]],
+      edges: [['u', 'ia', 'res', 'typeof / in / kind'], ['u', 'ib', 'res']] },
+    { nodes: [['l', null, 'loading', 0, 0.8, { tone: 'grey' }], ['o', null, 'ok { data }', 2.4, 0.8, { tone: 'green' }], ['e', null, 'error { error }', 4.8, 0.8, { tone: 'red' }]] },
+    { nodes: [['i', null, 'interface\nextends · merging', 0, 0.8, { tone: 'blue' }], ['t', null, 'type\nunions · mapped', 3.4, 0.8, { tone: 'purple' }]] },
+    { nodes: [['g', null, 'first<T>(xs: T[])', 0, 0.8, { tone: 'purple' }], ['r', null, 'T | undefined', 3.4, 0.8, { tone: 'green' }]], edges: [['g', 'r', 'res']] },
+    { nodes: [['c', null, 'const cfg = {...}\nsatisfies Config', 0, 0.8, { tone: 'green' }], ['k', null, 'keeps literal types', 3.4, 0.8, { tone: 'grey' }]], edges: [['c', 'k', 'res']] },
+  ],
+};

@@ -1,0 +1,93 @@
+export default {
+  title: 'Worker threads & scaling',
+  brain: `One Node process is <b>one chef</b>. There are three ways to grow the kitchen:<br>1. Hire <b>prep cooks inside the kitchen</b> (worker threads) for heavy chopping. They share the building and pass plates through a hatch (messages).<br>2. Open <b>more kitchens</b> on the same machine (cluster or PM2: one process per CPU core).<br>3. Open <b>more restaurants</b> (containers or Lambdas behind a load balancer).<br>The question is always: is the bottleneck <b>CPU</b>, or <b>I/O and the number of requests</b>?`,
+  resume: `Your PDF and document work (loan pipelines, report generation) is CPU-heavy: parsing, hashing, image resizing. On AWS you scale horizontally with Lambda concurrency or ECS tasks. Interviewers like "how would you use all 8 cores?" and "worker threads vs cluster vs more pods?".`,
+  scene: {
+    nodes: [
+      { id: 'alb', icon: 'elb', label: 'Load balancer', pos: [-6, 0], mpos: [0, -7] },
+      { id: 'main', text: 'Main thread\nHTTP + event loop', tone: 'amber', w: 1.7, pos: [-2.4, 0], size: 1.15, mpos: [0, -2.6] },
+      { id: 'pool', text: 'Worker pool\n(piscina)', tone: 'purple', w: 1.4, pos: [0.9, 0], size: 1, mpos: [0, -0.2] },
+      { id: 'w1', text: 'worker 1', tone: 'blue', w: 1, pos: [3.8, -1.6], size: 0.85, mpos: [-2.2, 2.6] },
+      { id: 'w2', text: 'worker 2', tone: 'blue', w: 1, pos: [3.8, 0], size: 0.85, mpos: [0, 2.6] },
+      { id: 'w3', text: 'worker 3', tone: 'blue', w: 1, pos: [3.8, 1.6], size: 0.85, mpos: [2.2, 2.6] },
+      { id: 'p2', text: 'Process 2\n(cluster / pod)', tone: 'grey', w: 1.5, pos: [-2.4, -2.9], size: 0.95, mpos: [-2.5, -5] },
+      { id: 'p3', text: 'Process 3\n(cluster / pod)', tone: 'grey', w: 1.5, pos: [-2.4, 2.9], size: 0.95, mpos: [2.5, -5] },
+    ],
+    zones: [{ label: 'one Node process', rect: [-3.7, -2.2, 4.9, 2.4], mrect: [-3.3, -4.4, 3.3, 3.6], color: '#7b4fd6' }],
+    links: [['alb', 'main'], ['alb', 'p2'], ['alb', 'p3'], ['main', 'pool'], ['pool', 'w1'], ['pool', 'w2'], ['pool', 'w3']],
+    scenarios: [
+      {
+        name: 'Offload CPU work',
+        steps: [
+          { text: 'A request needs a 3-second job: resize 20 images (or generate a PDF, hash a big file).', flows: [{ from: 'alb', to: 'main', label: 'POST /thumbnails' }] },
+          { text: 'Instead of running it on the main thread, the handler sends a message to a <b>worker pool</b>.', flows: [{ from: 'main', to: 'pool', kind: 'msg', label: 'postMessage(job)' }], badges: { main: 'still free' } },
+          { text: 'Workers each have their own V8 isolate and event loop and run on separate CPU cores in parallel.', flows: [{ from: 'pool', to: 'w1', kind: 'msg' }, { from: 'pool', to: 'w2', kind: 'msg' }, { from: 'pool', to: 'w3', kind: 'msg' }] },
+          { text: 'Results return as messages (structured clone; big buffers can be <b>transferred</b> zero-copy). The main thread kept serving other requests the whole time.', flows: [{ from: 'w1', to: 'pool', kind: 'res' }, { from: 'w2', to: 'pool', kind: 'res' }, { from: 'pool', to: 'main', kind: 'res', at: 1 }, { from: 'alb', to: 'main', count: 3, gap: 0.25 }] },
+        ],
+      },
+      {
+        name: 'Scale processes',
+        steps: [
+          { text: 'An I/O-bound API is at 100% of <b>one</b> core while the other 3 cores are idle — one process only uses one core for JS.', focus: ['main'], badges: { main: '!1 core maxed' } },
+          { text: 'Run one process per core: <code>node:cluster</code> or PM2 locally — or, better on AWS, <b>more containers/tasks</b> with 1 vCPU each, behind the load balancer.', flows: [{ from: 'alb', to: 'p2' }, { from: 'alb', to: 'main' }, { from: 'alb', to: 'p3' }] },
+          { text: 'Processes share <b>nothing</b>: in-memory caches, sessions and rate-limit counters must move to Redis, otherwise each process sees a different picture.', flows: [{ from: 'p2', to: 'main', kind: 'fail', label: 'no shared memory', bend: 0.5 }] },
+        ],
+      },
+    ],
+  },
+  limits: [
+    ['worker_threads', 'Separate V8 isolate + event loop per worker; communicate via postMessage, MessageChannel, SharedArrayBuffer + Atomics'],
+    ['Startup cost', 'Tens of ms and several MB per worker — use a pool (piscina), don\'t spawn per request'],
+    ['cluster', 'Forks processes that share a server port; the primary distributes connections'],
+    ['child_process', 'Run other programs (ffmpeg, Python) — spawn for streams, exec for small outputs'],
+    ['Lambda', 'One request per execution environment; scale = concurrency; more memory = more vCPU (up to 6 vCPU at 10 GB)'],
+  ],
+  concepts: [
+    { h: 'CPU-bound vs I/O-bound', html: '<p>I/O-bound: scale with more concurrency (the loop already handles it) and more processes. CPU-bound: needs parallel cores — worker threads or separate services.</p>' },
+    { h: 'Worker threads', html: '<p>For CPU work inside one service. Keep a fixed pool sized to cores; pass data by message or transfer ArrayBuffers; avoid sharing complex objects.</p>' },
+    { h: 'Cluster vs containers', html: '<p>cluster/PM2 uses all cores on one VM. In Kubernetes/ECS, prefer one process per container and scale replicas — simpler health checks, restarts and metrics.</p>' },
+    { h: 'Stateless processes', html: '<p>Every replica must be interchangeable: sessions, caches, locks, rate limits in Redis/DynamoDB; files in S3.</p>' },
+    { h: 'When to leave Node', html: '<p>Heavy numerical/ML/media work may be better in a dedicated service (Python, Go, Rust, managed AI) called via a queue.</p>' },
+  ],
+  use: [
+    'Image/PDF processing, compression, hashing, parsing large documents',
+    'Using all cores on a VM with cluster/PM2',
+    'Horizontal scaling with ECS/EKS replicas or Lambda concurrency',
+  ],
+  avoid: [
+    'Worker threads for I/O — the event loop already does that better',
+    'Spawning a worker per request',
+    'In-memory state when you run more than one process',
+  ],
+  failures: [
+    { w: 'High latency, one core at 100%', why: 'CPU work on the main thread.', fix: 'Worker pool or a separate service.' },
+    { w: 'Users logged out randomly', why: 'Sessions held in process memory behind a load balancer.', fix: 'Store sessions in Redis or use stateless JWTs.' },
+    { w: 'Memory explosion', why: 'Worker per request, each with its own heap.', fix: 'Fixed-size pool with a queue.' },
+    { w: 'Rate limit not enforced', why: 'Counter per process, N processes → N× the limit.', fix: 'Central Redis token bucket.' },
+  ],
+  qa: [
+    { q: 'Worker threads vs child processes vs cluster?', a: '<p><b>Worker threads</b>: parallel JS in the same process, cheap messaging, can share memory — for CPU-heavy tasks. <b>child_process</b>: run a separate program, full isolation. <b>cluster</b>: multiple copies of your server sharing a port to use all cores. In containers I usually skip cluster and scale replicas.</p>' },
+    { q: 'How do you use all CPU cores in Node?', a: '<p>Run one process per core (cluster/PM2 or one container per vCPU behind a load balancer) for request throughput, and worker threads for CPU-heavy tasks inside a request. Make processes stateless so any one can serve any request.</p>' },
+    { q: 'A report endpoint takes 4 s of CPU. How do you design it?', a: '<p>Don\'t do it in the request: enqueue a job (SQS), return 202 with a job id, process in a worker service (or worker threads), store the file in S3, notify via WebSocket/polling with a pre-signed URL.</p>' },
+  ],
+  pitch: `Node runs JavaScript on one thread, so I separate two problems. For request throughput, I run multiple stateless processes: one container per vCPU behind a load balancer, or Lambda concurrency, with shared state in Redis. For CPU-heavy work like PDF or image processing, I use a fixed worker-thread pool or, better, a queue and a separate worker service. Either way the main event loop stays free to answer requests quickly.`,
+  related: ['eventloop', 'performance', 'memory', 'aws/sqs'],
+  connects: [
+    { s: 'eventloop', dir: 'in', how: 'Keep the main loop free', why: 'Workers absorb CPU work.' },
+    { s: 'data/redis', dir: 'out', how: 'Shared sessions, caches, counters', why: 'Processes share no memory.' },
+    { s: 'aws/sqs', dir: 'out', how: 'Queue heavy jobs for worker services', why: 'Durable, scalable, retryable background processing.' },
+    { s: 'aws/lambda', dir: 'out', how: 'Concurrency = scaling unit', why: 'Each environment handles one request; more memory = more CPU.' },
+    { icon: 'ecs', name: 'ECS / Fargate', dir: 'out', how: 'Replicas behind an ALB, autoscaled on CPU', why: 'Horizontal scaling for long-running Node services.' },
+  ],
+  viz: [
+    { nodes: [['io', null, 'I/O-bound\n→ more concurrency', 0, 0.8, { tone: 'green' }], ['cpu', null, 'CPU-bound\n→ more cores', 3.4, 0.8, { tone: 'red' }]] },
+    { nodes: [['m', null, 'main thread', 0, 0.8, { tone: 'amber' }], ['p', null, 'pool', 2.4, 0.8, { tone: 'purple' }], ['a', null, 'worker', 4.8, 0, { tone: 'blue' }], ['b', null, 'worker', 4.8, 1.6, { tone: 'blue' }]],
+      edges: [['m', 'p', 'msg', 'job'], ['p', 'a', 'msg'], ['p', 'b', 'msg'], ['a', 'm', 'res', 'result', { curve: 0.35 }]] },
+    { nodes: [['lb', 'elb', 'ALB', 0, 0.8], ['t1', 'fargate', 'task 1', 3, 0], ['t2', 'fargate', 'task 2', 3, 1.6]],
+      edges: [['lb', 't1', 'req'], ['lb', 't2', 'req']] },
+    { nodes: [['a', null, 'process A', 0, 0, { tone: 'grey' }], ['b', null, 'process B', 0, 1.6, { tone: 'grey' }], ['r', 'r-redis', 'Redis', 3, 0.8]],
+      edges: [['a', 'r', 'data', 'session'], ['b', 'r', 'data', 'session']] },
+    { nodes: [['api', 'lambda', 'API', 0, 0.8], ['q', 'sqs', 'jobs queue', 2.4, 0.8], ['w', 'fargate', 'worker service', 4.8, 0.8]],
+      edges: [['api', 'q', 'msg', '202 + job id'], ['q', 'w', 'msg']] },
+  ],
+};

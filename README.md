@@ -29,7 +29,8 @@ assets/vendor/three/  three.js r170 (bundled, no CDN)
 ```js
 scene: {
   elevation: 50,                                  // optional camera angle
-  nodes: [{ id, icon, label, pos: [x, z], size? }], // x ≈ -7..7, z ≈ -3.5..3.5 (auto-rotated on phones)
+  nodes: [{ id, icon, label, pos: [x, z], size?, mpos? }], // x ≈ -7..7, z ≈ -3.5..3.5 (auto-rotated on phones)
+  // mpos: [h, v] optional hand-placed phone position (h ≈ -3.4..3.4, v ≈ -8..5); zones can take mrect: [h1, v1, h2, v2]
   zones: [{ label, rect: [x1, z1, x2, z2], color, level? }],
   links: [['a', 'b', { bend?, dashed? }]],
   scenarios: [{ name, steps: [{

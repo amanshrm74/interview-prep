@@ -1,0 +1,93 @@
+export default {
+  title: 'Types at runtime',
+  brain: `TypeScript's types are a <b>blueprint that's thrown away</b> before the building opens. At runtime, nothing checks that the JSON arriving from a client, a queue, an LLM or an env file matches your types. So you put a <b>security guard at every door</b>: a runtime schema (zod, valibot) that parses unknown data into trusted, typed data, or rejects it. Write the schema once, and the type is <b>inferred from it</b>, so guard and blueprint never disagree.`,
+  resume: `Your AI loan-document pipeline is the perfect example: LLM output is untrusted JSON. You validate it against a schema before it touches the database, and a retry or human review on failure is what cut manual review by about 40% safely. The same goes for Express request bodies, SQS messages and env config. Also expect "how do you run TypeScript in Node today?"`,
+  scene: {
+    nodes: [
+      { id: 'http', icon: 'r-mobileclient', label: 'HTTP body', pos: [-6.2, -2.8], mpos: [-2.6, -6.6] },
+      { id: 'sqs', icon: 'sqs', label: 'SQS message', pos: [-5, 0], mpos: [0, -6.6] },
+      { id: 'llm', icon: 'bedrock', label: 'LLM JSON output', pos: [-6.2, 2.8], mpos: [2.6, -6.6] },
+      { id: 'schema', text: 'Schema.safeParse(input)\n(zod)', tone: 'purple', w: 2, pos: [-1.8, 0], size: 1.15, mpos: [0, -3.6] },
+      { id: 'ok', text: 'typed Order\nz.infer<typeof Schema>', tone: 'green', w: 1.9, pos: [2.4, -1.4], size: 1, mpos: [-1.6, -0.6] },
+      { id: 'bad', text: '400 / DLQ / retry\nwith field errors', tone: 'red', w: 1.8, pos: [2.4, 1.6], size: 1, mpos: [1.8, 1.2] },
+      { id: 'db', icon: 'r-postgres', label: 'Postgres', pos: [5.8, -1.4], mpos: [-1.6, 2.6] },
+    ],
+    links: [['http', 'schema'], ['sqs', 'schema'], ['llm', 'schema'], ['schema', 'ok'], ['schema', 'bad'], ['ok', 'db']],
+    scenarios: [
+      {
+        name: 'Validate at the boundary',
+        steps: [
+          { text: 'Data enters from outside: a request body, a queue message, an LLM response. Its type is honestly <code>unknown</code>.', flows: [{ from: 'http', to: 'schema', kind: 'data' }, { from: 'sqs', to: 'schema', kind: 'msg', at: 0.4 }, { from: 'llm', to: 'schema', kind: 'data', at: 0.8 }] },
+          { text: 'The schema checks types, formats, ranges and enums at runtime — and <b>coerces/strips</b> unknown fields.', focus: ['schema'] },
+          { text: 'Valid → a value typed exactly as <code>z.infer&lt;typeof OrderSchema&gt;</code>. From here on, the compiler\'s promises are actually true.', flows: [{ from: 'schema', to: 'ok', kind: 'res' }, { from: 'ok', to: 'db', kind: 'data', at: 1 }] },
+          { text: 'Invalid → 400 with field-level errors (HTTP), DLQ (queue), or re-prompt / human review (LLM). Bad data never reaches the database.', flows: [{ from: 'schema', to: 'bad', kind: 'fail', label: 'total: "abc"' }] },
+        ],
+      },
+      {
+        name: 'Running TS in Node',
+        steps: [
+          { text: 'Modern Node runs <code>.ts</code> files directly via <b>type stripping</b> (stable in v24.12 / v25.2): types are replaced with whitespace, no type check.', focus: ['schema'] },
+          { text: 'Only <b>erasable</b> syntax works — no <code>enum</code>, no <code>namespace</code> with code, no constructor parameter properties. Node also ignores tsconfig (no <code>paths</code>).', flows: [{ from: 'schema', to: 'bad', kind: 'fail', label: 'enum → error' }] },
+          { text: 'Recommended tsconfig: <code>erasableSyntaxOnly</code>, <code>verbatimModuleSyntax</code>, <code>module: nodenext</code>, <code>noEmit</code> — and still run <code>tsc</code> in CI for type checking. For production Lambdas, bundle with esbuild.', flows: [{ from: 'schema', to: 'ok', kind: 'res', label: 'tsc --noEmit in CI' }] },
+        ],
+      },
+    ],
+  },
+  limits: [
+    ['Type stripping', 'Added v22.6, on by default v23.6 / v22.18, stable v24.12 / v25.2; <code>--experimental-transform-types</code> removed in v26'],
+    ['Not supported by stripping', 'enum, runtime namespaces, parameter properties, tsconfig paths; use <code>import type</code> for type-only imports'],
+    ['Full TS in Node', 'tsx (<code>node --import=tsx</code>) or compile with tsc/esbuild'],
+    ['Validators', 'zod, valibot, ArkType, TypeBox (JSON Schema → great with Fastify/API Gateway)'],
+    ['Config', 'Validate <code>process.env</code> at startup and fail fast'],
+  ],
+  concepts: [
+    { h: 'Trust boundaries', html: '<p>Validate wherever data crosses into your code: HTTP, queues, webhooks, files, env vars, third-party APIs, LLM output, even your own DB if other writers exist.</p>' },
+    { h: 'Parse, don\'t validate', html: '<p>A parser turns <code>unknown</code> into a precise type (or an error) once. Downstream code never re-checks.</p>' },
+    { h: 'Schema as source of truth', html: '<p><code>type Order = z.infer&lt;typeof OrderSchema&gt;</code>. One definition drives runtime checks, types, and even OpenAPI / JSON Schema docs.</p>' },
+    { h: 'Strict compiler settings', html: '<p>strict, noUncheckedIndexedAccess, exactOptionalPropertyTypes, useUnknownInCatchVariables (part of strict), noImplicitOverride.</p>' },
+    { h: 'LLM structured output', html: '<p>Ask for JSON matching a schema, then validate anyway; on failure retry with the error message or route to a human.</p>' },
+  ],
+  use: [
+    'Express middleware validating body/query/params',
+    'Queue consumers validating message payloads',
+    'Env config validation at startup',
+    'LLM / third-party response validation',
+  ],
+  avoid: [
+    '<code>JSON.parse(x) as Order</code>',
+    'Validating the same data in every layer',
+    'enum and parameter properties if you run TS directly in Node',
+  ],
+  failures: [
+    { w: '"undefined is not a function" in prod', why: 'Payload shape changed; code trusted a cast.', fix: 'Schema validation at the boundary.' },
+    { w: 'Service starts with missing config', why: 'process.env never checked.', fix: 'Validate env at boot, exit on error.' },
+    { w: 'Poison messages loop forever', why: 'Invalid messages throw and retry.', fix: 'Validate, send to DLQ, alert.' },
+    { w: 'ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX', why: 'enum used with native type stripping.', fix: 'Use as-const objects + union types, or a full TS loader/build.' },
+  ],
+  qa: [
+    { q: 'TypeScript types are erased — how do you ensure runtime safety?', a: '<p>Treat external input as unknown and parse it with a runtime schema (zod) at every trust boundary; infer the static type from the schema so they can\'t drift. Validate env at startup, request bodies in middleware, messages in consumers.</p>' },
+    { q: 'How do you run TypeScript in Node today?', a: '<p>Node runs .ts directly with built-in type stripping for erasable syntax — great for scripts and tools; type checking still happens with tsc in CI. For services I bundle with esbuild (or compile with tsc), and use tsx when I need full TS features.</p>' },
+    { q: 'How do you safely use LLM output in a pipeline?', a: '<p>Request structured output, validate it with a schema, check business rules (sums, dates), retry with the validation error on failure, and route persistent failures or low confidence to human review — never write unvalidated output.</p>' },
+  ],
+  pitch: `Types are erased at compile time, so I treat everything crossing a trust boundary as unknown: request bodies, queue messages, webhooks, env vars and especially LLM output. I parse it with a zod schema and infer the TypeScript type from that schema, so runtime checks and static types can't drift. Invalid input becomes a 400, goes to a DLQ, or gets a retry or human review. In the loan-document pipeline, that made automation safe enough to cut manual review by about 40%.`,
+  related: ['tstypes', 'tsadvanced', 'express', 'modules'],
+  connects: [
+    { s: 'express', dir: 'out', how: 'Validation middleware', why: 'Handlers receive trusted, typed input.' },
+    { s: 'aws/sqs', dir: 'in', how: 'Validate message body; invalid → DLQ', why: 'No poison-message loops.' },
+    { s: 'aws/bedrock', dir: 'in', how: 'Structured LLM output → schema', why: 'AI output is untrusted input.' },
+    { s: 'aws/apigateway', dir: 'in', how: 'JSON Schema request validation at the edge', why: 'Reject junk before it costs compute.' },
+    { s: 'tsadvanced', dir: 'out', how: 'z.infer feeds derived types', why: 'One source of truth.' },
+    { s: 'modules', dir: 'both', how: 'tsconfig nodenext + erasableSyntaxOnly', why: 'Code that runs directly in Node or bundles cleanly.' },
+  ],
+  viz: [
+    { nodes: [['ts', null, 'order.ts\n(types)', 0, 0.8, { tone: 'blue' }], ['js', null, 'order.js\n(no types)', 3, 0.8, { tone: 'grey' }]], edges: [['ts', 'js', 'res', 'erase']] },
+    { nodes: [['h', 'r-mobileclient', 'HTTP', 0, 0], ['q', 'sqs', 'queue', 0, 1.6], ['s', null, 'schema', 2.6, 0.8, { tone: 'purple' }], ['c', null, 'your code', 5, 0.8, { tone: 'green' }]],
+      edges: [['h', 's', 'data'], ['q', 's', 'msg'], ['s', 'c', 'res', 'trusted']] },
+    { nodes: [['u', null, 'unknown', 0, 0.8, { tone: 'grey' }], ['p', null, 'parse()', 2.4, 0.8, { tone: 'purple' }], ['o', null, 'Order', 4.8, 0, { tone: 'green' }], ['e', null, 'error', 4.8, 1.6, { tone: 'red' }]],
+      edges: [['u', 'p', 'data'], ['p', 'o', 'res'], ['p', 'e', 'fail']] },
+    { nodes: [['s', null, 'OrderSchema', 0, 0.8, { tone: 'purple' }], ['t', null, 'type Order', 3, 0, { tone: 'blue' }], ['d', null, 'OpenAPI / JSON Schema', 3, 1.6, { tone: 'grey' }]],
+      edges: [['s', 't', 'res', 'z.infer'], ['s', 'd', 'res']] },
+    { nodes: [['l', 'bedrock', 'LLM', 0, 0.8], ['v', null, 'validate', 2.4, 0.8, { tone: 'purple' }], ['d', 'r-postgres', 'save', 4.8, 0], ['h', 'r-user', 'human review', 4.8, 1.6]],
+      edges: [['l', 'v', 'data', 'JSON'], ['v', 'd', 'res'], ['v', 'h', 'fail', 'invalid']] },
+  ],
+};
