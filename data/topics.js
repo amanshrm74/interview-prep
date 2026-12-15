@@ -2,6 +2,7 @@
 export const topics = [
   {
     id: 'aws',
+    narrated: true,
     title: 'AWS & Services',
     icon: 'r-genericapplication',
     blurb: 'Serverless core, networking, integration, observability, IaC and GenAI on AWS — each with a live 3D flow.',
@@ -27,6 +28,7 @@ export const topics = [
   { id: 'node', title: 'Node.js & TypeScript', icon: 'r-server', blurb: 'Event loop, async patterns, Express, performance.', soon: true, subtopics: [] },
   {
     id: 'data',
+    narrated: true,
     title: 'Data Layer',
     icon: 'r-database',
     blurb: 'PostgreSQL internals, indexing, transactions, scaling, Redis and caching — how data actually moves inside the database.',

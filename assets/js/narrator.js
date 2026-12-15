@@ -119,7 +119,7 @@ export class Narrator {
     this.ui = { bar, title: $('plTitle'), sec: $('plSec'), prog: $('plProg'), play: $('plPlay'), prev: $('plPrev'), next: $('plNext'), nextTopic: $('plNextTopic'), rate: $('plRate'), follow: $('plFollow'), voice: $('plVoice'), close: $('plClose') };
     const u = this.ui;
     u.play.onclick = () => (this.playing ? this.pause() : this.resume());
-    u.prev.onclick = () => this.jump(this.chunk > 0 ? 0 : -1);
+    u.prev.onclick = () => this.jump(this.mode === 'audio' ? -1 : this.chunk > 0 ? 0 : -1);
     u.next.onclick = () => this.jump(1);
     u.nextTopic.onclick = () => this.onNextTopic && this.onNextTopic();
     u.close.onclick = () => this.stop();
@@ -128,7 +128,8 @@ export class Narrator {
       this.rate = RATES[i < 0 ? 2 : i];
       store.set('ip-rate', this.rate);
       this._renderRate();
-      if (this.playing) this._restartChunk();
+      if (this.mode === 'audio') { if (this.audio) this.audio.playbackRate = this.rate; }
+      else if (this.playing) this._restartChunk();
     };
     u.follow.onclick = () => { this.follow = !this.follow; store.set('ip-follow', this.follow); this._renderFollow(); };
     u.voice.onchange = () => {
@@ -153,8 +154,81 @@ export class Narrator {
     this.ui.prog.style.width = `${Math.min(100, ((this.seg + (this.chunk / Math.max(1, (s?._chunks || []).length))) / total) * 100)}%`;
   }
 
+  // ---------- MP3 mode (pre-recorded natural narration) ----------
+  _ensureAudio() {
+    if (this.audio) return this.audio;
+    const a = (this.audio = new Audio());
+    a.preload = 'auto';
+    a.addEventListener('timeupdate', () => this._onTime());
+    a.addEventListener('ended', () => {
+      this.playing = false; this._renderPlay();
+      if (this.onFinish) this.onFinish();
+    });
+    a.addEventListener('play', () => { this.playing = true; this._renderPlay(); });
+    a.addEventListener('pause', () => { if (!a.ended) { this.playing = false; this._renderPlay(); } });
+    this.ui.bar.querySelector('.pl-prog').addEventListener('click', (e) => {
+      if (this.mode !== 'audio' || !a.duration) return;
+      const r = e.currentTarget.getBoundingClientRect();
+      a.currentTime = ((e.clientX - r.left) / r.width) * a.duration;
+    });
+    if ('mediaSession' in navigator) {
+      const ms = navigator.mediaSession;
+      const set = (k, f) => { try { ms.setActionHandler(k, f); } catch {} };
+      set('play', () => this.resume());
+      set('pause', () => this.pause());
+      set('previoustrack', () => this.jump(-1));
+      set('nexttrack', () => (this.onNextTopic ? this.onNextTopic() : this.jump(1)));
+      set('seekbackward', () => { a.currentTime = Math.max(0, a.currentTime - 15); });
+      set('seekforward', () => { a.currentTime = Math.min(a.duration || 0, a.currentTime + 15); });
+    }
+    return a;
+  }
+
+  // must be called inside a tap the first time (iPhone), later calls reuse the unlocked element
+  playTrack(src, { title = '', nextTopic = false, album = '' } = {}) {
+    if (this.mode === 'speech' && this.supported) { this.gen++; speechSynthesis.cancel(); }
+    this.mode = 'audio';
+    const a = this._ensureAudio();
+    this.marks = []; this.curMark = -1; this.onMark = null;
+    this.title = title;
+    a.src = src;
+    a.playbackRate = this.rate;
+    a.play().catch((e) => console.warn('play blocked', e));
+    this.playing = true;
+    this.ui.voice.hidden = true;
+    this.ui.nextTopic.hidden = !nextTopic;
+    this.ui.bar.hidden = false;
+    document.body.classList.add('has-player');
+    this._renderPlay();
+    this.ui.title.textContent = title;
+    this.ui.sec.textContent = '';
+    if ('mediaSession' in navigator && 'MediaMetadata' in window) {
+      navigator.mediaSession.metadata = new MediaMetadata({ title, artist: 'Interview Prep', album });
+    }
+  }
+
+  setMarks(marks, onMark) { this.marks = marks || []; this.onMark = onMark; this.curMark = -1; this._onTime(); }
+
+  _onTime() {
+    if (this.mode !== 'audio' || !this.audio) return;
+    const t = this.audio.currentTime;
+    const d = this.audio.duration || 0;
+    this.ui.prog.style.width = d ? `${(t / d) * 100}%` : '0%';
+    let idx = -1;
+    this.marks.forEach((m, i) => { if (m[0] <= t + 0.05) idx = i; });
+    if (idx !== this.curMark && idx >= 0) {
+      this.curMark = idx;
+      const show = this.marks[idx][1];
+      try { this.onMark && this.onMark(show, this.follow); } catch (e) { console.error(e); }
+      this.ui.sec.textContent = this.labelFor ? this.labelFor(show) : show;
+    }
+  }
+
   // ---------- playback ----------
   load(segments, { title = '', nextTopic = false } = {}) {
+    if (this.audio) this.audio.pause();
+    this.mode = 'speech';
+    this.ui.voice.hidden = false;
     this.segments = segments.map((s) => ({ ...s, _chunks: chunks(s.text) })).filter((s) => s._chunks.length);
     this.title = title;
     this.seg = 0;
@@ -203,6 +277,7 @@ export class Narrator {
   }
 
   pause() {
+    if (this.mode === 'audio') { this.audio?.pause(); this.playing = false; this._renderPlay(); return; }
     this.playing = false;
     this.gen++;
     speechSynthesis.cancel();
@@ -211,6 +286,7 @@ export class Narrator {
   }
 
   resume() {
+    if (this.mode === 'audio') { this.audio?.play(); this.playing = true; this._renderPlay(); return; }
     if (!this.segments.length) return;
     this.playing = true;
     this._renderPlay();
@@ -220,6 +296,8 @@ export class Narrator {
 
   stop() {
     this.pause();
+    if (this.audio) this.audio.removeAttribute('src');
+    this.onFinish = null;
     this.ui.bar.hidden = true;
     document.body.classList.remove('has-player');
     document.querySelectorAll('.speaking').forEach((e) => e.classList.remove('speaking'));
@@ -228,6 +306,16 @@ export class Narrator {
   }
 
   jump(d) {
+    if (this.mode === 'audio') {
+      const a = this.audio; if (!a) return;
+      if (!this.marks.length) { a.currentTime = Math.max(0, a.currentTime + 15 * (d || -1)); return; }
+      let i = this.curMark;
+      if (d === 0 || d < 0) { if (d < 0 && a.currentTime - (this.marks[i]?.[0] ?? 0) < 3) i = Math.max(0, i - 1); }
+      else i = Math.min(this.marks.length - 1, i + 1);
+      a.currentTime = this.marks[i][0] + 0.01;
+      if (a.paused) a.play();
+      return;
+    }
     if (d === 0) { this.chunk = 0; } else {
       this.seg = Math.max(0, Math.min(this.segments.length - 1, this.seg + d));
       this.chunk = 0;

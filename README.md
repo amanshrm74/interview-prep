@@ -66,3 +66,10 @@ Lessons are hand-written narrated scripts in `data/<topic>/audio.js` (`intro`, `
 `show` (intro, brain, concepts, flow, hub, failures, qa, pitch, limits) decides which part of the page scrolls into view;
 `flow` also plays every 3D scenario back to back. Subtopics without a script fall back to reading the page (`buildDetailedScript`). Topic playlists render the next
 lesson in place so speech keeps going without a page reload. A screen wake lock keeps the phone awake while playing.
+
+### Recorded narration (MP3)
+
+Topics with `narrated: true` in `data/topics.js` play pre-recorded MP3s from `audio/<topic>/` (natural Kokoro voice
+`af_heart`), with `timings.json` marking when each paragraph starts so the page follows along. Regenerate after editing
+`data/<topic>/audio.js`: delete the changed MP3s (or the timings entry) and run
+`python3 tools/gen_audio.py aws data` (needs `pip install kokoro-onnx soundfile`, ffmpeg, and the model files in `~/tts`).

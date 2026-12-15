@@ -180,7 +180,7 @@ async function renderLearn(tid = params.get('t'), sid = params.get('s')) {
 // ---------------- audio teacher ----------------
 function liveScene() { let s = active.scene; while (s && s.replacedBy) s = s.replacedBy; return s; }
 let narrator = null;
-const getNarrator = () => (narrator ||= new Narrator());
+const getNarrator = () => (narrator ||= (window.__narrator = new Narrator()));
 const q = (sel) => document.querySelector(sel);
 const qa = (sel) => [...document.querySelectorAll(sel)];
 
@@ -250,7 +250,51 @@ function buildLesson(ctx, paras, { before = [], after = [] } = {}) {
   return [...before.map((tx) => mk(['intro', tx], { pause: 900 })), ...paras.map((p) => mk(p)), ...after.map((tx) => mk(['pitch', tx]))];
 }
 
+// ---------- recorded (MP3) narration ----------
+const timingsCache = {};
+function loadTimings(tid) {
+  return (timingsCache[tid] ||= fetch(`audio/${tid}/timings.json?v=__V__`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
+}
+function applyShow(show, follow) {
+  const s = SHOW[show] ? SHOW[show]() : null;
+  document.querySelectorAll('.speaking').forEach((e) => e.classList.remove('speaking'));
+  if (!s || !s.el) return;
+  s.el.classList.add('speaking');
+  if (follow) s.el.scrollIntoView({ behavior: 'smooth', block: s.block || 'center' });
+  try { s.onStart && s.onStart(); } catch (e) { console.error(e); }
+}
+
+function startRecorded(t, list, i, ctx) {
+  const whole = list.length === t.subtopics.length && i === 0;
+  const queue = [];
+  if (whole) queue.push({ id: '_intro', title: `${t.title} · intro` });
+  list.slice(i).forEach((s, k) => queue.push({ id: s.id, sub: s, title: list.length > 1 ? `${s.title} · ${i + k + 1}/${list.length}` : s.title }));
+  if (whole) queue.push({ id: '_outro', title: `${t.title} · wrap-up` });
+  playQueue(t, queue, 0, ctx);
+}
+
+async function playQueue(t, queue, k, ctx) {
+  const n = getNarrator();
+  const item = queue[k];
+  const more = k + 1 < queue.length;
+  n.labelFor = (show) => LABEL[show] || show;
+  // start audio first (keeps the tap gesture on iPhone), then update the page
+  n.playTrack(`audio/${t.id}/${item.id}.mp3?v=__V__`, { title: item.title, nextTopic: more, album: t.title });
+  const next = () => playQueue(t, queue, k + 1, null);
+  n.onFinish = more ? next : () => { document.querySelectorAll('.speaking').forEach((e) => e.classList.remove('speaking')); };
+  n.onNextTopic = more ? next : null;
+  if (item.sub && !ctx) {
+    history.pushState({}, '', `learn.html?t=${t.id}&s=${item.sub.id}`);
+    document.body.dataset.page = 'learn';
+    await renderLearn(t.id, item.sub.id);
+    window.scrollTo(0, 0);
+  }
+  const tm = (await loadTimings(t.id))[item.id];
+  if (n.title === item.title) n.setMarks(item.sub ? tm?.marks : [], (show, follow) => applyShow(show, follow));
+}
+
 async function startPlaylist(t, list, i, ctx = null) {
+  if (t.narrated) return startRecorded(t, list, i, ctx);
   const n = getNarrator();
   if (!n.supported) { alert('Sorry — this browser has no text-to-speech.'); return; }
   const sub = list[i];
