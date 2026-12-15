@@ -1,0 +1,90 @@
+export default {
+  title: 'Idempotency & delivery guarantees',
+  brain: `An <b>idempotent</b> operation is a <b>lift call button</b>: press it once or ten times, the lift comes once. Distributed systems retry, because networks drop replies and queues redeliver. So every important operation must behave like that button. The trick is a <b>receipt book</b> (idempotency store). Before doing the work, check "have I already handled request <i>abc-123</i>?" If yes, hand back the same receipt. If no, do the work and write the receipt <b>in the same step</b>.`,
+  resume: `This is your GDPR pipeline: 1M+ deletion requests processed idempotently, so retries and redeliveries never double-process. It's also your Lambda+SQS migration, since SQS standard queues are at-least-once. Expect "how do you prevent double charging?" and "exactly-once: is it real?"`,
+  scene: {
+    nodes: [
+      { id: 'app', icon: 'r-mobileclient', label: 'App (taps Pay)', pos: [-6.2, 0], mpos: [0, -7.4] },
+      { id: 'api', icon: 'lambda', label: 'Payments API', pos: [-2.6, 0], mpos: [0, -4.4] },
+      { id: 'keys', icon: 'dynamodb', label: 'Idempotency keys', pos: [0.8, -2.4], mpos: [-2.3, -1.4] },
+      { id: 'psp', icon: 'r-internet', label: 'Card processor', pos: [0.8, 2.4], mpos: [2.3, -1.4], size: 1.1 },
+      { id: 'q', icon: 'sqs', label: 'SQS (at-least-once)', pos: [4, 0], mpos: [0, 1.4] },
+      { id: 'w', icon: 'lambda', label: 'Receipt emailer', pos: [6.2, 2], mpos: [0, 4.2] },
+    ],
+    links: [['app', 'api'], ['api', 'keys'], ['api', 'psp'], ['api', 'q'], ['q', 'w'], ['w', 'keys', { dashed: true, bend: 0.4 }]],
+    scenarios: [
+      {
+        name: 'Retry without double charge',
+        steps: [
+          { text: 'The app generates an <b>Idempotency-Key</b> (a UUID) for this checkout and sends it with the request.', flows: [{ from: 'app', to: 'api', label: 'POST /pay  key=abc-123' }] },
+          { text: 'The API does a <b>conditional insert</b> of the key (<code>attribute_not_exists</code>) — status IN_PROGRESS. It\'s new, so it charges the card.', flows: [{ from: 'api', to: 'keys', kind: 'data', label: 'put if absent' }, { from: 'api', to: 'psp', label: 'charge ₹499', at: 1 }] },
+          { text: 'The charge succeeds and the result is stored with the key… but the response is lost on a flaky mobile network.', flows: [{ from: 'psp', to: 'api', kind: 'res' }, { from: 'api', to: 'keys', kind: 'data', label: 'COMPLETED + response', at: 0.8 }, { from: 'api', to: 'app', kind: 'fail', label: 'timeout', at: 1.6 }] },
+          { text: 'The app retries with the <b>same key</b>. The API finds it COMPLETED and returns the <b>stored response</b> — no second charge.', flows: [{ from: 'app', to: 'api', label: 'retry key=abc-123' }, { from: 'api', to: 'keys', kind: 'req', at: 0.9 }, { from: 'api', to: 'app', kind: 'res', label: 'same 200', at: 1.8 }] },
+        ],
+      },
+      {
+        name: 'Duplicate message',
+        steps: [
+          { text: 'After paying, the API sends "PaymentSucceeded" to SQS. Standard queues are <b>at-least-once</b>: occasionally the same message is delivered twice.', flows: [{ from: 'api', to: 'q', kind: 'msg' }, { from: 'q', to: 'w', kind: 'msg', count: 2, gap: 0.6, at: 1 }] },
+          { text: 'Or the consumer crashes after sending the email but before deleting the message — the visibility timeout expires and it\'s delivered again.', flows: [{ from: 'q', to: 'w', kind: 'fail', label: 'redelivery' }] },
+          { text: 'The consumer records the <b>message/event id</b> in the same store before acting; the duplicate sees it and skips. Effect: <b>exactly-once processing</b> on top of at-least-once delivery.', flows: [{ from: 'w', to: 'keys', kind: 'data', label: 'seen eventId?' }], badges: { w: 'deduped' } },
+        ],
+      },
+    ],
+  },
+  limits: [
+    ['HTTP methods', 'GET, PUT, DELETE are idempotent by definition; POST is not — add an Idempotency-Key header'],
+    ['SQS standard', 'At-least-once, best-effort ordering'],
+    ['SQS FIFO', 'Ordering per message group + deduplication within a 5-minute window'],
+    ['Key retention', 'Keep keys at least as long as clients may retry (often 24 h – 7 days, with TTL)'],
+    ['Exactly-once', 'Delivery can\'t be guaranteed end-to-end; the effect can — with idempotent consumers'],
+  ],
+  concepts: [
+    { h: 'Delivery guarantees', html: '<p><b>At-most-once</b>: never retried, may be lost. <b>At-least-once</b>: retried until acked, may duplicate. <b>Exactly-once</b>: in practice = at-least-once + idempotent processing (or transactional sinks).</p>' },
+    { h: 'Naturally idempotent operations', html: '<p>"Set status = SHIPPED", upserts, deletes by id, PUT whole resource. Not idempotent: "increment", "append", "charge", "send email" — they need keys or dedupe.</p>' },
+    { h: 'Idempotency keys', html: '<p>Client-generated per logical operation, stored with status and the response. Concurrent duplicates: the second sees IN_PROGRESS and gets 409/retry-later. Mismatched payload for the same key → 422.</p>' },
+    { h: 'Atomicity of check + act', html: '<p>The dedupe record and the side effect must commit together (same DB transaction / conditional write), otherwise a crash between them breaks the guarantee. External side effects: pass the key downstream (Stripe and most PSPs accept idempotency keys).</p>' },
+    { h: 'Consumers', html: '<p>Dedupe by event id, or make the write itself conditional (<code>WHERE version = n</code>, <code>ON CONFLICT DO NOTHING</code>). Use SQS partial batch failure responses so one bad message doesn\'t redeliver the whole batch.</p>' },
+  ],
+  use: [
+    'Payments, orders, bookings — anything a retry could duplicate',
+    'All queue/stream consumers (SQS, SNS, EventBridge, Kinesis)',
+    'Bulk jobs that may restart (GDPR deletion, migrations, backfills)',
+  ],
+  avoid: [
+    'Relying on "the network won\'t retry"',
+    'Server-generated keys per attempt (defeats the purpose)',
+    'Dedupe stores without TTL (grow forever)',
+  ],
+  failures: [
+    { w: 'Customer charged twice', why: 'Client retried a timed-out POST without a key.', fix: 'Idempotency-Key stored with response; pass key to the PSP.' },
+    { w: 'Duplicate emails / notifications', why: 'At-least-once delivery, non-idempotent consumer.', fix: 'Dedupe by event id with conditional write.' },
+    { w: 'Counter drifts upward', why: 'Increments re-applied on redelivery.', fix: 'Record processed ids, or store the event and derive the count.' },
+    { w: 'Dedupe check passes twice', why: 'Check and insert not atomic (race).', fix: 'Conditional put / unique constraint, not read-then-write.' },
+  ],
+  qa: [
+    { q: 'How do you make a payment API idempotent?', a: '<p>The client sends a unique Idempotency-Key per checkout. The server atomically inserts the key (conditional write / unique constraint) with IN_PROGRESS, performs the charge passing the key to the processor, then stores the final response. Retries with the same key return the stored response; concurrent duplicates get 409; keys expire with a TTL.</p>' },
+    { q: 'Is exactly-once delivery possible?', a: '<p>Not over an unreliable network in general — you either risk loss or duplicates. Systems achieve exactly-once <i>processing</i>: at-least-once delivery plus idempotent consumers or transactional writes that commit the offset/dedupe record with the effect.</p>' },
+    { q: 'How did you make your GDPR deletion idempotent?', a: '<p>Each deletion request had a stable id; every step (delete from each store, notify downstream) was a naturally idempotent "delete if exists" or recorded per-step completion keyed by request id, so retries and SQS redeliveries simply skipped completed work. Progress was checkpointed so the job could resume after failures.</p>' },
+  ],
+  pitch: `In distributed systems, retries and redeliveries are normal, so every important operation must be idempotent. For APIs, the client sends an idempotency key. I atomically insert it with a conditional write, do the work, store the response, and return that same response on retries. For consumers on at-least-once queues like SQS, I dedupe by event id in the same write as the effect. Exactly-once delivery isn't real, but exactly-once effects are. That's how my GDPR pipeline processed over a million deletion requests safely through retries.`,
+  related: ['resilience', 'outbox', 'saga', 'aws/sqs'],
+  connects: [
+    { s: 'aws/sqs', dir: 'in', how: 'At-least-once delivery, redrive, FIFO dedupe', why: 'The reason consumers must be idempotent.' },
+    { s: 'aws/dynamodb', dir: 'out', how: 'Conditional put + TTL for keys', why: 'Atomic, auto-expiring dedupe store.' },
+    { s: 'resilience', dir: 'in', how: 'Retries create duplicates', why: 'Idempotency makes retries safe.' },
+    { s: 'outbox', dir: 'out', how: 'Relays may publish twice', why: 'Consumers dedupe by event id.' },
+    { s: 'data/transactions', dir: 'out', how: 'Dedupe row + effect in one transaction', why: 'No gap for crashes.' },
+    { s: 'aws/stepfunctions', dir: 'out', how: 'Retries per state', why: 'Each task must tolerate re-execution.' },
+  ],
+  viz: [
+    { nodes: [['m', null, 'at-most-once\nmay lose', 0, 0.8, { tone: 'grey' }], ['l', null, 'at-least-once\nmay duplicate', 2.6, 0.8, { tone: 'amber' }], ['e', null, 'exactly-once effect\n= at-least-once + idempotent', 5.4, 0.8, { tone: 'green' }]] },
+    { nodes: [['s', null, 'SET status = PAID', 0, 0.3, { tone: 'green' }], ['i', null, 'balance += 100', 3.4, 0.3, { tone: 'red' }]], notes: [[0, 1.3, 'safe to repeat', 'green'], [3.4, 1.3, 'repeats double', 'red']] },
+    { nodes: [['a', 'r-mobileclient', 'Idempotency-Key', 0, 0.8], ['k', 'dynamodb', 'key → status, response', 2.8, 0.8], ['r', null, 'retry → same response', 5.6, 0.8, { tone: 'green' }]],
+      edges: [['a', 'k', 'data', 'put if absent'], ['k', 'r', 'res']] },
+    { nodes: [['c', null, 'check', 0, 0.8, { tone: 'amber' }], ['x', null, 'crash here?', 2.4, 0.8, { tone: 'red' }], ['d', null, 'act', 4.8, 0.8, { tone: 'blue' }]],
+      edges: [['c', 'x', 'fail'], ['x', 'd', 'fail']], notes: [[2.4, 2, 'make check + act one atomic write']] },
+    { nodes: [['q', 'sqs', 'SQS', 0, 0.8], ['w', 'lambda', 'consumer', 2.6, 0.8], ['d', null, 'ON CONFLICT\nDO NOTHING', 5.2, 0.8, { tone: 'green' }]],
+      edges: [['q', 'w', 'msg', '×2'], ['w', 'd', 'data']] },
+  ],
+};

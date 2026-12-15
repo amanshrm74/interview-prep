@@ -1,0 +1,90 @@
+export default {
+  title: 'Rate limiting',
+  brain: `A <b>token bucket</b> is a jar of tokens next to the door. Each request takes one token. Tokens are refilled at a steady rate, say 10 per second, up to the jar's size of 20. A quiet client can save up and <b>burst</b> 20 requests at once. A greedy client empties the jar and is turned away (429) until tokens drip back. Keep the jar in <b>Redis</b> so every server instance shares it, and update it <b>atomically</b> so two servers can't take the same token.`,
+  resume: `This is <b>your</b> project: the Redis-backed token-bucket rate limiter. Be ready to whiteboard it end to end: the algorithm, the Lua script, keys and TTLs, headers, distributed correctness, what happens if Redis is down, and the alternatives (sliding window, API Gateway throttling).`,
+  scene: {
+    nodes: [
+      { id: 'c', icon: 'r-users', label: 'Clients', pos: [-6.4, 0], mpos: [0, -7.4] },
+      { id: 'gw', icon: 'apigw', label: 'API Gateway / WAF (coarse)', pos: [-3.6, 0], mpos: [0, -4.8] },
+      { id: 'a', text: 'API instance 1', tone: 'blue', w: 1.4, pos: [-0.6, -1.8], size: 0.95, mpos: [-1.9, -2.2] },
+      { id: 'b', text: 'API instance 2', tone: 'blue', w: 1.4, pos: [-0.6, 1.8], size: 0.95, mpos: [1.9, -2.2] },
+      { id: 'r', icon: 'r-redis', label: 'Redis: bucket per user', pos: [2.8, 0], mpos: [0, 0.6] },
+      { id: 'lua', text: 'Lua: refill → take\n(atomic)', tone: 'purple', w: 1.7, pos: [2.8, 2.6], size: 0.9, mpos: [0, 3.2] },
+      { id: 'up', icon: 'r-postgres', label: 'Protected backend', pos: [6, 0], mpos: [2.6, 5] },
+    ],
+    links: [['c', 'gw'], ['gw', 'a'], ['gw', 'b'], ['a', 'r'], ['b', 'r'], ['r', 'lua'], ['a', 'up', { bend: -0.4 }], ['b', 'up', { bend: 0.4 }]],
+    scenarios: [
+      {
+        name: 'Token bucket',
+        steps: [
+          { text: 'User u42\'s bucket: capacity 20, refill 10/s. Stored as <code>{tokens, lastRefill}</code> in a Redis hash with a TTL.', focus: ['r'] },
+          { text: 'A request arrives at instance 1. It runs one <b>Lua script</b>: add tokens for elapsed time (capped at 20), then take 1 if available — all atomically inside Redis.', flows: [{ from: 'c', to: 'gw' }, { from: 'gw', to: 'a', at: 0.7 }, { from: 'a', to: 'r', kind: 'data', label: 'EVALSHA', at: 1.3 }, { from: 'r', to: 'lua', kind: 'data', at: 1.9 }] },
+          { text: 'Allowed → forward to the backend and add headers: <code>RateLimit-Limit</code>, <code>RateLimit-Remaining</code>.', flows: [{ from: 'r', to: 'a', kind: 'res', label: 'allowed, 19 left' }, { from: 'a', to: 'up', at: 0.8, bend: -0.4 }] },
+          { text: 'Instance 2 serves the same user and sees the <b>same bucket</b> — the limit is global, not per server.', flows: [{ from: 'gw', to: 'b' }, { from: 'b', to: 'r', kind: 'data', at: 0.7 }, { from: 'r', to: 'b', kind: 'res', label: '18 left', at: 1.4 }] },
+        ],
+      },
+      {
+        name: 'Burst & reject',
+        steps: [
+          { text: 'A script fires 50 requests in one second. The first 20 drain the bucket (burst allowed).', flows: [{ from: 'c', to: 'gw', count: 6, gap: 0.1 }, { from: 'a', to: 'r', count: 4, gap: 0.12, at: 0.6 }] },
+          { text: 'The rest get <b>429 Too Many Requests</b> with <code>Retry-After</code> — cheaply, before touching the backend.', flows: [{ from: 'a', to: 'c', kind: 'fail', label: '429', bend: -1 }], badges: { r: '!bucket empty' } },
+          { text: 'Tokens refill at 10/s, so a well-behaved client that backs off is served again shortly. The backend never saw the spike.', flows: [{ from: 'r', to: 'a', kind: 'res', label: 'refilled' }] },
+          { text: 'If Redis is unreachable: <b>fail open</b> (allow, with a local in-memory fallback limit) for normal APIs, <b>fail closed</b> for abuse-sensitive ones like login/OTP.', badges: { r: '?down: fail open/closed' }, focus: ['r'] },
+        ],
+      },
+    ],
+  },
+  limits: [
+    ['Fixed window', 'Count per minute; simple, but allows 2× bursts at window edges'],
+    ['Sliding window log', 'Exact; stores a timestamp per request (memory-heavy)'],
+    ['Sliding window counter', 'Weighted current + previous window; cheap approximation'],
+    ['Token bucket', 'Rate + burst capacity; most common for APIs'],
+    ['Leaky bucket', 'Smooths output at a constant rate (queue)'],
+    ['Headers', '429 + Retry-After; RateLimit-* headers (IETF draft) or X-RateLimit-*'],
+  ],
+  concepts: [
+    { h: 'Why rate limit', html: '<p>Protect capacity and shared dependencies, ensure fairness between tenants, control cost, and slow abuse (credential stuffing, scraping, OTP spam).</p>' },
+    { h: 'Choosing the key', html: '<p>User id / API key / tenant for authenticated traffic; IP (with correct proxy handling) for anonymous; per-endpoint limits for expensive operations like login, search, export.</p>' },
+    { h: 'Atomicity', html: '<p>Read-modify-write from multiple instances races. Do it in one Lua script (or INCR + EXPIRE for fixed windows) so Redis executes it atomically.</p>' },
+    { h: 'Layers', html: '<p>Edge: WAF rate rules, API Gateway throttling/usage plans (coarse). App: per user/tenant business limits in Redis. Downstream: concurrency limits/bulkheads.</p>' },
+    { h: 'Failure mode', html: '<p>Decide fail-open vs fail-closed per endpoint; set short Redis timeouts so the limiter never becomes the outage.</p>' },
+  ],
+  use: [
+    'Public APIs, per-tenant quotas, auth/OTP endpoints',
+    'Protecting expensive downstreams (LLM calls, exports)',
+    'Fair sharing between noisy and quiet customers',
+  ],
+  avoid: [
+    'Per-instance in-memory counters behind a load balancer',
+    'Non-atomic GET then SET in Redis',
+    'Limiting by IP behind a proxy without trust proxy / X-Forwarded-For handling',
+  ],
+  failures: [
+    { w: 'Limit is N× too generous', why: 'Counters per instance.', fix: 'Central Redis store.' },
+    { w: 'Occasional over-admission', why: 'Race between read and write.', fix: 'Lua script / atomic ops.' },
+    { w: 'Everyone blocked at once', why: 'All traffic appears from the LB IP.', fix: 'Correct client IP extraction; key by user.' },
+    { w: 'API down when Redis is down', why: 'Limiter fails closed with long timeouts.', fix: 'Short timeouts, fail-open + local fallback.' },
+  ],
+  qa: [
+    { q: 'Design a distributed rate limiter.', a: '<p>Token bucket per key in Redis: a hash with tokens and last refill time, updated by a Lua script that refills based on elapsed time and takes a token atomically, with a TTL so idle keys expire. Middleware runs it early, returns 429 with Retry-After, and adds RateLimit headers. Coarse limits at API Gateway/WAF, per-user business limits in the app. Redis cluster for scale (keys hash to shards), short timeouts, fail-open with local fallback except for sensitive endpoints.</p>' },
+    { q: 'Token bucket vs sliding window?', a: '<p>Token bucket allows controlled bursts up to capacity while enforcing an average rate — good for APIs. Sliding window enforces "no more than N in any 60 s" more strictly; the counter approximation is cheap, the log version is exact but memory-heavy.</p>' },
+    { q: 'Why use Lua in Redis for this?', a: '<p>Redis runs a script atomically, so refill + check + decrement happen with no other command interleaving — no race between instances and one network round-trip.</p>' },
+  ],
+  pitch: `I built a Redis-backed token-bucket rate limiter. Each user or tenant has a bucket with a capacity for bursts and a refill rate. Middleware calls one Lua script that refills based on elapsed time and takes a token atomically, so every instance shares the same limit with no races. Rejected requests get a 429 with Retry-After before they touch the backend. Coarse throttling sits at API Gateway and WAF, the Redis call has a short timeout, and the limiter fails open with a local fallback except on sensitive endpoints like login and OTP.`,
+  related: ['resilience', 'sharding', 'data/redis', 'node/express'],
+  connects: [
+    { s: 'data/redis', dir: 'in', how: 'Hash per key + Lua script + TTL', why: 'Shared, atomic, fast.' },
+    { s: 'node/express', dir: 'in', how: 'Limiter middleware early in the chain', why: 'Reject before expensive work.' },
+    { s: 'aws/apigateway', dir: 'in', how: 'Throttling & usage plans', why: 'Coarse limits at the edge.' },
+    { icon: 'waf', name: 'AWS WAF', dir: 'in', how: 'Rate-based rules per IP', why: 'Blocks floods before they reach you.' },
+    { s: 'resilience', dir: 'out', how: 'Load shedding', why: 'Rate limits are planned shedding.' },
+    { s: 'aws/bedrock', dir: 'out', how: 'Protect LLM quotas and spend', why: 'Expensive downstream calls need budgets.' },
+  ],
+  viz: [
+    { nodes: [['u', 'r-users', 'tenant A', 0, 0], ['v', 'r-users', 'tenant B', 0, 1.6], ['l', null, 'fair limits', 3, 0.8, { tone: 'green' }]], edges: [['u', 'l', 'req'], ['v', 'l', 'req']] },
+    { nodes: [['k1', null, 'user:42', 0, 0, { tone: 'blue' }], ['k2', null, 'ip:1.2.3.4', 0, 1, { tone: 'grey' }], ['k3', null, 'login:user:42', 0, 2, { tone: 'red' }]] },
+    { nodes: [['a', null, 'instance 1', 0, 0, { tone: 'blue' }], ['b', null, 'instance 2', 0, 1.6, { tone: 'blue' }], ['r', 'r-redis', 'Lua (atomic)', 3, 0.8]], edges: [['a', 'r', 'data'], ['b', 'r', 'data']] },
+    { nodes: [['w', 'waf', 'WAF', 0, 0.8], ['g', 'apigw', 'API GW', 2.2, 0.8], ['app', 'r-redis', 'app limits', 4.4, 0.8]], edges: [['w', 'g', 'req'], ['g', 'app', 'req']], seq: true },
+    { nodes: [['r', 'r-redis', 'Redis down', 0, 0.8], ['o', null, 'fail open\n+ local limit', 3, 0, { tone: 'green' }], ['c', null, 'fail closed\n(login/OTP)', 3, 1.6, { tone: 'red' }]], edges: [['r', 'o', 'res'], ['r', 'c', 'fail']] },
+  ],
+};
