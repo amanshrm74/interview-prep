@@ -376,9 +376,21 @@ export class FlowScene {
     if (this.playing && this.stepTimer >= this.stepLen) this.go(1);
   }
 
+  // play every scenario back to back (used while the audio lesson talks about the flow)
+  tour() {
+    this.touring = true;
+    this.setScenario(0);
+    if (!this.playing) this.togglePlay();
+  }
+
   go(d, manual) {
     const steps = this.def.scenarios[this.scenarioIdx].steps;
     let n = this.stepIdx + d;
+    if (manual) this.touring = false;
+    if (n >= steps.length && this.touring && !manual) {
+      this.setScenario((this.scenarioIdx + 1) % this.def.scenarios.length);
+      return;
+    }
     if (n >= steps.length) n = 0;
     if (n < 0) n = steps.length - 1;
     if (manual && this.playing) this.togglePlay();

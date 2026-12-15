@@ -35,13 +35,13 @@ export function speakable(html) {
 }
 
 function chunks(text) {
-  const parts = text.match(/[^.!?;:]+[.!?;:]+["')\]]*|[^.!?;:]+$/g) || [text];
+  const parts = text.match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g) || [text];
   const out = [];
   let cur = '';
   parts.forEach((p) => {
     p = p.trim();
     if (!p) return;
-    if ((cur + ' ' + p).length > 220 && cur) { out.push(cur); cur = p; } else cur = (cur + ' ' + p).trim();
+    if ((cur + ' ' + p).length > 260 && cur) { out.push(cur); cur = p; } else cur = (cur + ' ' + p).trim();
   });
   if (cur) out.push(cur);
   return out;
@@ -269,7 +269,13 @@ export class Narrator {
   _advance() {
     const s = this.segments[this.seg];
     if (this.chunk + 1 < s._chunks.length) { this.chunk++; this._speak(); return; }
-    if (this.seg + 1 < this.segments.length) { this.seg++; this.chunk = 0; this._enterSegment(); return; }
+    if (this.seg + 1 < this.segments.length) {
+      const gap = s.pause ?? 650;
+      this.seg++; this.chunk = 0;
+      const my = ++this.gen;
+      setTimeout(() => { if (my === this.gen && this.playing) this._enterSegment(); }, gap);
+      return;
+    }
     // finished script
     this.playing = false;
     this._renderPlay();

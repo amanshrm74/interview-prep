@@ -184,7 +184,7 @@ const getNarrator = () => (narrator ||= new Narrator());
 const q = (sel) => document.querySelector(sel);
 const qa = (sel) => [...document.querySelectorAll(sel)];
 
-function buildScript({ meta, c, conn }, intro = '') {
+function buildDetailedScript({ meta, c, conn }, intro = '') {
   const sp = speakable;
   const name = meta.title;
   const S = [];
@@ -225,6 +225,31 @@ function buildScript({ meta, c, conn }, intro = '') {
   return S;
 }
 
+const audioCache = {};
+async function loadAudio(tid) {
+  if (!(tid in audioCache)) { try { audioCache[tid] = (await import(`../../data/${tid}/audio.js`)).default; } catch { audioCache[tid] = null; } }
+  return audioCache[tid];
+}
+
+const SHOW = {
+  intro: () => ({ el: q('.sub-head'), block: 'start' }),
+  brain: () => ({ el: q('.brain') }),
+  concepts: () => ({ el: q('.card.concept')?.closest('.concepts'), block: 'start' }),
+  flow: () => ({ el: q('.viewer'), block: 'start', onStart: () => liveScene()?.tour() }),
+  hub: () => ({ el: q('.hub-box'), block: 'start' }),
+  failures: () => ({ el: q('.card.fail')?.closest('.concepts'), block: 'start' }),
+  qa: () => ({ el: q('details.qa'), block: 'start' }),
+  pitch: () => ({ el: q('.pitch') }),
+  limits: () => ({ el: q('table.limits'), block: 'start' }),
+};
+const LABEL = { intro: 'Introduction', brain: 'The mental picture', concepts: 'How it works', flow: 'Watch it flow', hub: 'What it connects to', failures: 'What goes wrong', qa: 'Interview angle', pitch: 'Your 30-second answer', limits: 'Key numbers' };
+
+// a narrated lesson: written like a teacher, summarised from the page, with the page following along
+function buildLesson(ctx, paras, { before = [], after = [] } = {}) {
+  const mk = ([show, text], extra = {}) => ({ section: LABEL[show] || show, text: speakable(text), ...(SHOW[show] ? SHOW[show]() : {}), ...extra });
+  return [...before.map((tx) => mk(['intro', tx], { pause: 900 })), ...paras.map((p) => mk(p)), ...after.map((tx) => mk(['pitch', tx]))];
+}
+
 async function startPlaylist(t, list, i, ctx = null) {
   const n = getNarrator();
   if (!n.supported) { alert('Sorry — this browser has no text-to-speech.'); return; }
@@ -238,11 +263,23 @@ async function startPlaylist(t, list, i, ctx = null) {
     window.scrollTo(0, 0);
   }
   const more = i + 1 < list.length;
-  const intro = list.length > 1 ? `Lesson ${i + 1} of ${list.length}.` : '';
-  n.load(buildScript(ctx, intro), { title: list.length > 1 ? `${sub.title} · ${i + 1}/${list.length}` : sub.title, nextTopic: more });
+  const audio = await loadAudio(t.id);
+  const paras = audio?.lessons?.[sub.id];
+  const wholeTopic = list.length === t.subtopics.length;
+  let script;
+  if (paras) {
+    const before = [];
+    if (wholeTopic && i === 0 && audio.intro) before.push(audio.intro);
+    if (list.length > 1) before.push(`Lesson ${i + 1} of ${list.length}.`);
+    const after = wholeTopic && !more && audio.outro ? [audio.outro] : [];
+    script = buildLesson(ctx, paras, { before, after });
+  } else {
+    script = buildDetailedScript(ctx, list.length > 1 ? `Lesson ${i + 1} of ${list.length}.` : '');
+  }
+  n.load(script, { title: list.length > 1 ? `${sub.title} · ${i + 1}/${list.length}` : sub.title, nextTopic: more });
   const go = () => startPlaylist(t, list, i + 1);
   n.onNextTopic = more ? go : null;
-  n.onFinish = more ? go : () => n.say(list.length > 1 ? `That completes ${t.title}. Well done!` : '');
+  n.onFinish = more ? go : () => n.say('');
   n.start();
 }
 
