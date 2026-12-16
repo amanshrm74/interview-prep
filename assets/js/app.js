@@ -3,6 +3,9 @@ import { Narrator, speakable } from './narrator.js?v=__V__';
 
 const ICON = (n) => `assets/icons/${n}.svg`;
 const params = new URLSearchParams(location.search);
+// topics that have their own visual language (data/<topic>/visual/<id>.js)
+const VISUAL_TOPICS = new Set(['node', 'data']);
+let ctxVisual = null;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -52,14 +55,29 @@ function renderTopic() {
   });
 }
 
-let active = { scene: null, hub: null };
+let active = { scene: null, hub: null, arch: null };
+
+const LEGEND = `<div class="legend">
+        <span style="--c:#4da3ff">request</span><span style="--c:#3ddc84">response / ok</span>
+        <span style="--c:#ffb347">data</span><span style="--c:#c77dff">message</span>
+        <span style="--c:#ff5fa2">event</span><span style="--c:#ff4d4d">failure</span><span style="--c:#9aa4b2">telemetry</span>
+      </div>`;
+
+// one-screen revision card: the hook to remember + the 3 facts interviewers check
+function memoryCard(m) {
+  return `<div class="memcard"><div class="mc-top"><span class="mc-emoji" aria-hidden="true">${m.emoji || '🧠'}</span>
+    <div><div class="mc-label">Remember it as</div><div class="mc-hook">${m.hook}</div></div></div>
+    <ol class="mc-facts">${m.facts.map((f) => `<li>${f}</li>`).join('')}</ol>
+    ${m.trap ? `<div class="mc-trap"><b>Interview trap</b> ${m.trap}</div>` : ''}</div>`;
+}
 
 async function renderLearn(tid = params.get('t'), sid = params.get('s')) {
   const t = getTopic(tid);
   const idx = t ? t.subtopics.findIndex((s) => s.id === sid) : -1;
   try { liveScene()?.dispose(); } catch {}
   try { active.hub?.stop(); } catch {}
-  active = { scene: null, hub: null };
+  try { let a = active.arch; while (a?.replacedBy) a = a.replacedBy; a?.dispose(); } catch {}
+  active = { scene: null, hub: null, arch: null };
   if (idx < 0) return (location.href = 'index.html');
   const meta = t.subtopics[idx];
   const key = `${t.id}/${meta.id}`;
@@ -67,6 +85,10 @@ async function renderLearn(tid = params.get('t'), sid = params.get('s')) {
   crumbs(`<a href="index.html">Home</a> › <a href="topic.html?t=${t.id}">${esc(t.title)}</a>`);
 
   const { default: c } = await import(`../../data/${t.id}/${meta.id}.js?v=__V__`);
+  // topic-specific interactive visual (data/<topic>/visual/<id>.js), replaces the generic 3D flow when present
+  let vis = null;
+  if (VISUAL_TOPICS.has(t.id)) { try { vis = (await import(`../../data/${t.id}/visual/${meta.id}.js?v=__V__`)).default; } catch (e) { /* no visual yet */ } }
+  ctxVisual = vis;
   let x = { connects: c.connects || [], viz: c.viz || [] };
   if (!c.connects) { try { x = { ...x, ...(await import(`../../data/${t.id}/extra/${meta.id}.js?v=__V__`)).default }; } catch (e) { /* no extras */ } }
   const viz = await import('./viz2d.js?v=__V__');
@@ -86,12 +108,13 @@ async function renderLearn(tid = params.get('t'), sid = params.get('s')) {
     <label class="done-toggle"><input type="checkbox" id="done" ${done.has(key) ? 'checked' : ''}> Mark as revised</label>
     <div class="listen-row"><button class="btn-audio" id="listenOne">🎧 Listen to this lesson</button>
       ${next ? `<button class="btn-audio ghost" id="listenRest">🎧 Listen from here to the end of ${esc(t.title)}</button>` : ''}</div>
+    ${vis?.card ? memoryCard(vis.card) : ''}
     <div class="brain"><b>How to picture it</b>${c.brain}</div>
 
-    <h2>See it flow</h2>
-    <div class="viewer">
+    <h2>${vis ? 'See it work' : 'See it flow'}</h2>
+    <div class="viewer${vis ? ' v2viewer' : ''}">
       <div class="tabs" id="tabs"></div>
-      <div class="stage" id="stage"><div class="hint">drag to rotate · 2 fingers on phone</div></div>
+      <div class="stage" id="stage">${vis ? '' : '<div class="hint">drag to rotate · 2 fingers on phone</div>'}</div>
       <div class="controls">
         <button id="prev" aria-label="Previous step">◀</button>
         <button id="play" aria-label="Pause">❚❚</button>
@@ -100,12 +123,12 @@ async function renderLearn(tid = params.get('t'), sid = params.get('s')) {
         <span class="counter" id="counter"></span>
       </div>
       <div class="caption" id="caption"></div>
-      <div class="legend">
-        <span style="--c:#4da3ff">request</span><span style="--c:#3ddc84">response / ok</span>
-        <span style="--c:#ffb347">data</span><span style="--c:#c77dff">message</span>
-        <span style="--c:#ff5fa2">event</span><span style="--c:#ff4d4d">failure</span><span style="--c:#9aa4b2">telemetry</span>
-      </div>
+      ${vis ? '' : LEGEND}
     </div>
+    ${vis && c.scene?.scenarios?.length ? `<details class="arch3d" id="arch3d"><summary>Show it in the architecture (3D flow)</summary>
+      <div class="viewer"><div class="tabs"></div><div class="stage"><div class="hint">drag to rotate · 2 fingers on phone</div></div>
+      <div class="controls"><button class="p" aria-label="Previous step">◀</button><button class="pl" aria-label="Pause">❚❚</button><button class="n" aria-label="Next step">▶</button><button class="r" aria-label="Reset view">⟲</button><span class="counter"></span></div>
+      <div class="caption"></div>${LEGEND}</div></details>` : ''}
 
     ${c.resume ? `<div class="resume"><b>Your resume angle</b>${c.resume}</div>` : ''}
 
@@ -160,15 +183,39 @@ async function renderLearn(tid = params.get('t'), sid = params.get('s')) {
     });
   }
 
-  try {
-    const { FlowScene } = await import('./scene3d.js?v=__V__');
-    active.scene = new FlowScene($('#stage'), c.scene, {
-      tabs: $('#tabs'), caption: $('#caption'), counter: $('#counter'),
-      playBtn: $('#play'), prevBtn: $('#prev'), nextBtn: $('#next'), resetBtn: $('#reset'),
+  const ui = {
+    tabs: $('#tabs'), caption: $('#caption'), counter: $('#counter'),
+    playBtn: $('#play'), prevBtn: $('#prev'), nextBtn: $('#next'), resetBtn: $('#reset'),
+  };
+  if (vis) {
+    try {
+      const { mountVisual } = await import('./viz/stepper.js?v=__V__');
+      active.scene = await mountVisual($('#stage'), vis, ui);
+      window.__goto = (i, j) => liveScene()?.goto(i, j); // handy for testing a step from the console
+    } catch (err) {
+      console.error(err);
+      $('#stage').innerHTML = '<p style="color:#ccd;padding:16px">This visual could not load.</p>';
+    }
+    const d = $('#arch3d');
+    if (d) d.addEventListener('toggle', async () => {
+      if (!d.open || active.arch) return;
+      const v = d.querySelector('.viewer');
+      try {
+        const { FlowScene } = await import('./scene3d.js?v=__V__');
+        active.arch = new FlowScene(v.querySelector('.stage'), c.scene, {
+          tabs: v.querySelector('.tabs'), caption: v.querySelector('.caption'), counter: v.querySelector('.counter'),
+          playBtn: v.querySelector('.pl'), prevBtn: v.querySelector('.p'), nextBtn: v.querySelector('.n'), resetBtn: v.querySelector('.r'),
+        });
+      } catch (err) { console.error(err); v.querySelector('.stage').innerHTML = '<p style="color:#ccd;padding:16px">3D view could not load on this device.</p>'; }
     });
-  } catch (err) {
-    console.error(err);
-    $('#stage').innerHTML = '<p style="color:#ccd;padding:16px">3D view could not load on this device.</p>';
+  } else {
+    try {
+      const { FlowScene } = await import('./scene3d.js?v=__V__');
+      active.scene = new FlowScene($('#stage'), c.scene, ui);
+    } catch (err) {
+      console.error(err);
+      $('#stage').innerHTML = '<p style="color:#ccd;padding:16px">3D view could not load on this device.</p>';
+    }
   }
 
   const ctx = { t, idx, meta, c, conn };
@@ -190,7 +237,7 @@ function buildDetailedScript({ meta, c, conn }, intro = '') {
   const S = [];
   S.push({ section: 'Introduction', el: q('.sub-head'), block: 'start', text: `${intro} ${sp(c.title || meta.title)}. ${sp(meta.tagline)}.` });
   S.push({ section: 'How to picture it', el: q('.brain'), text: `How to picture it. ${sp(c.brain)}` });
-  const scs = c.scene.scenarios;
+  const scs = (ctxVisual || c.scene).scenarios;
   S.push({ section: 'See it flow', el: q('.viewer'), block: 'start', text: `Now let's watch it flow. Follow the animation; there ${scs.length === 1 ? 'is one scenario' : `are ${scs.length} scenarios`}.`, onStart: () => liveScene()?.goto(0, 0) });
   scs.forEach((sc, si) => sc.steps.forEach((st, sj) => S.push({
     section: `Flow · ${sc.name} · step ${sj + 1}/${sc.steps.length}`, el: q('.viewer'), block: 'start',

@@ -60,6 +60,36 @@ export default {
 };
 ```
 
+## Topic-specific visuals (`data/<topic>/visual/<id>.js`)
+
+Topics listed in `VISUAL_TOPICS` (`assets/js/app.js`, currently `node` and `data`) replace the generic 3D flow with a
+step-through visual in that topic's own language. The old 3D flow stays available under "Show it in the architecture".
+
+```js
+export default {
+  engine: 'loop',                 // default engine for all scenarios
+  card: { emoji, hook, facts: [3 facts], trap },   // "Remember it as" memory card at the top of the lesson
+  scenarios: [{ name, engine?, cfg?, code?, init?, steps: [{ text, line?, ...state }] }],
+};
+```
+
+Each step's state is merged onto the previous one: `key` replaces, `'+key'` appends, `'-key'` removes; `note`, `line`,
+`badges`, `flash` last one step. `line` highlights code lines (`3`, `'2-4'`, `'1,6'`). Item tone prefixes:
+`!` red, `+` green, `~` amber, `*` purple, `^` blue, `_` grey, `%` pink.
+
+| engine | picture | used for |
+|---|---|---|
+| `loop` | call stack, nextTick/promise queues, loop phases ring, libuv pool, OS | event loop |
+| `lanes` | timelines, who is busy when | async, workers, retries, profiling, pooling, migrations |
+| `pipe` | stages with buffers and a moving token | streams/backpressure, Express middleware, validation, WAL |
+| `heap` | GC roots → young → old + heap chart | memory & leaks |
+| `types` | TypeScript types as shape cards, unions, transforms | TS lessons, tree-shaking |
+| `btree` | B-tree descent + heap pages | indexes |
+| `table` | rows with versions, locks, partitions | MVCC, schema, partitioning, SQL vs NoSQL |
+| `swim` | concurrent sessions side by side + shared rows | transactions, locking, lock queues |
+| `seq` | sequence diagram | caching, replication, failover |
+| `redis` | keys drawn as their data structure + command log | Redis, Pub/Sub & Streams |
+
 ## Audio teacher
 
 `assets/js/narrator.js` reads each lesson with the browser's built-in text-to-speech (no audio files).

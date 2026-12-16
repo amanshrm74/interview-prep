@@ -22,7 +22,7 @@ jobs:
       - name: Stamp version for cache-busting
         run: |
           V=${GITHUB_SHA::8}
-          sed -i "s/__V__/$V/g" *.html assets/js/*.js
+          sed -i "s/__V__/$V/g" *.html assets/js/*.js assets/js/viz/*.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
