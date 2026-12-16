@@ -2,42 +2,6 @@ export default {
   title: 'Event patterns',
   brain: `These patterns are about <b>how parts talk without knowing each other</b>.<br><b>Observer</b> is a newsletter. Subscribers sign up, and the publisher just announces.<br><b>Pub/Sub</b> is the same through a post office (a broker), so publishers and subscribers never meet and can even live in different services.<br><b>Mediator</b> is an air-traffic controller. Planes don't talk to each other, only to the tower.<br><b>Chain of Responsibility</b> is a complaint passed up the desks (agent, supervisor, manager). Each one handles it or passes it on, which is exactly how <b>Express middleware</b> works.`,
   resume: `Your Socket.io notification engine (observers per connection), Node EventEmitter, SNS/EventBridge fan-out (pub/sub), Redux store subscriptions, and the Express middleware chain you built at Publicis Sapient (chain of responsibility). Expect "Observer vs Pub/Sub?" and "what pattern is Express middleware?"`,
-  scene: {
-    nodes: [
-      { id: 'pub', text: 'OrderService\nemit("order.paid")', tone: 'purple', w: 2, pos: [-5, 0], size: 1.05, mpos: [0, -7.8] },
-      { id: 'bus', icon: 'eventbridge', label: 'Event bus / broker', pos: [-1.4, 0], mpos: [0, -5] },
-      { id: 's1', icon: 'lambda', label: 'Notifications', pos: [2.2, -2.8], mpos: [-2.3, -2.4] },
-      { id: 's2', icon: 'lambda', label: 'Loyalty points', pos: [3.4, 0], mpos: [0, -2.2] },
-      { id: 's3', icon: 'lambda', label: 'Analytics', pos: [2.2, 2.8], mpos: [2.3, -2.4] },
-      { id: 'mw', text: 'auth → rateLimit →\nvalidate → handler', tone: 'amber', w: 2.1, pos: [-1.4, 3], size: 0.95, mpos: [0, 1] },
-      { id: 'med', text: 'Mediator: CheckoutForm\ncoordinates widgets', tone: 'blue', w: 2.2, pos: [6.4, 0.4], size: 0.95, mpos: [0, 3.8] },
-    ],
-    links: [['pub', 'bus'], ['bus', 's1'], ['bus', 's2'], ['bus', 's3'], ['pub', 'mw', { dashed: true }]],
-    scenarios: [
-      {
-        name: 'Observer / Pub-Sub',
-        steps: [
-          { text: 'OrderService announces <code>order.paid</code>. It doesn\'t know who cares — no imports of notification, loyalty or analytics code.', flows: [{ from: 'pub', to: 'bus', kind: 'event', label: 'order.paid' }] },
-          { text: 'Subscribers react independently. In-process: EventEmitter (Observer). Across services: SNS/EventBridge (Pub/Sub) with retries and DLQs.', flows: [{ from: 'bus', to: 's1', kind: 'event' }, { from: 'bus', to: 's2', kind: 'event' }, { from: 'bus', to: 's3', kind: 'event' }] },
-          { text: 'Adding fraud checks = a new subscriber; OrderService is untouched (OCP). Trade-off: the overall flow is harder to see — document events and trace them.', flows: [{ from: 'bus', to: 's2', kind: 'fail', label: 'one fails → retry/DLQ' }] },
-        ],
-      },
-      {
-        name: 'Chain of Responsibility',
-        steps: [
-          { text: 'An HTTP request passes a <b>chain</b> of handlers: auth, rate limit, validation, then the route handler.', flows: [{ from: 'pub', to: 'mw', kind: 'req', bend: -0.4 }] },
-          { text: 'Each link either handles (responds 401/429/400 and stops) or calls <code>next()</code>. Links are independent and reorderable — that\'s Express middleware.', flows: [{ from: 'mw', to: 'pub', kind: 'fail', label: '401 stop', bend: 0.4 }] },
-        ],
-      },
-      {
-        name: 'Mediator',
-        steps: [
-          { text: 'A checkout form: changing the address changes delivery slots, which changes fees, which changes the pay button. Widgets calling each other = spaghetti.', focus: ['med'] },
-          { text: 'A <b>mediator</b> (the form component, a reducer, or a store) receives events and updates the others — widgets only talk to the mediator.', badges: { med: 'one hub' }, focus: ['med'] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Observer', 'Subject keeps a list of observers and notifies them (EventEmitter, RxJS, store.subscribe)'],
     ['Pub/Sub', 'Broker decouples publishers/subscribers by topic (SNS, EventBridge, Redis pub/sub, Kafka)'],
@@ -85,12 +49,5 @@ app.post('/orders', placeOrder)</code></pre>` },
     { s: 'node/express', dir: 'in', how: 'Middleware chain', why: 'Chain of Responsibility daily.' },
     { s: 'node/memory', dir: 'in', how: 'Listener leaks', why: 'Observer pitfalls.' },
     { s: 'react/state', dir: 'out', how: 'Store subscriptions & reducers', why: 'Observer + mediator in UI.' },
-  ],
-  viz: [
-    { nodes: [['s', null, 'subject', 0, 0.8, { tone: 'purple' }], ['a', null, 'observer', 3, 0, { tone: 'blue' }], ['b', null, 'observer', 3, 1.6, { tone: 'blue' }]], edges: [['s', 'a', 'event'], ['s', 'b', 'event']] },
-    { nodes: [['p', null, 'publisher', 0, 0.8, { tone: 'purple' }], ['b', 'eventbridge', 'broker', 2.6, 0.8], ['s', 'lambda', 'subscribers', 5.2, 0.8]], edges: [['p', 'b', 'event'], ['b', 's', 'event']] },
-    { nodes: [['e', null, 'OrderPaid v1\n{ orderId, amount }', 0, 0.8, { tone: 'green' }]], notes: [[3.4, 0.8, 'past tense · versioned · outbox']] },
-    { nodes: [['a', null, 'auth', 0, 0.8, { tone: 'amber' }], ['r', null, 'rateLimit', 1.8, 0.8, { tone: 'amber' }], ['v', null, 'validate', 3.6, 0.8, { tone: 'amber' }], ['h', null, 'handler', 5.4, 0.8, { tone: 'purple' }]], edges: [['a', 'r', 'req', 'next'], ['r', 'v', 'req', 'next'], ['v', 'h', 'req', 'next']], seq: true },
-    { nodes: [['m', null, 'mediator', 2.4, 0.8, { tone: 'blue' }], ['a', null, 'address', 0, 0, { tone: 'grey' }], ['s', null, 'slots', 0, 1.6, { tone: 'grey' }], ['f', null, 'fees', 4.8, 0, { tone: 'grey' }], ['b', null, 'pay button', 4.8, 1.6, { tone: 'grey' }]], edges: [['a', 'm', 'event'], ['m', 's', 'res'], ['m', 'f', 'res'], ['m', 'b', 'res']] },
   ],
 };

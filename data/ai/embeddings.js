@@ -2,37 +2,6 @@ export default {
   title: 'Embeddings & vector search',
   brain: `An embedding model turns text into a <b>point on a giant map of meaning</b>, a list of hundreds or thousands of numbers. Texts that mean similar things land <b>close together</b>, even with different words ("refund not received" sits near "money not credited back"). Vector search means <b>"find the nearest points to my question's point"</b>. With millions of points you can't measure every distance, so indexes like HNSW take clever shortcuts (approximate nearest neighbours).`,
   resume: `RAG over policy documents, semantic search over orders or tickets, and duplicate detection all build on this. On AWS you'd use Bedrock embedding models with S3 Vectors, OpenSearch, Aurora pgvector or similar. Expect "what are embeddings?", "cosine similarity?", "which vector store would you use?" and "why hybrid search?"`,
-  scene: {
-    nodes: [
-      { id: 'doc', icon: 'r-documents', label: 'Doc chunks', pos: [-6.2, -2], mpos: [-1.9, -8] },
-      { id: 'q', icon: 'r-user', label: 'User query', pos: [-6.2, 2], mpos: [1.9, -8] },
-      { id: 'emb', icon: 'bedrock', label: 'Embed model', pos: [-2.8, 0], mpos: [0, -4.8] },
-      { id: 'vec', text: '[0.12, -0.83, 0.44, …]\n1,024 dims', tone: 'purple', w: 2, pos: [0.2, 0], size: 1, mpos: [0, -1.8] },
-      { id: 'idx', icon: 'opensearch', label: 'Vector index (HNSW) + metadata', pos: [3.4, -2.2], mpos: [-1.8, 1.4] },
-      { id: 'kw', text: 'keyword / BM25\n"UPI", "TXN-8841"', tone: 'amber', w: 1.8, pos: [3.4, 2.2], size: 0.95, mpos: [1.8, 1.4] },
-      { id: 'top', text: 'top-k results\n(merged, filtered)', tone: 'green', w: 1.8, pos: [6.2, 0], size: 0.95, mpos: [0, 4.4] },
-    ],
-    links: [['doc', 'emb'], ['q', 'emb'], ['emb', 'vec'], ['vec', 'idx'], ['idx', 'top'], ['kw', 'top']],
-    scenarios: [
-      {
-        name: 'Index & search',
-        steps: [
-          { text: '<b>Indexing</b>: each document chunk is embedded once and stored with metadata (source, tenant, date) in a vector index.', flows: [{ from: 'doc', to: 'emb', kind: 'data', count: 3, gap: 0.2 }, { from: 'emb', to: 'vec', kind: 'data', at: 0.8 }, { from: 'vec', to: 'idx', kind: 'data', at: 1.4 }] },
-          { text: '<b>Query time</b>: the question is embedded with the <b>same model</b>.', flows: [{ from: 'q', to: 'emb', label: 'embed query' }, { from: 'emb', to: 'vec', kind: 'data', at: 0.8 }] },
-          { text: 'The index finds the nearest vectors (cosine similarity) — using an approximate graph search, so it\'s milliseconds even over millions of chunks.', flows: [{ from: 'vec', to: 'idx', kind: 'req' }, { from: 'idx', to: 'top', kind: 'res', at: 0.9 }] },
-          { text: 'Metadata filters run with the search (tenant = this customer, language = hi) — essential for multi-tenant security.', badges: { idx: 'filter: tenant' }, focus: ['idx'] },
-        ],
-      },
-      {
-        name: 'Hybrid search',
-        steps: [
-          { text: 'The query contains an exact code, "TXN-8841". Embeddings capture meaning but are weak at exact IDs, codes and rare terms.', flows: [{ from: 'q', to: 'emb', kind: 'fail', label: 'exact id' }] },
-          { text: 'Run <b>keyword search</b> (BM25) in parallel with vector search and merge results (e.g. reciprocal rank fusion).', flows: [{ from: 'kw', to: 'top', kind: 'res' }, { from: 'idx', to: 'top', kind: 'res' }] },
-          { text: 'Hybrid gets both: the exact transaction mention <b>and</b> semantically related refund policies.', badges: { top: 'best of both' }, focus: ['top'] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Dimensions', 'Typically 256–3,072 floats per vector; some models support shorter (Matryoshka) vectors'],
     ['Similarity', 'Cosine similarity / dot product (normalised vectors) / Euclidean'],
@@ -76,12 +45,5 @@ export default {
     { s: 'data/postgres', dir: 'out', how: 'pgvector extension', why: 'Vectors next to relational data.' },
     { s: 'aws/s3', dir: 'out', how: 'S3 Vectors buckets', why: 'Low-cost vector storage at scale.' },
     { icon: 'opensearch', name: 'Amazon OpenSearch', dir: 'out', how: 'k-NN + BM25 hybrid', why: 'Search and vectors together.' },
-  ],
-  viz: [
-    { nodes: [['a', null, '"refund not received"', 0, 0, { tone: 'blue' }], ['b', null, '"money not credited back"', 0, 1.6, { tone: 'blue' }], ['c', null, 'close vectors', 3.6, 0.8, { tone: 'green' }]], edges: [['a', 'c', 'data'], ['b', 'c', 'data']] },
-    { nodes: [['q', null, 'query vector', 0, 0.8, { tone: 'purple' }], ['h', null, 'HNSW graph hops', 2.8, 0.8, { tone: 'amber' }], ['k', null, 'top-k', 5.4, 0.8, { tone: 'green' }]], edges: [['q', 'h', 'req'], ['h', 'k', 'res']], seq: true },
-    { nodes: [['v', null, 'vector + {tenant, source, date}', 0, 0.8, { tone: 'purple' }], ['f', null, 'filter tenant = 17', 3.8, 0.8, { tone: 'red' }]], edges: [['v', 'f', 'res']] },
-    { nodes: [['b', null, 'BM25 ranks', 0, 0, { tone: 'amber' }], ['v', null, 'vector ranks', 0, 1.6, { tone: 'purple' }], ['r', null, 'RRF merge', 3, 0.8, { tone: 'green' }]], edges: [['b', 'r', 'res'], ['v', 'r', 'res']] },
-    { nodes: [['p', 'r-postgres', 'pgvector', 0, 0.8], ['s', 's3', 'S3 Vectors', 2.2, 0.8], ['o', 'opensearch', 'OpenSearch', 4.4, 0.8]] },
   ],
 };

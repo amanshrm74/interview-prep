@@ -10,6 +10,9 @@ import { esc } from './util.js?v=__V__';
 const TRANSIENT = new Set(['note', 'flash', 'line', 'badges']);
 const keyOf = (x) => (x && typeof x === 'object' ? String(x.id ?? x.t ?? JSON.stringify(x)) : String(x).replace(/^[!+~*^_%]/, ''));
 
+// '+rows': { t: [...] } appends to each list inside an object
+const mergeObj = (a = {}, b = {}) => { const o = { ...a }; for (const k in b) o[k] = Array.isArray(a[k]) && Array.isArray(b[k]) ? [...a[k], ...b[k]] : b[k]; return o; };
+
 export function buildStates(sc) {
   let s = { ...(sc.init || {}) };
   return sc.steps.map((st) => {
@@ -17,7 +20,7 @@ export function buildStates(sc) {
     for (const k in s) if (!TRANSIENT.has(k)) n[k] = s[k];
     for (const k in st) {
       if (k === 'text') continue;
-      if (k[0] === '+') { const kk = k.slice(1); n[kk] = Array.isArray(st[k]) ? [...(n[kk] || []), ...st[k]] : { ...(n[kk] || {}), ...st[k] }; }
+      if (k[0] === '+') { const kk = k.slice(1); n[kk] = Array.isArray(st[k]) ? [...(n[kk] || []), ...st[k]] : mergeObj(n[kk], st[k]); }
       else if (k[0] === '-') { const kk = k.slice(1), rm = new Set(st[k].map(String)); n[kk] = (n[kk] || []).filter((x) => !rm.has(keyOf(x))); }
       else n[k] = st[k];
     }

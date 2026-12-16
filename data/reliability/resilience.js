@@ -2,37 +2,6 @@ export default {
   title: 'Resilience patterns',
   brain: `Think of a <b>busy hospital</b>. Every test has a <b>deadline</b>; if the lab doesn't answer, the doctor doesn't wait forever (timeouts). A failed test is retried a couple of times, spaced out (backoff), but a broken machine is <b>taken out of service</b> for a while (circuit breaker). Each department has its <b>own staff</b>, so a crisis in radiology doesn't empty the ER (bulkheads). And when the hospital is full, <b>triage</b> turns away minor cases to save the critical ones (load shedding).`,
   resume: `On-call with PagerDuty and Datadog is where you saw cascades. One slow dependency took down everything that called it. Your Redis rate limiter and the queue-based Lambda+SQS design are load-shedding and buffering tools. Expect "how do you stop one slow downstream from taking your service down?"`,
-  scene: {
-    nodes: [
-      { id: 'u', icon: 'r-users', label: 'Traffic spike', pos: [-6.4, 0], mpos: [0, -7.6] },
-      { id: 'gw', icon: 'apigw', label: 'API Gateway', pos: [-3.6, 0], mpos: [0, -5] },
-      { id: 'svc', text: 'Order service\nbulkhead pools', tone: 'amber', w: 1.6, pos: [-0.6, 0], size: 1.1, mpos: [0, -1.8] },
-      { id: 'cb', text: 'breaker', tone: 'pink', w: 1, pos: [2.2, -2.2], size: 0.9, mpos: [-2.2, 0.9] },
-      { id: 'rec', icon: 'r-internet', label: 'Recommendations (slow)', pos: [5.2, -2.2], mpos: [-2.2, 3.8], size: 1.1 },
-      { id: 'pay', icon: 'r-internet', label: 'Payments', pos: [5.2, 2.2], mpos: [2.2, 3.8], size: 1.1 },
-      { id: 'q', icon: 'sqs', label: 'Queue (buffer)', pos: [2.2, 2.2], mpos: [2.2, 0.9] },
-    ],
-    links: [['u', 'gw'], ['gw', 'svc'], ['svc', 'cb'], ['cb', 'rec'], ['svc', 'q'], ['q', 'pay']],
-    scenarios: [
-      {
-        name: 'Cascading failure',
-        steps: [
-          { text: 'The recommendations service gets slow (10 s). The order service calls it with <b>no timeout</b>.', flows: [{ from: 'svc', to: 'cb', at: 0 }, { from: 'cb', to: 'rec', kind: 'fail', label: '10 s', at: 0.6 }] },
-          { text: 'Requests pile up waiting; connections, memory and DB pool slots are all held. Now <b>checkout</b> — which doesn\'t even need recommendations — is slow too.', flows: [{ from: 'gw', to: 'svc', kind: 'fail', count: 5, gap: 0.15 }], badges: { svc: '!saturated' } },
-          { text: 'Clients retry, tripling the load: a <b>retry storm</b>. One slow, non-critical dependency has taken down the whole service.', flows: [{ from: 'u', to: 'gw', kind: 'fail', count: 6, gap: 0.12 }] },
-        ],
-      },
-      {
-        name: 'Contained',
-        steps: [
-          { text: '<b>Timeout</b> of 300 ms on recommendations (it\'s optional). <b>Bulkhead</b>: it gets its own small concurrency limit, so it can\'t consume checkout\'s capacity.', flows: [{ from: 'svc', to: 'cb' }, { from: 'cb', to: 'rec', kind: 'fail', label: 'timeout 300 ms', at: 0.7 }] },
-          { text: 'After repeated failures the <b>circuit breaker opens</b>: calls fail instantly and the page renders <b>without recommendations</b> (graceful degradation).', flows: [{ from: 'cb', to: 'svc', kind: 'res', label: 'fallback: []' }], badges: { cb: '!OPEN' } },
-          { text: 'Non-urgent work (receipts, analytics) goes through a <b>queue</b>, smoothing spikes — consumers drain it at a safe rate.', flows: [{ from: 'svc', to: 'q', kind: 'msg', count: 3, gap: 0.2 }, { from: 'q', to: 'pay', kind: 'msg', count: 2, gap: 0.6, at: 0.8 }] },
-          { text: 'At the edge, when load exceeds capacity, the gateway <b>sheds</b> low-priority traffic with 429 + Retry-After, keeping latency good for the requests it accepts.', flows: [{ from: 'u', to: 'gw', count: 4, gap: 0.15 }, { from: 'gw', to: 'u', kind: 'fail', label: '429', at: 0.8 }] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Timeout budget', 'Downstream timeout < caller\'s timeout; propagate a deadline'],
     ['Retries', '2–3 attempts, exponential backoff + full jitter, only idempotent + transient errors; retry budget (e.g. ≤10% extra load)'],
@@ -79,16 +48,5 @@ export default {
     { s: 'aws/sqs', dir: 'out', how: 'Buffer spikes, DLQ failures', why: 'Decouple producers from slow consumers.' },
     { s: 'aws/apigateway', dir: 'in', how: 'Throttling, usage plans', why: 'First line of load shedding.' },
     { s: 'aws/lambda', dir: 'out', how: 'Reserved concurrency as bulkhead', why: 'One function can\'t starve others or the DB.' },
-  ],
-  viz: [
-    { nodes: [['a', null, 'caller\n1 s budget', 0, 0.8, { tone: 'blue' }], ['b', null, 'svc B\n600 ms', 2.6, 0.8, { tone: 'purple' }], ['c', null, 'svc C\n300 ms', 5.2, 0.8, { tone: 'amber' }]],
-      edges: [['a', 'b', 'req'], ['b', 'c', 'req']], seq: true },
-    { nodes: [['f', null, 'fail', 0, 0.8, { tone: 'red' }], ['r1', null, '~100 ms', 1.8, 0.8, { tone: 'purple' }], ['r2', null, '~200 ms', 3.6, 0.8, { tone: 'purple' }], ['g', null, 'give up', 5.4, 0.8, { tone: 'grey' }]],
-      edges: [['f', 'r1', 'fail'], ['r1', 'r2', 'fail'], ['r2', 'g', 'fail']], seq: true, notes: [[2.7, 1.9, 'random jitter on each delay']] },
-    { nodes: [['cl', null, 'closed', 0, 0.8, { tone: 'green' }], ['op', null, 'open', 2.6, 0.8, { tone: 'red' }], ['hf', null, 'half-open', 5.2, 0.8, { tone: 'amber' }]],
-      edges: [['cl', 'op', 'fail', 'errors'], ['op', 'hf', 'event', 'cool-down'], ['hf', 'cl', 'res', 'ok', { curve: 0.35 }]] },
-    { nodes: [['s', null, 'service', 0, 0.8, { tone: 'amber' }], ['a', null, 'pool A (10)', 3, 0, { tone: 'blue' }], ['b', null, 'pool B (5)', 3, 1.6, { tone: 'blue' }]], edges: [['s', 'a', 'req'], ['s', 'b', 'req']] },
-    { nodes: [['u', 'r-users', 'burst', 0, 0.8], ['g', 'apigw', 'shed 429', 2.6, 0.8], ['q', 'sqs', 'queue', 5.2, 0.8]], edges: [['u', 'g', 'req'], ['g', 'q', 'msg', 'accepted']] },
-    { nodes: [['p', null, 'page', 0, 0.8, { tone: 'green' }], ['r', null, 'recommendations\n→ fallback []', 3.2, 0.8, { tone: 'grey', dash: true }]], edges: [['p', 'r', 'fail', 'optional']] },
   ],
 };

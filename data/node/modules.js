@@ -2,37 +2,6 @@ export default {
   title: 'Modules & packaging',
   brain: `Node has <b>two plug standards</b>, like two electrical sockets. <b>CommonJS</b> (<code>require</code>) is the old plug: it loads synchronously, wherever it's called. <b>ES Modules</b> (<code>import</code>) is the new standard plug: static, analysable up front, async, and shared with browsers. A package says which plug it uses (<code>"type"</code> and <code>"exports"</code> in package.json). <b>Bundling</b> is packing a suitcase for a trip (Lambda): take only the clothes you'll wear (tree-shaking), fold them small (minify), and leave the wardrobe (<code>node_modules</code>) at home.`,
   resume: `Serverless Lambdas at EPAM, Algoworks and Digit88 ship as bundles, and their cold start depends on bundle size. Monorepos and shared packages raise CJS/ESM interop issues. Expect "why does my import fail with ERR_REQUIRE_ESM?" and "how do you package a TypeScript Lambda?"`,
-  scene: {
-    nodes: [
-      { id: 'src', text: 'src/*.ts\n(ESM imports)', tone: 'blue', w: 1.5, pos: [-5.8, 0], size: 1, mpos: [-1.6, -7] },
-      { id: 'nm', text: 'node_modules\n180 MB', tone: 'grey', w: 1.4, pos: [-5.8, 2.7], size: 0.95, mpos: [1.8, -7] },
-      { id: 'tsc', text: 'tsc --noEmit\n(type check)', tone: 'purple', w: 1.5, pos: [-2.4, -2.4], size: 0.95, mpos: [-2.4, -4.4] },
-      { id: 'esb', text: 'esbuild\nbundle · tree-shake · minify', tone: 'amber', w: 2, pos: [-2.2, 0.6], size: 1.05, mpos: [0.9, -4.4] },
-      { id: 'out', text: 'index.mjs\n420 KB + sourcemap', tone: 'green', w: 1.6, pos: [1.6, 0.6], size: 1, mpos: [0, -1.4] },
-      { id: 'cdk', icon: 'cloudformation', label: 'CDK / SAM deploy', pos: [4.2, -1.6], mpos: [-1.6, 1.6] },
-      { id: 'lam', icon: 'lambda', label: 'Lambda (Node 24 runtime)', pos: [5.6, 1.4], mpos: [1.6, 3.6] },
-    ],
-    links: [['src', 'tsc'], ['src', 'esb'], ['nm', 'esb'], ['esb', 'out'], ['out', 'cdk'], ['cdk', 'lam']],
-    scenarios: [
-      {
-        name: 'Bundle a Lambda',
-        steps: [
-          { text: 'Type-check separately (<code>tsc --noEmit</code>) — bundlers strip types but don\'t check them.', flows: [{ from: 'src', to: 'tsc', kind: 'data' }] },
-          { text: 'esbuild follows imports from the handler entry, pulls in only reachable code from node_modules, and drops dead exports (<b>tree-shaking</b> works best with ESM).', flows: [{ from: 'src', to: 'esb', kind: 'data' }, { from: 'nm', to: 'esb', kind: 'data', count: 2, gap: 0.4 }] },
-          { text: 'Output: one ~400 KB file instead of a 180 MB folder — faster upload and a faster cold start (less to read and parse).', flows: [{ from: 'esb', to: 'out', kind: 'res' }], badges: { out: 'small' } },
-          { text: 'CDK\'s <code>NodejsFunction</code> (or SAM) runs esbuild and deploys. AWS SDK v3 clients are modular — import only <code>@aws-sdk/client-dynamodb</code>, not the whole SDK.', flows: [{ from: 'out', to: 'cdk' }, { from: 'cdk', to: 'lam', at: 0.9 }] },
-        ],
-      },
-      {
-        name: 'CJS ↔ ESM',
-        steps: [
-          { text: 'An ESM file can <code>import</code> CommonJS packages — <code>module.exports</code> becomes the default export (named exports when detectable).', flows: [{ from: 'src', to: 'nm', kind: 'res', label: 'import cjs ✓', bend: 0.6 }] },
-          { text: 'The reverse was the pain point: older Node threw <b>ERR_REQUIRE_ESM</b> on <code>require()</code> of an ESM-only package. Modern Node (22.12+/20.19+) supports <code>require(esm)</code> for synchronous ES modules (no top-level await).', flows: [{ from: 'nm', to: 'src', kind: 'fail', label: 'require(esm)', bend: 0.6 }] },
-          { text: 'Libraries declare entry points with the <code>"exports"</code> map (conditions: import / require / types), which also hides internal files.', focus: ['nm'] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Module type', '<code>"type": "module"</code> → .js is ESM; .mjs always ESM; .cjs always CommonJS'],
     ['ESM specifiers', 'Relative imports need file extensions (<code>./db.js</code>); no __dirname — use <code>import.meta.dirname</code> / <code>import.meta.url</code>'],
@@ -76,15 +45,5 @@ export default {
     { s: 'tsruntime', dir: 'both', how: 'tsconfig module settings', why: 'TS output must match Node\'s module system.' },
     { s: 'performance', dir: 'out', how: 'Bundle size → init time', why: 'Less code to load and parse.' },
     { icon: 'codepipeline', name: 'CI pipeline', dir: 'in', how: 'npm ci → lint → test → build → deploy', why: 'Reproducible artifacts.' },
-  ],
-  viz: [
-    { nodes: [['c', null, 'require()\nsync · dynamic', 0, 0.8, { tone: 'grey' }], ['e', null, 'import\nstatic · async · TLA', 3.4, 0.8, { tone: 'blue' }]] },
-    { nodes: [['e', null, 'ESM', 0, 0.8, { tone: 'blue' }], ['c', null, 'CJS', 3, 0.8, { tone: 'grey' }]],
-      edges: [['e', 'c', 'res', 'import ✓', { curve: 0.3 }], ['c', 'e', 'event', 'require(esm) sync only', { curve: 0.3 }]] },
-    { nodes: [['p', null, 'package.json\n"exports"', 0, 0.8, { tone: 'purple' }], ['i', null, 'import → index.mjs', 3.4, 0, { tone: 'blue' }], ['r', null, 'require → index.cjs', 3.4, 1.6, { tone: 'grey' }]],
-      edges: [['p', 'i', 'res'], ['p', 'r', 'res']] },
-    { nodes: [['s', null, 'src + node_modules\n180 MB', 0, 0.8, { tone: 'grey' }], ['b', null, 'esbuild', 2.6, 0.8, { tone: 'amber' }], ['o', 'lambda', '420 KB', 5, 0.8]],
-      edges: [['s', 'b', 'data'], ['b', 'o', 'data', 'tree-shaken']] },
-    { nodes: [['a', null, 'apps/api', 0, 0.8, { tone: 'blue' }], ['l', null, 'packages/shared', 3, 0.8, { tone: 'purple' }]], edges: [['a', 'l', 'req', 'workspace dep']] },
   ],
 };

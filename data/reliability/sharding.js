@@ -2,45 +2,6 @@ export default {
   title: 'Sharding & consistent hashing',
   brain: `When one library gets too crowded, you open <b>several branches</b> and decide which books live where. The rule that decides is the <b>partition key</b>. A good key spreads readers evenly. A bad one, like "all books by the most famous author", sends everyone to one branch (a <b>hot shard</b>). <b>Consistent hashing</b> is a smart way to place branches on a circle, so that opening a new branch only moves the books from <b>one neighbour</b>, not from the whole city.`,
   resume: `DynamoDB partition-key design is the sharding you've done most: GSIs, hot keys, write sharding. Redis Cluster hash slots sit behind your rate limiter and caches. Expect "how would you shard orders for a food-delivery app?" and "what's a hot partition and how do you fix it?"`,
-  scene: {
-    nodes: [
-      { id: 'app', icon: 'lambda', label: 'Order service', pos: [-6, 0], mpos: [0, -7.2] },
-      { id: 'ring', text: 'hash ring\nhash(restaurantId) → slot', tone: 'purple', w: 2, pos: [-2.4, 0], size: 1.1, mpos: [0, -4.4] },
-      { id: 's1', icon: 'r-postgres', label: 'Shard A', pos: [1.2, -2.8], mpos: [-2.4, -1.2] },
-      { id: 's2', icon: 'r-postgres', label: 'Shard B', pos: [2.4, 0], mpos: [0, -1.2] },
-      { id: 's3', icon: 'r-postgres', label: 'Shard C', pos: [1.2, 2.8], mpos: [2.4, -1.2] },
-      { id: 's4', icon: 'r-postgres', label: 'New shard D', pos: [5, 2.4], mpos: [1.2, 2.2] },
-      { id: 'hot', text: 'hot key:\nbig chain on sale day', tone: 'red', w: 1.8, pos: [5.2, -2], size: 0.95, mpos: [-1.6, 2.8] },
-    ],
-    links: [['app', 'ring'], ['ring', 's1'], ['ring', 's2'], ['ring', 's3'], ['ring', 's4', { dashed: true }], ['s1', 'hot', { dashed: true }]],
-    scenarios: [
-      {
-        name: 'Route by key',
-        steps: [
-          { text: 'Orders are partitioned by <b>restaurantId</b>. The router hashes the key to a position on the ring.', flows: [{ from: 'app', to: 'ring', label: 'restaurant 881' }] },
-          { text: 'The key belongs to the next shard clockwise — Shard B. All of that restaurant\'s orders live together, so its queries hit <b>one shard</b>.', flows: [{ from: 'ring', to: 's2', kind: 'data' }] },
-          { text: 'Different restaurants spread across shards, so writes scale roughly linearly with shard count.', flows: [{ from: 'ring', to: 's1', kind: 'data' }, { from: 'ring', to: 's3', kind: 'data', at: 0.3 }, { from: 'ring', to: 's2', kind: 'data', at: 0.6 }] },
-          { text: 'But "all orders for customer X" now needs a <b>scatter-gather</b> across every shard — or a second index (GSI / lookup table) keyed by customer.', flows: [{ from: 'app', to: 's1', kind: 'req', bend: -0.4 }, { from: 'app', to: 's2', kind: 'req' }, { from: 'app', to: 's3', kind: 'req', bend: 0.4 }] },
-        ],
-      },
-      {
-        name: 'Add a shard',
-        steps: [
-          { text: 'With naive <code>hash % N</code>, changing N from 3 to 4 remaps about <b>75%</b> of keys — a massive migration.', flows: [{ from: 's1', to: 's2', kind: 'fail' }, { from: 's2', to: 's3', kind: 'fail' }, { from: 's3', to: 's1', kind: 'fail', bend: 1 }] },
-          { text: 'With consistent hashing, Shard D takes a position on the ring and only the keys between it and its predecessor move — about <b>1/N</b>.', flows: [{ from: 's3', to: 's4', kind: 'data', label: 'only this range' }], badges: { s4: 'new' } },
-          { text: '<b>Virtual nodes</b> (many ring positions per shard) spread load evenly and let bigger machines take more ranges.', focus: ['ring'] },
-        ],
-      },
-      {
-        name: 'Hot partition',
-        steps: [
-          { text: 'A huge chain runs a flash sale; all its orders share one key → one shard is overwhelmed while others idle.', flows: [{ from: 'ring', to: 's1', kind: 'fail', count: 6, gap: 0.1 }], badges: { s1: '!hot' } },
-          { text: 'Fixes: <b>write sharding</b> (key = restaurantId#0..9, read by querying all 10), caching hot reads, or splitting by a finer key (restaurantId + day).', flows: [{ from: 's1', to: 'hot', kind: 'event' }] },
-          { text: 'DynamoDB helps with adaptive capacity and split-for-heat, but a single key is still bounded (~1,000 WCU / 3,000 RCU per partition) — design the key.', focus: ['hot'] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['hash % N', 'Adding a node remaps most keys'],
     ['Consistent hashing', 'Adding/removing a node moves ~1/N of keys; use virtual nodes'],
@@ -85,12 +46,5 @@ export default {
     { s: 'saga', dir: 'out', how: 'Cross-shard workflows', why: 'No cheap cross-shard transactions.' },
     { s: 'locks', dir: 'out', how: 'One owner per partition', why: 'Partition instead of lock.' },
     { icon: 'kinesis', name: 'Kinesis / Kafka', dir: 'out', how: 'Partitioned streams by key', why: 'Ordering per key, parallelism across keys.' },
-  ],
-  viz: [
-    { nodes: [['g', null, 'tenantId ✓\nhigh cardinality', 0, 0.8, { tone: 'green' }], ['b', null, 'status ✗\n4 values', 3.4, 0.8, { tone: 'red' }]] },
-    { nodes: [['h', null, 'hash: even\nno range scans', 0, 0.8, { tone: 'blue' }], ['r', null, 'range: scans\nhot newest range', 3.4, 0.8, { tone: 'amber' }]] },
-    { nodes: [['a', null, 'node A', 0, 0, { tone: 'blue' }], ['b', null, 'node B', 3, 0, { tone: 'blue' }], ['c', null, 'node C', 3, 1.8, { tone: 'blue' }], ['d', null, 'new D', 0, 1.8, { tone: 'green' }]], edges: [['a', 'b', 'res'], ['b', 'c', 'res'], ['c', 'd', 'data', 'moves 1/N'], ['d', 'a', 'res']] },
-    { nodes: [['q', 'lambda', 'query by customer', 0, 0.8], ['g', 'r-gsi', 'GSI by customer', 3, 0.8]], edges: [['q', 'g', 'req', 'one hop']] },
-    { nodes: [['o', null, 'old ranges', 0, 0.8, { tone: 'grey' }], ['c', null, 'copy + double-write', 2.6, 0.8, { tone: 'purple' }], ['n', null, 'switch routing', 5.2, 0.8, { tone: 'green' }]], edges: [['o', 'c', 'data'], ['c', 'n', 'res']], seq: true },
   ],
 };

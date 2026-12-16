@@ -5,7 +5,7 @@ export const topics = [
     narrated: true,
     title: 'AWS & Services',
     icon: 'r-genericapplication',
-    blurb: 'Serverless core, networking, integration, observability, IaC and GenAI on AWS — each with a live 3D flow.',
+    blurb: 'Serverless core, networking, integration, observability, IaC and GenAI on AWS, each with a live architecture flow.',
     subtopics: [
       { id: 's3', title: 'S3', icon: 's3', group: 'Storage & Data', tagline: 'Object storage for files, images, documents' },
       { id: 'dynamodb', title: 'DynamoDB', icon: 'dynamodb', group: 'Storage & Data', tagline: 'Serverless key-value / document database' },

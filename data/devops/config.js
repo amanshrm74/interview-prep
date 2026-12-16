@@ -80,11 +80,4 @@ export const env = Env.parse(process.env)   // crash early if wrong</code></pre>
     { s: 'git', dir: 'out', how: 'Flags enable trunk-based work', why: 'Merge unfinished code safely.' },
     { icon: 'kms', name: 'AWS KMS', dir: 'in', how: 'Encrypts secrets & parameters', why: 'Key management.' },
   ],
-  viz: [
-    { nodes: [['c', null, 'config: URLs, limits', 0, 0.3, { tone: 'blue' }], ['s', null, 'secrets: passwords, keys', 0, 1.5, { tone: 'red' }]], notes: [[3.6, 0.3, 'env / Parameter Store'], [3.6, 1.5, 'Secrets Manager + rotation', 'red']] },
-    { nodes: [['e', null, 'process.env', 0, 0.8, { tone: 'grey' }], ['z', null, 'zod parse', 2.6, 0.8, { tone: 'purple' }], ['ok', null, 'boot or crash', 5.2, 0.8, { tone: 'green' }]], edges: [['e', 'z', 'data'], ['z', 'ok', 'res']] },
-    { nodes: [['k', null, 'static keys ✗', 0, 0.8, { tone: 'red' }], ['r', 'r-iamrole', 'IAM roles / OIDC ✓', 3, 0.8]] },
-    { nodes: [['f', 'appconfig', 'flag', 0, 0.8], ['i', null, 'internal', 2, 0.8, { tone: 'blue' }], ['p', null, '10%', 3.6, 0.8, { tone: 'amber' }], ['a', null, '100%', 5.2, 0.8, { tone: 'green' }]], edges: [['f', 'i', 'res'], ['i', 'p', 'res'], ['p', 'a', 'res']], seq: true },
-    { nodes: [['l', null, 'logger', 0, 0.8, { tone: 'grey' }], ['r', null, 'redact: password, token', 3, 0.8, { tone: 'green' }]], edges: [['l', 'r', 'res']] },
-  ],
 };

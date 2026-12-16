@@ -2,35 +2,6 @@ export default {
   title: 'TypeScript type system',
   brain: `TypeScript types are <b>shapes, not name tags</b> (structural typing). If something has the right holes and pegs, it fits, whatever it's called. A union <code>A | B</code> is a <b>sealed envelope</b>: you can only use what A and B have in common until you <b>check which one it is</b> (narrowing). After that, the compiler knows exactly what's inside. Remember that all of this <b>disappears at runtime</b>. Types are the architect's blueprint, not a security guard at the door.`,
   resume: `All your recent work is TypeScript across Node and React. Interviewers probe whether you <i>model</i> with types: discriminated unions for states (order status, surgical instrument tracking states in Pivot Smartflow), unknown versus any, interface versus type, and generics.`,
-  scene: {
-    nodes: [
-      { id: 'evt', text: 'event: TrayEvent', tone: 'amber', w: 1.6, pos: [-5.6, 0], size: 1.05, mpos: [0, -6] },
-      { id: 'sw', text: 'switch (event.type)', tone: 'purple', w: 1.8, pos: [-2, 0], size: 1.05, mpos: [0, -3.4] },
-      { id: 'a', text: '"scanned"\n{ trayId, station }', tone: 'blue', w: 1.7, pos: [2, -2.6], size: 0.95, mpos: [-2.3, -0.2] },
-      { id: 'b', text: '"sterilized"\n{ trayId, cycleId }', tone: 'green', w: 1.7, pos: [2, 0], size: 0.95, mpos: [0, 1.2] },
-      { id: 'c', text: '"flagged"\n{ trayId, reason }', tone: 'red', w: 1.7, pos: [2, 2.6], size: 0.95, mpos: [2.3, -0.2] },
-      { id: 'nv', text: 'default:\nassertNever(event)', tone: 'grey', w: 1.8, pos: [5.6, 0], size: 0.95, mpos: [0, 4] },
-    ],
-    links: [['evt', 'sw'], ['sw', 'a'], ['sw', 'b'], ['sw', 'c'], ['sw', 'nv', { dashed: true }]],
-    scenarios: [
-      {
-        name: 'Narrowing a union',
-        steps: [
-          { text: '<code>type TrayEvent = Scanned | Sterilized | Flagged</code> — each has a literal <code>type</code> field (the <b>discriminant</b>).', focus: ['evt'] },
-          { text: 'Before checking, only shared fields (<code>trayId</code>, <code>type</code>) are accessible. <code>event.reason</code> is a compile error.', flows: [{ from: 'evt', to: 'sw' }] },
-          { text: 'Inside <code>case "flagged":</code> TypeScript <b>narrows</b> <code>event</code> to <code>Flagged</code> — <code>event.reason</code> is now typed.', flows: [{ from: 'sw', to: 'a', kind: 'res' }, { from: 'sw', to: 'b', kind: 'res' }, { from: 'sw', to: 'c', kind: 'res', label: 'reason: string' }] },
-          { text: 'Someone adds <code>"dispatched"</code> to the union. The <code>default</code> branch passes <code>event</code> to <code>assertNever(x: never)</code> — the build fails until every case is handled: <b>exhaustiveness checking</b>.', flows: [{ from: 'sw', to: 'nv', kind: 'fail', label: 'not never!' }], badges: { nv: '!compile error' } },
-        ],
-      },
-      {
-        name: 'Structural typing',
-        steps: [
-          { text: '<code>function track(t: { trayId: string })</code> accepts <b>any</b> object with a string trayId — a class instance, a DB row, a plain literal. Names don\'t matter, shapes do.', flows: [{ from: 'a', to: 'sw', kind: 'res', bend: 0.4 }, { from: 'b', to: 'sw', kind: 'res', bend: 0.4 }] },
-          { text: 'Gotcha: <code>type UserId = string</code> and <code>type OrderId = string</code> are interchangeable — mixing them up compiles. Use <b>branded types</b> (<code>string & { __brand: "UserId" }</code>) when it matters.', focus: ['evt'] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['TypeScript version', 'TS 7.0 (July 2026) is the native Go port with ~8–12× faster builds; TS 6.0 was the last JS-based compiler'],
     ['any vs unknown', 'any disables checking; unknown forces you to narrow before use'],
@@ -77,15 +48,5 @@ export default {
     { s: 'express', dir: 'out', how: 'Typed req/res, handlers, services', why: 'Safer refactors across the API.' },
     { s: 'data/schema', dir: 'in', how: 'DB schema → generated types', why: 'Queries and code agree on shapes.' },
     { icon: 'r-genericapplication', name: 'React (TSX)', dir: 'both', how: 'Typed props & state unions', why: 'Same model on front end and back end.' },
-  ],
-  viz: [
-    { nodes: [['a', null, 'class Tray\n{ trayId }', 0, 0.8, { tone: 'blue' }], ['b', null, '{ trayId: "T1" }', 0, 2.2, { tone: 'grey' }], ['f', null, 'track(t: { trayId })', 3.4, 1.5, { tone: 'green' }]],
-      edges: [['a', 'f', 'res', 'fits'], ['b', 'f', 'res', 'fits']] },
-    { nodes: [['u', null, 'A | B', 0, 0.8, { tone: 'amber' }], ['ia', null, 'A', 3, 0, { tone: 'blue' }], ['ib', null, 'B', 3, 1.6, { tone: 'green' }]],
-      edges: [['u', 'ia', 'res', 'typeof / in / kind'], ['u', 'ib', 'res']] },
-    { nodes: [['l', null, 'loading', 0, 0.8, { tone: 'grey' }], ['o', null, 'ok { data }', 2.4, 0.8, { tone: 'green' }], ['e', null, 'error { error }', 4.8, 0.8, { tone: 'red' }]] },
-    { nodes: [['i', null, 'interface\nextends · merging', 0, 0.8, { tone: 'blue' }], ['t', null, 'type\nunions · mapped', 3.4, 0.8, { tone: 'purple' }]] },
-    { nodes: [['g', null, 'first<T>(xs: T[])', 0, 0.8, { tone: 'purple' }], ['r', null, 'T | undefined', 3.4, 0.8, { tone: 'green' }]], edges: [['g', 'r', 'res']] },
-    { nodes: [['c', null, 'const cfg = {...}\nsatisfies Config', 0, 0.8, { tone: 'green' }], ['k', null, 'keeps literal types', 3.4, 0.8, { tone: 'grey' }]], edges: [['c', 'k', 'res']] },
   ],
 };

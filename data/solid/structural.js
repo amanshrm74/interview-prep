@@ -2,41 +2,6 @@ export default {
   title: 'Structural patterns',
   brain: `Structural patterns are <b>plugs and wrappers</b>.<br>An <b>Adapter</b> is a travel plug converter. A vendor's odd API is made to fit your interface.<br>A <b>Facade</b> is a hotel concierge. One simple desk hides ten departments.<br>A <b>Decorator</b> is gift wrapping. Same box, extra behaviour around it (logging, retry, caching), and you can wrap again.<br>A <b>Proxy</b> is a receptionist standing in for the boss. Same interface, but it controls access: caching, auth, lazy loading, rate limits, or a circuit breaker.`,
   resume: `You've wrapped third-party SDKs (payment, OCR, LLM providers) with adapters, built service layers that act as facades over several AWS calls, and added retry/caching/logging around clients, which is decorators and proxies. Interviewers often ask "Adapter vs Facade vs Decorator vs Proxy, what's the difference?"`,
-  scene: {
-    nodes: [
-      { id: 'app', text: 'Use case\nneeds: Extractor', tone: 'purple', w: 1.7, pos: [-5.6, 0], size: 1.05, mpos: [0, -7.8] },
-      { id: 'proxy', text: 'Proxy / breaker\n(access control)', tone: 'pink', w: 1.8, pos: [-2.6, 0], size: 0.95, mpos: [0, -5.2] },
-      { id: 'deco', text: 'Decorators\nwithCache(withRetry(…))', tone: 'green', w: 2.1, pos: [0.4, 0], size: 0.95, mpos: [0, -2.6] },
-      { id: 'adp', text: 'Adapter\nVendor → Extractor', tone: 'amber', w: 1.8, pos: [3.4, 0], size: 0.95, mpos: [0, 0] },
-      { id: 'vendor', icon: 'textract', label: 'Vendor SDK (odd API)', pos: [6.2, 0], mpos: [-1.6, 2.8] },
-      { id: 'fac', text: 'Facade: DocumentService\nupload · process · status', tone: 'blue', w: 2.4, pos: [0.4, 2.8], size: 0.95, mpos: [1.4, 3.4] },
-    ],
-    links: [['app', 'proxy'], ['proxy', 'deco'], ['deco', 'adp'], ['adp', 'vendor'], ['app', 'fac', { dashed: true, bend: 0.5 }]],
-    scenarios: [
-      {
-        name: 'Adapter',
-        steps: [
-          { text: 'The vendor SDK returns blocks with geometry and confidence in its own format. Your use case wants <code>extract(doc): Fields</code>.', flows: [{ from: 'adp', to: 'vendor', label: 'analyzeDocument' }, { from: 'vendor', to: 'adp', kind: 'res', label: 'Blocks[]', at: 0.9 }] },
-          { text: 'The <b>adapter</b> translates both ways and implements your interface — vendor types never leak into business code.', flows: [{ from: 'adp', to: 'deco', kind: 'res', label: 'Fields' }] },
-        ],
-      },
-      {
-        name: 'Decorator & Proxy',
-        steps: [
-          { text: '<b>Decorators</b> add behaviour with the same interface: retry with backoff, then cache by document hash. Stackable, each testable alone.', flows: [{ from: 'deco', to: 'adp', kind: 'req' }, { from: 'adp', to: 'deco', kind: 'fail', label: 'throttled' }, { from: 'deco', to: 'adp', kind: 'req', label: 'retry', at: 1 }] },
-          { text: 'A <b>proxy</b> controls access: a circuit breaker fails fast when the vendor is down; or an auth/rate-limit proxy checks the caller first.', flows: [{ from: 'app', to: 'proxy' }, { from: 'proxy', to: 'app', kind: 'fail', label: 'open: fail fast', at: 0.8, bend: 0.6 }], badges: { proxy: '!breaker open' } },
-          { text: 'Same interface at every layer — the use case can\'t tell it\'s wrapped. That\'s what makes these patterns composable.', focus: ['app'] },
-        ],
-      },
-      {
-        name: 'Facade',
-        steps: [
-          { text: 'Uploading a document really means: S3 put, start workflow, write DB row, emit event. Controllers shouldn\'t orchestrate that.', flows: [{ from: 'app', to: 'fac', bend: 0.5 }] },
-          { text: 'A <b>facade</b> (DocumentService) exposes <code>upload()</code>, <code>status()</code> — a simple front door over a complex subsystem.', flows: [{ from: 'fac', to: 'app', kind: 'res', label: 'simple API', bend: -0.5 }] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Adapter', 'Converts one interface into another the client expects'],
     ['Facade', 'Simplified interface over a subsystem (new, simpler API)'],
@@ -90,12 +55,5 @@ export default {
     { s: 'node/express', dir: 'out', how: 'Middleware wraps handlers', why: 'Decorator/chain in your daily stack.' },
     { s: 'aws/apigateway', dir: 'out', how: 'Gateway as proxy/facade', why: 'Same ideas at infrastructure level.' },
     { s: 'ai/apis', dir: 'out', how: 'LLM gateway = proxy + adapters', why: 'Routing, budgets, provider shapes.' },
-  ],
-  viz: [
-    { nodes: [['v', null, 'vendor shape', 0, 0.8, { tone: 'grey' }], ['a', null, 'Adapter', 2.6, 0.8, { tone: 'amber' }], ['o', null, 'our interface', 5.2, 0.8, { tone: 'purple' }]], edges: [['v', 'a', 'data'], ['a', 'o', 'res']] },
-    { nodes: [['f', null, 'Facade', 0, 0.8, { tone: 'blue' }], ['s', 's3', 'S3', 3, 0], ['w', 'stepfunctions', 'workflow', 3, 1.6], ['d', 'r-postgres', 'DB', 5, 0.8]], edges: [['f', 's', 'req'], ['f', 'w', 'req'], ['f', 'd', 'req']] },
-    { nodes: [['c', null, 'client', 0, 0.8, { tone: 'blue' }], ['l', null, 'cache', 1.8, 0.8, { tone: 'green' }], ['r', null, 'retry', 3.6, 0.8, { tone: 'green' }], ['x', null, 'real', 5.4, 0.8, { tone: 'purple' }]], edges: [['c', 'l', 'req'], ['l', 'r', 'req'], ['r', 'x', 'req']], seq: true },
-    { nodes: [['d', null, 'Decorator:\nadds features', 0, 0.8, { tone: 'green' }], ['p', null, 'Proxy:\ncontrols access', 3.2, 0.8, { tone: 'pink' }]] },
-    { nodes: [['m', null, 'middleware', 0, 0.8, { tone: 'grey' }], ['h', null, 'handler', 3, 0.8, { tone: 'purple' }]], edges: [['m', 'h', 'req', 'wraps']] },
   ],
 };

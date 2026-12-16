@@ -2,44 +2,6 @@ export default {
   title: 'Async patterns',
   brain: `A promise is a <b>restaurant buzzer</b>: you order, get a buzzer immediately, and do other things until it buzzes with your food (fulfilled) or an apology (rejected). <code>await</code> means "I'll stand here until it buzzes", but only in <i>this</i> function, while the restaurant keeps serving others. The art is knowing when to wait for buzzers <b>one by one</b>, when to order <b>everything at once</b>, and when to say "no more than 5 orders in the kitchen at a time".`,
   resume: `In your services you fan out to several backends (mapping APIs at Sapient, document AI calls at Algoworks, hospital integrations at Digit88). Interviewers ask "how do you call 3 services in parallel, handle one failing, and not overload a rate-limited API?". That's Promise.all versus allSettled, plus a concurrency limit and timeouts.`,
-  scene: {
-    nodes: [
-      { id: 'h', icon: 'lambda', label: 'Order details handler', pos: [-6, 0] },
-      { id: 'all', text: 'Promise.all', tone: 'purple', w: 1.3, pos: [-2.6, -1.6], size: 1 },
-      { id: 'lim', text: 'limit(5)\nconcurrency', tone: 'amber', w: 1.3, pos: [-2.6, 1.9], size: 1 },
-      { id: 'u', icon: 'r-postgres', label: 'User DB', pos: [0.4, -2.8] },
-      { id: 'o', icon: 'dynamodb', label: 'Orders', pos: [2.6, -2.2] },
-      { id: 'p', icon: 'r-internet', label: 'Payments API', pos: [4.6, -1.4], size: 1.1 },
-      { id: 'g', icon: 'r-internet', label: 'Geocoding API (rate-limited)', pos: [4.6, 2.2], size: 1.1 },
-    ],
-    links: [['h', 'all'], ['h', 'lim'], ['all', 'u'], ['all', 'o'], ['all', 'p'], ['lim', 'g']],
-    scenarios: [
-      {
-        name: 'Sequential vs parallel',
-        steps: [
-          { text: 'Naive code: <code>await getUser()</code>, then <code>await getOrders()</code>, then <code>await getPayment()</code>. Each waits for the previous one: 120 + 150 + 200 = <b>470 ms</b>.', flows: [{ from: 'all', to: 'u', at: 0 }, { from: 'all', to: 'o', at: 1.5 }, { from: 'all', to: 'p', at: 3 }] },
-          { text: 'The calls don\'t depend on each other, so start them together: <code>await Promise.all([getUser(), getOrders(), getPayment()])</code>.', flows: [{ from: 'h', to: 'all', label: 'Promise.all' }] },
-          { text: 'All three are in flight at once; total time ≈ the slowest call, <b>200 ms</b>.', flows: [{ from: 'all', to: 'u' }, { from: 'all', to: 'o' }, { from: 'all', to: 'p' }], badges: { all: '≈ 200 ms' } },
-        ],
-      },
-      {
-        name: 'One fails',
-        steps: [
-          { text: 'The payments API errors. <code>Promise.all</code> <b>rejects immediately</b> with that error — the other results are lost, but their requests keep running.', flows: [{ from: 'all', to: 'u', kind: 'res' }, { from: 'all', to: 'p', kind: 'fail', label: '503' }], badges: { all: '!rejected' } },
-          { text: 'If partial data is fine (show the order even without payment status), use <code>Promise.allSettled</code>: every outcome comes back as fulfilled or rejected.', flows: [{ from: 'u', to: 'all', kind: 'res' }, { from: 'o', to: 'all', kind: 'res' }, { from: 'p', to: 'all', kind: 'fail', label: 'rejected (handled)' }] },
-          { text: 'Always add <b>timeouts</b>: <code>fetch(url, { signal: AbortSignal.timeout(2000) })</code>, so one slow dependency can\'t hang the whole request.', flows: [{ from: 'all', to: 'p', kind: 'fail', label: 'abort after 2 s' }] },
-        ],
-      },
-      {
-        name: 'Concurrency limit',
-        steps: [
-          { text: 'A job geocodes 5,000 addresses. <code>Promise.all(addresses.map(geocode))</code> fires <b>5,000 requests at once</b>.', flows: [{ from: 'lim', to: 'g', kind: 'fail', count: 6, gap: 0.12 }], badges: { g: '!429 rate limited' } },
-          { text: 'Use a limiter (p-limit, or batches): at most 5 in flight; when one finishes, the next starts.', flows: [{ from: 'h', to: 'lim', label: '5,000 tasks' }, { from: 'lim', to: 'g', count: 3, gap: 0.6, at: 1.2 }], badges: { lim: 'max 5 in flight' } },
-          { text: 'Combine with retries + exponential backoff and jitter for 429/503 — and the job finishes reliably instead of melting the API.', flows: [{ from: 'g', to: 'lim', kind: 'res', count: 3, gap: 0.5 }] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Promise.all', 'Resolves when all fulfil; rejects on the first rejection'],
     ['Promise.allSettled', 'Always resolves with {status, value|reason} for each'],
@@ -87,19 +49,5 @@ export default {
     { s: 'aws/sqs', dir: 'out', how: 'Move huge fan-outs to a queue', why: 'Durable, resumable bulk processing.' },
     { s: 'aws/stepfunctions', dir: 'out', how: 'Parallel / Map states', why: 'Managed fan-out with retries for long workflows.' },
     { icon: 'r-internet', name: 'fetch (undici)', dir: 'out', how: 'AbortSignal timeouts, keep-alive', why: 'Built-in HTTP client in modern Node.' },
-  ],
-  viz: [
-    { nodes: [['p', null, 'pending', 0, 0.8, { tone: 'amber' }], ['f', null, 'fulfilled', 3, 0, { tone: 'green' }], ['r', null, 'rejected', 3, 1.6, { tone: 'red' }]],
-      edges: [['p', 'f', 'res', 'resolve'], ['p', 'r', 'fail', 'reject']], notes: [[1.5, 2.4, 'settles exactly once']] },
-    { nodes: [['s1', null, 'user 120 ms', 0, 0, { tone: 'blue' }], ['s2', null, 'orders 150 ms', 2.4, 0, { tone: 'blue' }], ['s3', null, 'payment 200 ms', 4.8, 0, { tone: 'blue' }], ['par', null, 'Promise.all → ~200 ms', 2.4, 1.5, { tone: 'green' }]],
-      edges: [['s1', 's2', 'req'], ['s2', 's3', 'req']], seq: true, notes: [[2.4, 0.75, 'sequential: 470 ms', 'red']] },
-    { nodes: [['f', 'lambda', 'handler', 0, 0.8], ['c', null, 'try { await … }\ncatch (e) { … }', 3, 0.8, { tone: 'green' }], ['x', null, 'floating promise\n→ crash', 3, 2.3, { tone: 'red' }]],
-      edges: [['f', 'c', 'res'], ['f', 'x', 'fail']] },
-    { nodes: [['q', null, '5,000 tasks', 0, 0.8, { tone: 'amber' }], ['l', null, 'limit(5)', 2.5, 0.8, { tone: 'purple' }], ['a', 'r-internet', 'API', 5, 0.8]],
-      edges: [['q', 'l', 'req'], ['l', 'a', 'req', '≤ 5 in flight']] },
-    { nodes: [['c', 'r-user', 'client disconnects', 0, 0], ['t', null, 'AbortSignal.timeout(2000)', 0, 1.6, { tone: 'amber' }], ['any', null, 'AbortSignal.any', 3, 0.8, { tone: 'purple' }], ['d', 'r-internet', 'downstream call', 5.6, 0.8]],
-      edges: [['c', 'any', 'event'], ['t', 'any', 'event'], ['any', 'd', 'fail', 'abort']] },
-    { nodes: [['g', null, 'async function* pages()', 0, 0.8, { tone: 'blue' }], ['f', null, 'for await (const page of pages())', 3.6, 0.8, { tone: 'green' }]],
-      edges: [['g', 'f', 'data', 'one page at a time']] },
   ],
 };

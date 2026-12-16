@@ -10,18 +10,4 @@ export default {
     { icon: 'secretsmanager', name: 'Secrets Manager', dir: 'out', how: '{{resolve:secretsmanager:…}} dynamic references', why: 'Use secrets in resources without putting them in the template.' },
     { icon: 'organizations', name: 'Organizations (StackSets)', dir: 'out', how: 'StackSets across accounts/regions', why: 'Roll out guard rails (logging, roles, alarms) to every account.' },
   ],
-  viz: [
-    { nodes: [['p', null, 'Parameters\nStage = prod', 0, 0, { tone: 'blue' }], ['m', null, 'Mappings /\nConditions', 0, 1.6, { tone: 'grey' }], ['r', null, 'Resources\n(required)', 2.6, 0.8, { tone: 'amber' }], ['o', null, 'Outputs\nApiUrl, TableArn', 5.1, 0.8, { tone: 'green' }]],
-      edges: [['p', 'r', 'data'], ['m', 'r', 'data'], ['r', 'o', 'res']], seq: true },
-    { nodes: [['t', 'dynamodb', 'OrdersTable', 0, 0], ['q', 'sqs', 'OrdersQueue', 0, 1.7], ['f', 'lambda', 'OrderFunction', 3.2, 0.85], ['a', 'apigw', 'OrdersApi', 6.2, 0.85]],
-      edges: [['t', 'f', 'data', '!Ref'], ['q', 'f', 'data', '!GetAtt QueueUrl'], ['f', 'a', 'data', '!GetAtt Arn']], seq: true, notes: [[3.2, 2.4, 'references = creation order']] },
-    { nodes: [['c', 'r-document', 'CDK (TypeScript)', 0, 0], ['s', 'r-document', 'SAM template', 0, 1.7], ['t', 'r-cfntemplate', 'CFN template', 3.2, 0.85], ['cf', 'cloudformation', 'Stack', 5.6, 0.85]],
-      edges: [['c', 't', 'data', 'cdk synth'], ['s', 't', 'data', 'transform'], ['t', 'cf', 'data', 'deploy']], seq: true },
-    { nodes: [['ch', null, 'template change', 0, 1.2, { tone: 'grey' }], ['a', null, 'No interruption\nLambda memory', 3, 0, { tone: 'green' }], ['b', null, 'Some interruption\nEC2 instance type', 3, 1.2, { tone: 'amber' }], ['c', null, 'Replacement!\ntable key schema', 3, 2.4, { tone: 'red' }]],
-      edges: [['ch', 'a', 'res'], ['ch', 'b', 'data'], ['ch', 'c', 'fail']] },
-    { nodes: [['d', 'dynamodb', 'Table', 0, 0.3], ['s', 's3', 'Bucket', 0, 1.6], ['l', 'lambda', 'Functions', 3.4, 0.3], ['a', 'apigw', 'API', 3.4, 1.6]],
-      edges: [['d', 'l', 'data', 'export / SSM'], ['s', 'l', 'data']], groups: [[-0.8, -0.6, 0.8, 2.45, 'stateful · Retain', 'red'], [2.6, -0.6, 4.2, 2.45, 'stateless · deploy often', 'green']] },
-    { nodes: [['cf', 'cloudformation', 'CloudFormation', 0, 1], ['l', 'lambda', 'Custom resource', 3.2, 1], ['x', 'r-internet', 'Seed data / 3rd-party', 6, 1]],
-      edges: [['cf', 'l', 'event', 'Create / Delete', { curve: 0.6 }], ['l', 'x', 'req'], ['l', 'cf', 'res', 'SUCCESS', { curve: 0.6 }]], seq: true },
-  ],
 };

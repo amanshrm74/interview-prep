@@ -10,18 +10,4 @@ export default {
     { icon: 'privatelink', name: 'VPC interface endpoint', dir: 'in', how: 'PrivateLink', why: 'Call models without traffic leaving the AWS network — common for regulated data.' },
     { icon: 'kms', name: 'KMS', dir: 'out', how: 'Encryption of KBs, agents, custom models', why: 'Customer-managed keys for sensitive data.' },
   ],
-  viz: [
-    { nodes: [['d', 'r-document', 'OCR text', 0, 0], ['s', null, 'JSON schema\n(tool definition)', 0, 1.7, { tone: 'purple' }], ['m', 'bedrock', 'Model', 2.8, 0.85], ['j', null, '{ docType, netSalary,\n  confidence: 0.93 }', 5.8, 0.85, { tone: 'amber' }]],
-      edges: [['d', 'm', 'req'], ['s', 'm', 'req'], ['m', 'j', 'res'], ['j', 'm', 'fail', 'invalid → re-ask', { curve: 0.9 }]], seq: true },
-    { nodes: [['s3', 's3', 'Policy PDFs', 0, 0], ['ch', null, 'chunk', 1.8, 0, { tone: 'grey' }], ['em', null, 'embed', 3.4, 0, { tone: 'purple' }], ['v', 'opensearch', 'Vector store', 5, 0], ['u', 'r-user', 'Question', 0, 1.9], ['m', 'bedrock', 'Model', 2.6, 1.9]],
-      edges: [['s3', 'ch', 'data'], ['ch', 'em', 'data'], ['em', 'v', 'data'], ['u', 'm', 'req'], ['v', 'm', 'data', 'top-k chunks'], ['m', 'u', 'res', '', { curve: 0.45 }]], seq: true, step: 0.6, notes: [[1.3, 2.95, 'answer + citations', 'green']] },
-    { nodes: [['i', 'r-user', 'Prompt', 0, 0], ['g1', null, 'Guardrail (input)\nPII · prompt attack', 2.5, 0, { tone: 'red' }], ['m', 'bedrock', 'Model', 5, 0], ['g2', null, 'Guardrail (output)\nPII mask · grounding', 5, 1.6, { tone: 'red' }], ['o', null, 'safe answer', 2.5, 1.6, { tone: 'green' }]],
-      edges: [['i', 'g1', 'req'], ['g1', 'm', 'req'], ['m', 'g2', 'res'], ['g2', 'o', 'res']], seq: true },
-    { nodes: [['u', 'r-user', 'Loan officer', 0, 1], ['a', 'bedrock', 'Agent / model', 2.5, 1], ['t', 'lambda', 'tool: getLoanStatus', 5.6, 0], ['d', 'dynamodb', 'Loans table', 5.6, 2]],
-      edges: [['u', 'a', 'req'], ['a', 't', 'event', 'tool_use'], ['t', 'd', 'data'], ['t', 'a', 'res', 'result', { curve: 0.5 }], ['a', 'u', 'res', 'answer', { curve: 0.45 }]], seq: true, step: 0.7 },
-    { nodes: [['r', 'lambda', 'Router', 0, 1], ['s', 'bedrock', 'Small model\nclassify', 2.8, 0, { tone: 'green' }], ['l', 'bedrock', 'Large model\nhard cases', 2.8, 2, { tone: 'red' }]],
-      edges: [['r', 's', 'req', '~90%'], ['r', 'l', 'req', '~10%']], notes: [[5.1, 0.2, '+ prompt caching'], [5.1, 0.6, '+ batch for back-office'], [5.1, 1.0, '+ trim context']] },
-    { nodes: [['b', 'bedrock', 'Bedrock', 0, 1], ['cw', 'cloudwatch', 'tokens · latency\nthrottles', 2.7, 0], ['s3', 's3', 'invocation logs', 2.7, 2], ['e', null, 'eval set in CI\naccuracy 94% ✓', 5.2, 2, { tone: 'green' }]],
-      edges: [['b', 'cw', 'log'], ['b', 's3', 'log'], ['s3', 'e', 'data']] },
-  ],
 };

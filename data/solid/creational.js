@@ -2,42 +2,6 @@ export default {
   title: 'Creational patterns',
   brain: `Creational patterns answer one question: <b>who builds the object, and how?</b><br>A <b>Factory</b> is an order counter. You say "a payment provider for UPI" and get the right object back without knowing how it's assembled.<br>A <b>Builder</b> is a sandwich line. You add ingredients step by step, then call <code>build()</code> and get a valid sandwich, with no 12-argument constructor.<br>A <b>Singleton</b> is the one coffee machine shared by the office. In Node, that's usually just a module-level instance. It's handy for a DB pool, and dangerous when it hides global state.`,
   resume: `Creating the right provider per tenant/region, building complex LLM requests or SQL queries, and sharing one DB connection pool or SDK client across Lambda invocations are all creational decisions you've made. Expect "Factory vs Abstract Factory?", "when is Singleton an anti-pattern?" and "how do you implement Singleton in Node?"`,
-  scene: {
-    nodes: [
-      { id: 'cli', text: 'Checkout', tone: 'purple', w: 1.3, pos: [-5.4, 0], size: 1, mpos: [0, -7.8] },
-      { id: 'fac', text: 'PaymentProviderFactory\ncreate(method, region)', tone: 'amber', w: 2.3, pos: [-1.8, -1.8], size: 1, mpos: [0, -5] },
-      { id: 'upi', icon: 'r-internet', label: 'UpiProvider', pos: [1.6, -3], mpos: [-2.2, -2.4], size: 1 },
-      { id: 'card', icon: 'r-internet', label: 'CardProvider', pos: [3.4, -0.8], mpos: [0, -2.2], size: 1 },
-      { id: 'bld', text: 'LlmRequestBuilder\n.system().examples()\n.schema().build()', tone: 'blue', w: 2.1, pos: [-1.8, 2.2], size: 1, mpos: [2.2, -2.4] },
-      { id: 'pool', icon: 'r-rdsproxy', label: 'DB pool (one per process)', pos: [6, 1], mpos: [0, 1.2] },
-    ],
-    links: [['cli', 'fac'], ['fac', 'upi'], ['fac', 'card'], ['cli', 'bld'], ['upi', 'pool', { dashed: true }], ['card', 'pool', { dashed: true }]],
-    scenarios: [
-      {
-        name: 'Factory',
-        steps: [
-          { text: 'Checkout needs a provider but shouldn\'t know construction details (keys, region endpoints, retries).', flows: [{ from: 'cli', to: 'fac', label: 'create("upi", "IN")' }] },
-          { text: 'The <b>factory</b> picks and configures the right implementation; Checkout only sees the <code>PaymentProvider</code> interface.', flows: [{ from: 'fac', to: 'upi', kind: 'res', label: 'new UpiProvider(cfg)' }] },
-          { text: 'Adding a provider changes the factory (or a registry), not every caller — creation logic lives in one place.', flows: [{ from: 'fac', to: 'card', kind: 'res' }] },
-        ],
-      },
-      {
-        name: 'Builder',
-        steps: [
-          { text: 'An LLM request has many optional parts: system prompt, examples, schema, temperature, tools, max tokens.', flows: [{ from: 'cli', to: 'bld' }] },
-          { text: 'A <b>builder</b> sets them fluently and validates in <code>build()</code> (e.g. schema required for extraction) — no telescoping constructors or half-valid objects.', flows: [{ from: 'bld', to: 'cli', kind: 'res', label: 'valid request', bend: 0.6 }] },
-        ],
-      },
-      {
-        name: 'Singleton',
-        steps: [
-          { text: 'Each provider needs a DB connection pool. Creating one per request would exhaust connections.', flows: [{ from: 'upi', to: 'pool', kind: 'fail', label: 'new pool?' }] },
-          { text: 'One pool per process — in Node, a module-level instance (modules are cached), created at Lambda init and reused while warm.', flows: [{ from: 'upi', to: 'pool', kind: 'data' }, { from: 'card', to: 'pool', kind: 'data' }], badges: { pool: 'shared' } },
-          { text: 'Pass it in via DI rather than importing it everywhere — otherwise it\'s hidden global state that makes tests leak.', focus: ['pool'] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Factory Method / simple factory', 'Encapsulate which concrete class to create'],
     ['Abstract Factory', 'Create families of related objects (e.g. AWS vs GCP adapters, light vs dark UI kit)'],
@@ -90,12 +54,5 @@ export const pool = new Pool({ max: 5 })</code></pre><p>Then inject it where pos
     { s: 'data/pooling', dir: 'out', how: 'One pool per process', why: 'Avoid connection exhaustion.' },
     { s: 'aws/lambda', dir: 'in', how: 'Init-time singletons reused when warm', why: 'Faster invocations.' },
     { s: 'ai/prompting', dir: 'out', how: 'Request builders for LLM calls', why: 'Readable, validated requests.' },
-  ],
-  viz: [
-    { nodes: [['c', null, 'caller', 0, 0.8, { tone: 'purple' }], ['f', null, 'factory', 2.4, 0.8, { tone: 'amber' }], ['a', null, 'Upi', 4.8, 0, { tone: 'blue' }], ['b', null, 'Card', 4.8, 1.6, { tone: 'blue' }]], edges: [['c', 'f', 'req'], ['f', 'a', 'res'], ['f', 'b', 'res']] },
-    { nodes: [['s', null, '.system()', 0, 0.8, { tone: 'blue' }], ['e', null, '.examples()', 1.8, 0.8, { tone: 'blue' }], ['sc', null, '.schema()', 3.6, 0.8, { tone: 'blue' }], ['b', null, '.build() ✓', 5.4, 0.8, { tone: 'green' }]], edges: [['s', 'e', 'res'], ['e', 'sc', 'res'], ['sc', 'b', 'res']], seq: true },
-    { nodes: [['m', null, 'db.ts module', 0, 0.8, { tone: 'amber' }], ['a', null, 'import A', 3, 0, { tone: 'grey' }], ['b', null, 'import B', 3, 1.6, { tone: 'grey' }]], edges: [['m', 'a', 'res', 'same pool'], ['m', 'b', 'res', 'same pool']] },
-    { nodes: [['s', null, 'singleton with\ncurrentUser ✗', 0, 0.8, { tone: 'red' }], ['r', null, 'request-scoped ✓', 3.2, 0.8, { tone: 'green' }]] },
-    { nodes: [['o', null, '{ retries: 3, ...opts }', 0, 0.8, { tone: 'green' }]], notes: [[3.4, 0.8, 'option objects often beat classes']] },
   ],
 };

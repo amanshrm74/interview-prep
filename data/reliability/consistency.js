@@ -2,45 +2,6 @@ export default {
   title: 'Consistency models & CAP',
   brain: `Picture <b>three shop branches</b> sharing one stock list. A sale in Delhi must reach Mumbai and Pune. If the phone line between them is cut (a <b>network partition</b>), each branch has two choices. It can <b>stop selling until the line is back</b>, which is consistent but unavailable. Or it can <b>keep selling and reconcile later</b>, which is available, but two branches might sell the last item. Even on a normal day there's a trade-off: phoning the others before every sale is <b>slow</b>, and not phoning is <b>stale</b>. That's PACELC.`,
   resume: `You've lived both sides: DynamoDB eventually consistent reads in serverless systems, Postgres primary and read replicas, and Redis caches that lag the database. Interviewers ask "a user updates their profile and sees the old one. Why?" and "where would you accept eventual consistency in a food-delivery app?"`,
-  scene: {
-    nodes: [
-      { id: 'c', icon: 'r-user', label: 'User updates address', pos: [-6.2, 0], mpos: [0, -7.4] },
-      { id: 'p', icon: 'r-postgres', label: 'Primary (AZ-a)', pos: [-2.4, 0], mpos: [0, -4.4] },
-      { id: 'r1', icon: 'r-rdsinstance', label: 'Replica (AZ-b)', pos: [1.8, -2.4], mpos: [-2.2, -0.8] },
-      { id: 'r2', icon: 'r-rdsinstance', label: 'Replica (AZ-c)', pos: [1.8, 2.4], mpos: [2.2, -0.8] },
-      { id: 'rd', icon: 'r-mobileclient', label: 'Order screen reads', pos: [5.6, 0], mpos: [0, 3] },
-      { id: 'cut', text: 'partition', tone: 'red', w: 1, pos: [-0.2, 2.4], size: 0.85, mpos: [2.2, -2.8] },
-    ],
-    links: [['c', 'p'], ['p', 'r1'], ['p', 'r2', { dashed: true }], ['r1', 'rd'], ['r2', 'rd']],
-    scenarios: [
-      {
-        name: 'Read-your-writes',
-        steps: [
-          { text: 'The user saves a new delivery address. The write commits on the <b>primary</b>.', flows: [{ from: 'c', to: 'p', label: 'UPDATE address' }] },
-          { text: 'Replication to replicas is <b>asynchronous</b> — it takes a few ms, sometimes seconds under load (replica lag).', flows: [{ from: 'p', to: 'r1', kind: 'data', label: 'WAL', dur: 1.6 }, { from: 'p', to: 'r2', kind: 'data', dur: 2.6 }] },
-          { text: 'The next screen reads from replica c, which hasn\'t applied the change yet — the user sees the <b>old address</b> and thinks the save failed.', flows: [{ from: 'r2', to: 'rd', kind: 'fail', label: 'old address' }], badges: { r2: '!lag 2 s' } },
-          { text: 'Fix: <b>read-your-writes</b> — route that user\'s reads to the primary for a short window after a write, or read with a strongly consistent option (DynamoDB <code>ConsistentRead</code>).', flows: [{ from: 'p', to: 'rd', kind: 'res', label: 'fresh read', bend: 1.4 }] },
-        ],
-      },
-      {
-        name: 'Partition: C or A',
-        steps: [
-          { text: 'The network between the primary and replica c is cut — a <b>partition</b>.', flows: [{ from: 'p', to: 'r2', kind: 'fail', label: 'unreachable' }], badges: { cut: '!split' } },
-          { text: '<b>CP choice</b>: refuse writes/reads that can\'t reach a majority. Correct, but some users get errors. (Bank balance, inventory reservation.)', flows: [{ from: 'r2', to: 'rd', kind: 'fail', label: '503' }] },
-          { text: '<b>AP choice</b>: keep answering from whatever is reachable, reconcile later. Always up, maybe stale. (Restaurant menus, ratings, feeds.)', flows: [{ from: 'r2', to: 'rd', kind: 'res', label: 'stale but up' }] },
-          { text: 'And without a partition, <b>PACELC</b>: you still trade <b>latency vs consistency</b> — waiting for a quorum is slower than answering from the nearest copy.', focus: ['p', 'r1', 'r2'] },
-        ],
-      },
-      {
-        name: 'Quorums',
-        steps: [
-          { text: 'With N = 3 copies, a write waits for W acknowledgements, a read asks R copies.', flows: [{ from: 'p', to: 'r1', kind: 'data' }, { from: 'p', to: 'r2', kind: 'data' }] },
-          { text: 'If <b>R + W &gt; N</b> (e.g. W = 2, R = 2), every read overlaps at least one copy that has the latest write — reads see the newest value.', flows: [{ from: 'r1', to: 'rd', kind: 'res' }, { from: 'p', to: 'rd', kind: 'res', bend: 1.4 }], badges: { rd: 'W2 + R2 > 3' } },
-          { text: 'W = 1, R = 1 is fast but only <b>eventually</b> consistent. Tunable systems (Cassandra, DynamoDB\'s consistent reads) let you choose per operation.', focus: ['rd'] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['CAP', 'During a partition, choose consistency or availability — partitions aren\'t optional'],
     ['PACELC', 'Else (no partition), choose latency or consistency'],
@@ -88,18 +49,5 @@ export default {
     { s: 'data/locking', dir: 'out', how: 'Optimistic versions prevent lost updates', why: 'Concurrent writers need a rule.' },
     { s: 'ha', dir: 'out', how: 'Multi-region = consistency trade-offs', why: 'Async cross-region replication means non-zero RPO.' },
     { s: 'sharding', dir: 'out', how: 'Each shard has one writer', why: 'Strong per key, scalable overall.' },
-  ],
-  viz: [
-    { nodes: [['w', 'r-user', 'write', 0, 0.8], ['p', 'r-postgres', 'primary', 2.4, 0.8], ['r', 'r-rdsinstance', 'replica', 4.8, 0.8]],
-      edges: [['w', 'p', 'req'], ['p', 'r', 'data', 'async lag']], notes: [[4.8, 1.9, 'reads may be stale', 'red']] },
-    { nodes: [['a', null, 'node A', 0, 0.8, { tone: 'blue' }], ['b', null, 'node B', 3.6, 0.8, { tone: 'blue' }], ['c', null, 'C: refuse', 1.8, 2.2, { tone: 'red' }], ['v', null, 'A: answer stale', 1.8, -0.4, { tone: 'green' }]],
-      edges: [['a', 'b', 'fail', 'partition']] },
-    { nodes: [['p', null, 'Partition?', 0, 0.8, { tone: 'amber' }], ['ca', null, 'C or A', 3, 0, { tone: 'red' }], ['lc', null, 'else: Latency or C', 3, 1.6, { tone: 'purple' }]],
-      edges: [['p', 'ca', 'res', 'yes'], ['p', 'lc', 'res', 'no']] },
-    { nodes: [['u', 'r-user', 'same user', 0, 0.8], ['p', 'r-postgres', 'primary for 5 s', 3, 0, { }], ['r', 'r-rdsinstance', 'replica after', 3, 1.6]],
-      edges: [['u', 'p', 'req', 'just wrote'], ['u', 'r', 'req', 'later']] },
-    { nodes: [['w', null, 'W = 2', 0, 0.8, { tone: 'amber' }], ['n', null, 'N = 3 copies', 2.6, 0.8, { tone: 'grey' }], ['r', null, 'R = 2', 5.2, 0.8, { tone: 'blue' }]],
-      edges: [['w', 'n', 'data'], ['r', 'n', 'req']], notes: [[2.6, 1.9, 'R + W > N → overlap']] },
-    { nodes: [['s', null, 'strong: money · stock · auth', 0, 0.3, { tone: 'red' }], ['e', null, 'eventual: feeds · search · caches', 0, 1.6, { tone: 'green' }]] },
   ],
 };

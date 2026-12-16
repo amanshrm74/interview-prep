@@ -2,56 +2,6 @@ export default {
   title: 'Redis core & data structures',
   brain: `Picture a <b>single super-fast cashier</b> with everything in RAM: no disk lookups. Because there's only one cashier executing commands, <b>every command runs one at a time</b>, so <code>INCR</code> can never be "half done" and two clients can't interleave inside it. The cashier keeps several kinds of drawers: plain values (strings), forms (hashes), queues (lists), unique sets, <b>ranked boards</b> (sorted sets) and logs (streams). Pick the right drawer and most problems become one command.`,
   resume: `You've used Redis three ways: <b>caching</b> (Publicis Sapient), a <b>token-bucket rate limiter</b> (EPAM), and <b>pub/sub for real-time notifications</b> (your Socket.io project). Be ready to explain why the rate limiter needs atomicity (Lua script or MULTI), which data type you used, and what happens if Redis restarts.`,
-  scene: {
-    nodes: [
-      { id: 'c1', icon: 'lambda', label: 'API pod 1', pos: [-6, -1.6], size: 1.1 },
-      { id: 'c2', icon: 'lambda', label: 'API pod 2', pos: [-6, 1.6], size: 1.1 },
-      { id: 'r', icon: 'r-redis', label: 'Redis', pos: [-2, 0] },
-      { id: 's', text: 'STRING\ncounter', tone: 'amber', w: 1.2, pos: [2.2, -2.7], size: 0.95 },
-      { id: 'h', text: 'HASH\nsession', tone: 'blue', w: 1.2, pos: [2.2, -0.9], size: 0.95 },
-      { id: 'z', text: 'ZSET\nranking', tone: 'green', w: 1.2, pos: [2.2, 0.9], size: 0.95 },
-      { id: 'l', text: 'STREAM\nevents', tone: 'purple', w: 1.2, pos: [2.2, 2.7], size: 0.95 },
-      { id: 'rep', icon: 'r-redis', label: 'Replica', pos: [5.6, -1.4], size: 1.1 },
-      { id: 'aof', text: 'AOF / RDB\non disk', tone: 'grey', w: 1.2, pos: [5.6, 1.6], size: 0.95 },
-    ],
-    links: [['c1', 'r'], ['c2', 'r'], ['r', 's'], ['r', 'h'], ['r', 'z'], ['r', 'l'], ['r', 'rep', { bend: -1.5 }], ['r', 'aof', { bend: 1.5 }]],
-    scenarios: [
-      {
-        name: 'Atomic commands',
-        steps: [
-          { text: 'Two API pods increment the same rate-limit counter at the same moment.', flows: [{ from: 'c1', to: 'r', label: 'INCR rate:user:7' }, { from: 'c2', to: 'r', label: 'INCR rate:user:7' }] },
-          { text: 'Redis executes commands <b>one at a time</b> on its main thread. Both increments apply; no lost update, no locks needed.', flows: [{ from: 'r', to: 's', kind: 'data', label: '→ 2' }, { from: 'r', to: 's', kind: 'data', label: '→ 3', at: 0.7 }] },
-          { text: 'Multi-step logic (read tokens, refill, decrement) must also be atomic → run it as a <b>Lua script / function</b> (or MULTI/EXEC). That\'s how a token bucket stays correct under concurrency.', flows: [{ from: 'c1', to: 'r', label: 'EVALSHA token_bucket' }, { from: 'r', to: 'c1', kind: 'res', label: 'allowed (2 left)', at: 1.2 }] },
-          { text: 'Flip side: one slow command (<code>KEYS *</code>, huge <code>SMEMBERS</code>, big Lua) <b>blocks everyone</b>. Use SCAN and keep values small.', flows: [{ from: 'c2', to: 'r', kind: 'fail', label: 'KEYS * (O(n))' }], badges: { r: '!blocked' } },
-        ],
-      },
-      {
-        name: 'Data types',
-        steps: [
-          { text: '<b>String</b>: cache values, counters, flags, locks (<code>SET k v NX PX 30000</code>).', flows: [{ from: 'r', to: 's', kind: 'data', label: 'GET / SET / INCR' }] },
-          { text: '<b>Hash</b>: an object\'s fields (session, cart) — read or update one field without rewriting the whole JSON.', flows: [{ from: 'r', to: 'h', kind: 'data', label: 'HSET cart:7 dish:42 2' }] },
-          { text: '<b>Sorted set</b>: members ordered by score — leaderboards, "top dishes this hour", sliding-window rate limits, delayed jobs by timestamp.', flows: [{ from: 'r', to: 'z', kind: 'data', label: 'ZINCRBY / ZREVRANGE' }] },
-          { text: '<b>List / Stream</b>: queues and event logs (streams add consumer groups and acks). Also sets, bitmaps, HyperLogLog, geo, and vector sets in Redis 8.', flows: [{ from: 'r', to: 'l', kind: 'msg', label: 'XADD / LPUSH' }] },
-        ],
-      },
-      {
-        name: 'TTL & eviction',
-        steps: [
-          { text: 'Cache keys get a <b>TTL</b>: <code>SET menu:9 … EX 300</code>. Redis deletes them after expiry (lazily on access + active sampling).', flows: [{ from: 'c1', to: 'r', label: 'SET … EX 300' }, { from: 'r', to: 'h', kind: 'data', at: 1.2 }] },
-          { text: 'Memory fills up to <code>maxmemory</code>. With the default <b>noeviction</b> policy, writes start failing with OOM errors!', flows: [{ from: 'c2', to: 'r', kind: 'fail', label: 'OOM command not allowed' }], badges: { r: '!maxmemory' } },
-          { text: 'For caches set <b>allkeys-lru</b> or <b>allkeys-lfu</b>: Redis evicts least-recently/least-frequently used keys and keeps serving.', flows: [{ from: 'r', to: 'z', kind: 'fail', label: 'evict LRU' }, { from: 'r', to: 'c2', kind: 'res', label: 'OK', at: 1 }] },
-        ],
-      },
-      {
-        name: 'Durability & replicas',
-        steps: [
-          { text: 'Redis is in-memory. Persistence: <b>RDB</b> snapshots (compact, may lose minutes) and/or <b>AOF</b> append log (fsync every second by default → lose ≤ ~1 s).', flows: [{ from: 'r', to: 'aof', kind: 'data', label: 'append' }] },
-          { text: 'Replication to replicas is <b>asynchronous</b>. On failover (Sentinel / ElastiCache) the last acknowledged writes can be lost.', flows: [{ from: 'r', to: 'rep', kind: 'data', label: 'async' }] },
-          { text: 'So treat Redis as a cache / ephemeral state unless you accept that risk — or use a durable variant (MemoryDB). Keep the <b>source of truth in the database</b>.', focus: ['rep', 'aof'] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Execution model', 'Single-threaded command execution (I/O threads optional) → each command is atomic'],
     ['Max value size', '512 MB per string (keep values far smaller in practice)'],
@@ -103,17 +53,5 @@ export default {
     { icon: 'memorydb', name: 'MemoryDB', dir: 'both', how: 'Redis-compatible with durable multi-AZ log', why: 'When Redis must be a primary database.' },
     { s: 'postgres', dir: 'out', how: 'Source of truth behind the cache', why: 'Redis serves fast copies; Postgres keeps the durable data.' },
     { s: 'aws/cloudwatch', dir: 'out', how: 'Memory, evictions, CPU, latency metrics', why: 'Alarm before OOM and eviction storms.' },
-  ],
-  viz: [
-    { nodes: [['ram', null, 'RAM only', 0, 0, { tone: 'green' }], ['ev', null, 'single event loop', 2.4, 0, { tone: 'purple' }], ['ds', null, 'O(1) data structures', 4.8, 0, { tone: 'blue' }], ['f', null, '< 1 ms', 2.4, 1.4, { tone: 'amber' }]],
-      edges: [['ram', 'f', 'res'], ['ev', 'f', 'res'], ['ds', 'f', 'res']] },
-    { nodes: [['a', 'lambda', 'client', 0, 0.8], ['l', null, 'Lua: read → decide → write\n(one atomic step)', 3, 0.8, { tone: 'purple' }], ['r', 'r-redis', 'Redis', 6, 0.8]],
-      edges: [['a', 'l', 'req', 'EVALSHA'], ['l', 'r', 'data']], seq: true },
-    { nodes: [['s', null, 'STRING\ncounter', 0, 0, { tone: 'amber' }], ['h', null, 'HASH\nobject', 2.1, 0, { tone: 'blue' }], ['z', null, 'ZSET\nranking', 4.2, 0, { tone: 'green' }], ['l', null, 'LIST\nqueue', 0, 1.4, { tone: 'purple' }], ['st', null, 'STREAM\nlog + groups', 2.1, 1.4, { tone: 'pink' }], ['hll', null, 'HyperLogLog\n~unique count', 4.2, 1.4, { tone: 'grey' }]] },
-    { nodes: [['g', null, 'food:menu:restaurant:9\nEX 300', 0, 0, { tone: 'green' }], ['b', null, 'orders:all (50 MB) ✗', 0, 1.4, { tone: 'red' }], ['k', null, 'KEYS * ✗ → SCAN ✓', 3.6, 0.7, { tone: 'amber' }]] },
-    { nodes: [['p', 'r-redis', 'primary', 0, 0.8], ['r1', 'r-redis', 'replica AZ-b', 3, 0], ['r2', 'r-redis', 'replica AZ-c', 3, 1.7], ['sn', null, 'Sentinel / ElastiCache\nauto-failover', 5.8, 0.8, { tone: 'purple' }]],
-      edges: [['p', 'r1', 'data', 'async'], ['p', 'r2', 'data'], ['sn', 'r1', 'res', 'promote']] },
-    { nodes: [['a', 'lambda', 'worker A', 0, 0], ['b', 'lambda', 'worker B', 0, 1.7], ['l', null, 'SET lock:job token NX PX 30000', 3.2, 0.85, { tone: 'purple' }]],
-      edges: [['a', 'l', 'res', 'OK'], ['b', 'l', 'fail', 'nil']], notes: [[3.2, 1.8, 'add fencing tokens for correctness']] },
   ],
 };

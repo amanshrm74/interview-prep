@@ -2,35 +2,6 @@ export default {
   title: 'DRY, KISS, YAGNI & composition',
   brain: `Four kitchen rules.<br><b>DRY</b>: keep one master recipe per dish, so the restaurant's copies can't drift apart. It's about <b>knowledge</b>, not just similar-looking code.<br><b>KISS</b>: a simple recipe that anyone can follow beats a clever one.<br><b>YAGNI</b>: don't buy a pizza oven for a restaurant that might serve pizza someday.<br><b>Composition over inheritance</b>: build dishes by <b>combining components</b> (sauce plus base plus topping), not by deep family trees of recipes where changing the grandparent ruins every grandchild.`,
   resume: `Code review conversations in your teams. Should two similar handlers share a helper, or stay separate? Should we build a plugin system now? Interviewers use these to judge pragmatism: "when is duplication OK?", "why prefer composition over inheritance?"`,
-  scene: {
-    nodes: [
-      { id: 'rule', text: 'GST rate 18%\n(business knowledge)', tone: 'amber', w: 2, pos: [-4.6, -2.2], size: 1, mpos: [0, -7.6] },
-      { id: 'a', text: 'invoice.ts', tone: 'blue', w: 1.2, pos: [-0.8, -3], size: 0.9, mpos: [-2.2, -4.8] },
-      { id: 'b', text: 'cart.ts', tone: 'blue', w: 1.1, pos: [-0.8, -1.4], size: 0.9, mpos: [0, -4.8] },
-      { id: 'c', text: 'report.ts', tone: 'blue', w: 1.2, pos: [-0.8, 0.2], size: 0.9, mpos: [2.2, -4.8] },
-      { id: 'tax', text: 'tax.ts\n(single source)', tone: 'green', w: 1.6, pos: [3, -1.4], size: 1, mpos: [0, -2] },
-      { id: 'base', text: 'class BaseNotifier\n↳ Email ↳ RetryingEmail\n↳ LoggingRetryingEmail…', tone: 'red', w: 2.4, pos: [-3.6, 2.6], size: 0.95, mpos: [0, 0.8] },
-      { id: 'comp', text: 'withLogging(\n withRetry(email))', tone: 'green', w: 1.9, pos: [2.4, 2.6], size: 1, mpos: [0, 3.6] },
-    ],
-    links: [['rule', 'a'], ['rule', 'b'], ['rule', 'c'], ['a', 'tax'], ['b', 'tax'], ['c', 'tax'], ['base', 'comp', { dashed: true }]],
-    scenarios: [
-      {
-        name: 'DRY (knowledge)',
-        steps: [
-          { text: 'The GST rate is hard-coded in three files.', flows: [{ from: 'rule', to: 'a', kind: 'data' }, { from: 'rule', to: 'b', kind: 'data' }, { from: 'rule', to: 'c', kind: 'data' }] },
-          { text: 'The rate changes; two files are updated, one is missed — invoices and reports disagree.', flows: [{ from: 'rule', to: 'c', kind: 'fail', label: 'stale' }], badges: { c: '!out of sync' } },
-          { text: 'One <code>tax.ts</code> owns the knowledge; everything imports it. That\'s DRY. (Two functions that merely <i>look</i> alike but encode different rules should stay separate.)', flows: [{ from: 'a', to: 'tax', kind: 'res' }, { from: 'b', to: 'tax', kind: 'res' }, { from: 'c', to: 'tax', kind: 'res' }] },
-        ],
-      },
-      {
-        name: 'Composition',
-        steps: [
-          { text: 'Inheritance for every combination: Email, RetryingEmail, LoggingRetryingEmail, LoggingSms… a class explosion, and a base-class change ripples everywhere.', flows: [{ from: 'base', to: 'comp', kind: 'fail', label: 'combinatorial' }], badges: { base: '!fragile base' } },
-          { text: 'Compose small behaviours instead: <code>withLogging(withRetry(emailChannel))</code>. Mix and match at the composition root.', flows: [{ from: 'base', to: 'comp', kind: 'res', label: 'wrap' }], badges: { comp: 'mix & match' } },
-        ],
-      },
-    ],
-  },
   limits: [
     ['DRY', 'Every piece of knowledge has a single, authoritative representation (The Pragmatic Programmer)'],
     ['Rule of three', 'Tolerate duplication once; abstract on the third occurrence'],
@@ -78,12 +49,5 @@ const channel = withLogging(withRetry(new EmailChannel()))</code></pre>` },
     { s: 'lsp', dir: 'out', how: 'Avoid false is-a', why: 'Composition sidesteps LSP traps.' },
     { s: 'node/tsruntime', dir: 'in', how: 'One zod schema for client and server', why: 'DRY for contracts.' },
     { s: 'react/patterns', dir: 'out', how: 'Hooks & children over inheritance', why: 'React is composition-first.' },
-  ],
-  viz: [
-    { nodes: [['r', null, 'rule', 0, 0.8, { tone: 'amber' }], ['s', null, 'single source', 3, 0.8, { tone: 'green' }]], edges: [['r', 's', 'res', 'DRY']] },
-    { nodes: [['c', null, 'clever one-liner', 0, 0.8, { tone: 'red' }], ['b', null, 'boring, readable ✓', 3.2, 0.8, { tone: 'green' }]] },
-    { nodes: [['n', null, 'needed now ✓', 0, 0.3, { tone: 'green' }], ['m', null, 'maybe someday ✗', 0, 1.5, { tone: 'red' }]] },
-    { nodes: [['e', null, 'email', 0, 0.8, { tone: 'blue' }], ['r', null, 'withRetry', 2, 0.8, { tone: 'purple' }], ['l', null, 'withLogging', 4, 0.8, { tone: 'green' }]], edges: [['e', 'r', 'res'], ['r', 'l', 'res']], seq: true },
-    { nodes: [['e', null, 'AppError', 0, 0.8, { tone: 'amber' }], ['n', null, 'NotFoundError', 3, 0, { tone: 'blue' }], ['v', null, 'ValidationError', 3, 1.6, { tone: 'blue' }]], edges: [['e', 'n', 'res'], ['e', 'v', 'res']], notes: [[1.5, 2.6, 'shallow, true is-a: fine']] },
   ],
 };

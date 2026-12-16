@@ -82,12 +82,4 @@ export default {
     { s: 'slo', dir: 'out', how: 'Availability targets', why: 'Decides how much HA/DR to buy.' },
     { s: 'chaos', dir: 'out', how: 'Game days & failover drills', why: 'Prove the design works.' },
   ],
-  viz: [
-    { nodes: [['a', 'ecs', 'AZ-a', 0, 0.8], ['b', 'ecs', 'AZ-b', 2.4, 0.8], ['c', 'ecs', 'AZ-c', 4.8, 0.8]], notes: [[2.4, 2.1, 'lose one, still serve']] },
-    { nodes: [['n', null, 'normal: 3 AZs × 50%', 0, 0.8, { tone: 'green' }], ['f', null, 'lose 1: 2 × 75%', 3.4, 0.8, { tone: 'amber' }]], edges: [['n', 'f', 'fail']] },
-    { nodes: [['b', null, 'backup &\nrestore', 0, 0.8, { tone: 'grey' }], ['p', null, 'pilot\nlight', 1.8, 0.8, { tone: 'blue' }], ['w', null, 'warm\nstandby', 3.6, 0.8, { tone: 'purple' }], ['a', null, 'active-\nactive', 5.4, 0.8, { tone: 'green' }]], edges: [['b', 'p', 'res'], ['p', 'w', 'res'], ['w', 'a', 'res']], notes: [[2.7, 2, 'lower RTO/RPO → higher cost']] },
-    { nodes: [['p', 'aurora', 'primary', 0, 0.8], ['s', 'aurora', 'AZ standby (sync)', 2.6, 0], ['g', 'aurora', 'other region (async)', 2.6, 1.6]], edges: [['p', 's', 'data'], ['p', 'g', 'data', '~1 s']] },
-    { nodes: [['d', null, 'DELETE by mistake', 0, 0.8, { tone: 'red' }], ['r', 'aurora', 'replicas: gone too', 3, 0], ['b', 'backup', 'PITR: restore', 3, 1.6]], edges: [['d', 'r', 'fail'], ['d', 'b', 'res', 'recover']] },
-    { nodes: [['g', null, 'game day', 0, 0.8, { tone: 'amber' }], ['r', null, 'runbook', 2.4, 0.8, { tone: 'blue' }], ['m', null, 'measure RTO', 4.8, 0.8, { tone: 'green' }]], edges: [['g', 'r', 'res'], ['r', 'm', 'res']], seq: true },
-  ],
 };

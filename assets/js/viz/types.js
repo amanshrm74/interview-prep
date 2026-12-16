@@ -15,7 +15,7 @@ function card(c, s) {
   return c.via ? `<div class="tunit"><div class="tvia"><span>${esc(c.via)}</span></div>${body}</div>` : body;
 }
 
-export function mount(el) {
+export function mount(el, cfg = {}, sc = {}) {
   return {
     render(s, prev) {
       const cards = s.cards || [];
@@ -33,7 +33,7 @@ export function mount(el) {
         : card(c, s)).join('');
       el.innerHTML = `${s.value ? `<div class="tval"><span>your value</span> <code>${esc(s.value)}</code></div>` : ''}
         <div class="tboard">${html}</div>
-        ${s.tsc?.length ? `<div class="tsc"><div class="vh">tsc</div><div class="vrow">${chips(s.tsc, prev, 'tsc')}</div></div>` : ''}
+        ${s.tsc?.length ? `<div class="tsc"><div class="vh">${esc(s.outLabel || sc.outLabel || cfg.outLabel || 'tsc')}</div><div class="vrow">${chips(s.tsc, prev, 'tsc')}</div></div>` : ''}
         ${noteHtml(s.note)}`;
       void loose;
     },

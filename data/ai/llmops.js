@@ -2,37 +2,6 @@ export default {
   title: 'LLMOps: cost, latency, observability',
   brain: `Every LLM call is a <b>taxi ride paid by the kilometre</b>. Kilometres are tokens, in and out, and bigger models charge more per kilometre. To keep the bill sane you <b>share rides</b> (cache repeated prompt prefixes and answers), take the <b>auto-rickshaw for short trips</b> (route easy requests to small models), avoid detours (trim context, cap output length), and keep a <b>trip log</b> (tracing) so you know who spent what, how long it took and whether the passenger arrived happy.`,
   resume: `Cost per processed loan document and latency per page were real constraints in your pipeline. Your Datadog/CloudWatch background maps onto LLM observability. Expect "how do you control LLM costs?", "how do you reduce latency?" and "what do you monitor for an LLM feature in production?"`,
-  scene: {
-    nodes: [
-      { id: 'req', icon: 'r-users', label: 'Requests', pos: [-6.4, 0], mpos: [0, -8.8] },
-      { id: 'gw', text: 'LLM gateway\nbudgets · rate limits · routing', tone: 'amber', w: 2.2, pos: [-3, 0], size: 1.05, mpos: [0, -5.6] },
-      { id: 'cache', icon: 'r-redis', label: 'Response / semantic cache', pos: [-1.2, -3.2], mpos: [-2.2, -3] },
-      { id: 'small', icon: 'bedrock', label: 'Small fast model (80%)', pos: [1.8, -1.6], mpos: [0, -2.4] },
-      { id: 'big', icon: 'bedrock', label: 'Large model (hard 20%)', pos: [1.8, 2.2], mpos: [2.2, -0.2] },
-      { id: 'batch', icon: 'sqs', label: 'Batch queue (non-urgent)', pos: [-1.2, 3.2], mpos: [-2.2, 0.6] },
-      { id: 'obs', icon: 'cloudwatch', label: 'Traces: tokens · ₹ · latency · quality', pos: [4.6, 0], mpos: [0, 3.6] },
-    ],
-    links: [['req', 'gw'], ['gw', 'cache'], ['gw', 'small'], ['gw', 'big'], ['gw', 'batch'], ['small', 'obs'], ['big', 'obs']],
-    scenarios: [
-      {
-        name: 'Cut cost & latency',
-        steps: [
-          { text: 'Every call goes through a gateway that enforces per-user/tenant budgets and rate limits.', flows: [{ from: 'req', to: 'gw', count: 4, gap: 0.15 }] },
-          { text: 'Repeated questions hit a <b>cache</b>; long stable prefixes (system prompt, examples, docs) use provider <b>prompt caching</b> — cheaper and faster input tokens.', flows: [{ from: 'gw', to: 'cache', kind: 'req' }, { from: 'cache', to: 'gw', kind: 'res', label: 'hit', at: 0.7 }] },
-          { text: 'A router sends easy requests (classification, short answers) to a <b>small model</b> and only hard ones to the large model.', flows: [{ from: 'gw', to: 'small', count: 3, gap: 0.2 }, { from: 'gw', to: 'big', at: 0.4 }] },
-          { text: 'Non-urgent bulk work (re-processing 50k documents) goes to a <b>batch</b> queue/API at lower price and off-peak.', flows: [{ from: 'gw', to: 'batch', kind: 'msg', count: 2, gap: 0.3 }] },
-        ],
-      },
-      {
-        name: 'Observe',
-        steps: [
-          { text: 'Each call emits a trace: model, prompt version, input/output tokens, cost, latency (time-to-first-token and total), cache hit, user/tenant.', flows: [{ from: 'small', to: 'obs', kind: 'log' }, { from: 'big', to: 'obs', kind: 'log' }] },
-          { text: 'Dashboards show cost per feature/tenant and p95 latency; alerts fire on spend anomalies or error/429 spikes.', badges: { obs: '!spend +300% tenant 17' }, focus: ['obs'] },
-          { text: 'Quality signals (eval scores, feedback, review rate) sit next to cost — so you can prove a cheaper model didn\'t hurt outcomes.', focus: ['obs', 'small'] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Cost drivers', 'Input tokens × price + output tokens × (usually higher) price; reasoning tokens billed as output'],
     ['Prompt caching', 'Discounted, faster reuse of identical prompt prefixes (OpenAI, Bedrock, others)'],
@@ -77,12 +46,5 @@ export default {
     { s: 'aws/sqs', dir: 'out', how: 'Queue batch workloads', why: 'Cheaper, smoother throughput.' },
     { s: 'evals', dir: 'in', how: 'Quality beside cost', why: 'Prove optimisations are safe.' },
     { s: 'reliability/ratelimit', dir: 'in', how: 'Per-tenant token budgets', why: 'Protect spend and quotas.' },
-  ],
-  viz: [
-    { nodes: [['i', null, 'input tokens × ₹', 0, 0, { tone: 'blue' }], ['o', null, 'output tokens × ₹₹', 0, 1.6, { tone: 'purple' }], ['c', null, 'cost / request', 3.2, 0.8, { tone: 'amber' }]], edges: [['i', 'c', 'data'], ['o', 'c', 'data']] },
-    { nodes: [['b', null, '20 chunks, 3k-word answer', 0, 0.8, { tone: 'red' }], ['g', null, '5 chunks, JSON answer', 3.4, 0.8, { tone: 'green' }]], edges: [['b', 'g', 'res', 'trim']] },
-    { nodes: [['r', null, 'request', 0, 0.8, { tone: 'grey' }], ['s', 'bedrock', 'small model', 2.6, 0, ], ['l', 'bedrock', 'large model', 2.6, 1.6]], edges: [['r', 's', 'req', 'easy'], ['s', 'l', 'req', 'low confidence']] },
-    { nodes: [['s', null, 'stream', 0, 0.8, { tone: 'green' }], ['p', null, 'parallel calls', 2, 0.8, { tone: 'blue' }], ['c', null, 'cache', 4, 0.8, { tone: 'purple' }]] },
-    { nodes: [['t', null, 'trace: model · prompt v ·\ntokens · ₹ · TTFT', 0, 0.8, { tone: 'amber' }], ['d', 'cloudwatch', 'dashboards & alerts', 3.6, 0.8]], edges: [['t', 'd', 'log']] },
   ],
 };

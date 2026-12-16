@@ -2,35 +2,6 @@ export default {
   title: 'LLM APIs: streaming & tool calling',
   brain: `Calling an LLM API is like <b>phoning an expert</b>. You can wait for the full answer (a normal request), or listen as they talk (<b>streaming</b>), which feels much faster. <b>Tool calling</b> is the expert saying "I need the order status. Please look up order 42 and tell me." The model never touches your systems itself. It <b>asks</b>, your code <b>runs the function</b> (with your permissions and checks) and reports back, and then the model finishes the answer.`,
   resume: `Your Node services called the OpenAI API for document extraction and agentic workflows. On AWS, Bedrock offers the same through the Converse API. Expect "how do you stream LLM output to a React UI?", "how does function calling work?" and "how do you handle rate limits and timeouts with LLM APIs?"`,
-  scene: {
-    nodes: [
-      { id: 'ui', icon: 'r-mobileclient', label: 'React chat UI', pos: [-6.2, 0], mpos: [0, -8.2] },
-      { id: 'api', text: 'Node API\n(keys stay server-side)', tone: 'amber', w: 1.9, pos: [-2.8, 0], size: 1.05, mpos: [0, -5.2] },
-      { id: 'llm', icon: 'bedrock', label: 'LLM API', pos: [0.8, -2], mpos: [-1.8, -2.2] },
-      { id: 'tool', text: 'tool: getOrderStatus(orderId)\nyour code + auth', tone: 'blue', w: 2.3, pos: [0.8, 2.2], size: 1, mpos: [1.4, 0.4] },
-      { id: 'db', icon: 'r-postgres', label: 'Orders DB', pos: [4.6, 2.2], mpos: [1.8, 3.2] },
-    ],
-    links: [['ui', 'api'], ['api', 'llm'], ['api', 'tool'], ['tool', 'db']],
-    scenarios: [
-      {
-        name: 'Tool call loop',
-        steps: [
-          { text: 'User asks: "Where is my order 42?" The Node API sends the conversation <b>plus tool definitions</b> (name, description, JSON schema of arguments).', flows: [{ from: 'ui', to: 'api', label: 'message' }, { from: 'api', to: 'llm', label: 'messages + tools', at: 0.8 }] },
-          { text: 'The model replies with a <b>tool call</b>: <code>getOrderStatus({ orderId: "42" })</code> — not an answer yet.', flows: [{ from: 'llm', to: 'api', kind: 'event', label: 'tool_call' }] },
-          { text: 'Your code validates arguments, checks the user may see order 42, and runs the query.', flows: [{ from: 'api', to: 'tool', kind: 'req' }, { from: 'tool', to: 'db', kind: 'data', at: 0.8 }, { from: 'db', to: 'tool', kind: 'res', at: 1.5 }] },
-          { text: 'The tool result goes back to the model, which writes the final answer: "Your order is out for delivery, ETA 12 minutes."', flows: [{ from: 'api', to: 'llm', kind: 'data', label: 'tool_result' }, { from: 'llm', to: 'api', kind: 'res', at: 0.9 }] },
-        ],
-      },
-      {
-        name: 'Streaming',
-        steps: [
-          { text: 'With <code>stream: true</code>, the model sends tokens as they\'re generated (server-sent events).', flows: [{ from: 'llm', to: 'api', kind: 'data', count: 5, gap: 0.15 }] },
-          { text: 'The Node API forwards chunks to the browser over SSE / a streaming fetch response; React appends them — first words appear in ~a second.', flows: [{ from: 'api', to: 'ui', kind: 'data', count: 5, gap: 0.15 }] },
-          { text: 'Handle the edges: user presses "Stop" → abort the upstream request (AbortController); timeouts; partial output on errors; don\'t render raw HTML from the model.', flows: [{ from: 'ui', to: 'api', kind: 'fail', label: 'abort' }, { from: 'api', to: 'llm', kind: 'fail', label: 'cancel', at: 0.7 }] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['OpenAI', 'Responses API is the recommended interface; the Assistants API was shut down on Aug 26, 2026'],
     ['Amazon Bedrock', 'Converse / ConverseStream API: one interface across models, tool use, guardrails, IAM auth'],
@@ -75,12 +46,5 @@ export default {
     { s: 'agents', dir: 'out', how: 'Tool-call loops become agents', why: 'Same mechanism, more autonomy.' },
     { s: 'reliability/resilience', dir: 'in', how: 'Timeouts, retries, fallbacks', why: 'LLM APIs are slow, rate-limited dependencies.' },
     { s: 'aws/apigateway', dir: 'in', how: 'Mind REST timeouts; use streaming/WebSockets', why: 'Long responses need the right transport.' },
-  ],
-  viz: [
-    { nodes: [['r', null, 'request:\nmodel · input · tools · format', 0, 0.8, { tone: 'blue' }], ['o', null, 'output items:\ntext · tool calls · usage', 3.6, 0.8, { tone: 'green' }]], edges: [['r', 'o', 'res']] },
-    { nodes: [['m', 'bedrock', 'model', 0, 0.8], ['c', null, 'your code runs tool', 3, 0.8, { tone: 'blue' }]], edges: [['m', 'c', 'event', 'tool call'], ['c', 'm', 'data', 'result', { curve: 0.4 }]] },
-    { nodes: [['p', 'bedrock', 'provider SSE', 0, 0.8], ['n', null, 'Node stream', 2.6, 0.8, { tone: 'amber' }], ['b', 'r-mobileclient', 'React', 5.2, 0.8]], edges: [['p', 'n', 'data'], ['n', 'b', 'data']] },
-    { nodes: [['c', null, 'call', 0, 0.8, { tone: 'blue' }], ['r', null, '429 → backoff', 2.4, 0.8, { tone: 'amber' }], ['f', null, 'fallback model', 4.8, 0.8, { tone: 'green' }]], edges: [['c', 'r', 'fail'], ['r', 'f', 'res']], seq: true },
-    { nodes: [['app', null, 'app code', 0, 0.8, { tone: 'purple' }], ['gw', null, 'LLM gateway', 2.6, 0.8, { tone: 'amber' }], ['a', null, 'OpenAI', 5.2, 0, { tone: 'grey' }], ['b', 'bedrock', 'Bedrock', 5.2, 1.6]], edges: [['app', 'gw', 'req'], ['gw', 'a', 'req'], ['gw', 'b', 'req']] },
   ],
 };

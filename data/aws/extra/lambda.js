@@ -12,18 +12,4 @@ export default {
     { icon: 'rds', name: 'RDS Proxy', dir: 'out', how: 'Pooled connections from the VPC', why: 'Stop hundreds of concurrent environments from exhausting Postgres connections.' },
     { icon: 'secretsmanager', name: 'Secrets Manager', dir: 'out', how: 'GetSecretValue at init (cached) / extension', why: 'Keep DB passwords and API keys out of code and env vars.' },
   ],
-  viz: [
-    { nodes: [['a', 'apigw', 'API Gateway', 0, 0], ['s', 's3', 'S3', 0, 1.3], ['q', 'sqs', 'SQS', 0, 2.6], ['l', 'lambda', 'Function', 4.2, 1.3, { big: true }]],
-      edges: [['a', 'l', 'req', 'sync: waits'], ['s', 'l', 'event', 'async: queued'], ['q', 'l', 'msg', 'polled in batches']] },
-    { nodes: [['i', null, 'INIT\nruntime + globals', 0, 0, { tone: 'amber' }], ['v1', null, 'INVOKE\nhandler', 2.4, 0, { tone: 'green' }], ['v2', null, 'INVOKE\nreuse (warm)', 4.8, 0, { tone: 'green' }], ['sd', null, 'SHUTDOWN\n(idle)', 4.8, 1.5, { tone: 'grey', dash: true }]],
-      edges: [['i', 'v1', 'res'], ['v1', 'v2', 'res'], ['v2', 'sd', 'log']], seq: true, notes: [[1.2, 1.5, 'cold start = INIT + first INVOKE', 'amber']] },
-    { nodes: [['big', null, 'bundle 12 MB\nall deps', 0, 0, { tone: 'red' }], ['sm', null, 'bundle 300 KB\ntree-shaken', 4.4, 0, { tone: 'green' }], ['t1', null, '~900 ms init', 0, 1.6, { tone: 'red' }], ['t2', null, '~150 ms init', 4.4, 1.6, { tone: 'green' }]],
-      edges: [['big', 'sm', 'data', 'esbuild'], ['big', 't1', 'fail'], ['sm', 't2', 'res']] },
-    { nodes: [['acct', null, 'Account pool\n1,000 concurrent', 0, 1.2, { tone: 'grey' }], ['p', 'lambda', 'payments · reserved 100', 3, 0], ['r', 'lambda', 'reports · reserved 20', 3, 1.2], ['api', 'lambda', 'api · provisioned 10', 3, 2.4], ['db', 'rds', 'DB protected', 5.4, 1.2]],
-      edges: [['acct', 'p', 'res'], ['acct', 'r', 'res'], ['acct', 'api', 'res'], ['r', 'db', 'data', 'max 20 conns']] },
-    { nodes: [['gw', 'apigw', 'API Gateway', 0, 0], ['rp', null, 'Resource policy\nwho may invoke', 2.5, 0, { tone: 'purple' }], ['fn', 'lambda', 'Function', 5.2, 0], ['er', null, 'Execution role\nwhat it may call', 5.2, 1.7, { tone: 'blue' }], ['d', 'dynamodb', 'DynamoDB', 2.2, 1.7]],
-      edges: [['gw', 'rp', 'req'], ['rp', 'fn', 'req', 'allow'], ['fn', 'er', 'req'], ['er', 'd', 'data', 'PutItem']], seq: true },
-    { nodes: [['z', 'r-document', 'zip / container image', 0, 0], ['ly', null, 'Layer: shared deps', 0, 1.6, { tone: 'purple' }], ['fn', 'lambda', 'Function v8', 2.6, 0.8], ['sm', 'secretsmanager', 'Secrets (cached)', 5.2, -0.3], ['al', null, 'alias prod\nv7 90% · v8 10%', 5.2, 1.9, { tone: 'green' }]],
-      edges: [['z', 'fn', 'data'], ['ly', 'fn', 'data'], ['fn', 'sm', 'req', 'at init'], ['al', 'fn', 'req', 'canary']] },
-  ],
 };

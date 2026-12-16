@@ -10,16 +10,4 @@ export default {
     { s: 's3', dir: 'in', how: 'Bucket event notification', why: 'Fan out upload events to several consumers.' },
     { icon: 'firehose', name: 'Data Firehose', dir: 'out', how: 'Firehose subscription', why: 'Archive every message to S3 for audit/analytics.' },
   ],
-  viz: [
-    { nodes: [['p', 'lambda', 'Publisher', 0, 1.6], ['t', 'sns', 'Topic', 2.4, 1.6], ['q', 'sqs', 'SQS', 4.8, 0], ['l', 'lambda', 'Lambda', 4.8, 1.05], ['e', 'r-email', 'Email', 4.8, 2.1], ['h', 'r-internet', 'Webhook', 4.8, 3.15]],
-      edges: [['p', 't', 'event', '1 publish'], ['t', 'q', 'event'], ['t', 'l', 'event'], ['t', 'e', 'event'], ['t', 'h', 'event']] },
-    { nodes: [['t', 'sns', 'Topic', 0, 1], ['l', 'lambda', 'Subscriber down', 2.8, 0], ['q', 'sqs', 'Queue buffers', 2.8, 2], ['w', 'lambda', 'Worker (later)', 5.2, 2]],
-      edges: [['t', 'l', 'fail', 'lost after retries'], ['t', 'q', 'event', 'kept'], ['q', 'w', 'msg']], seq: true },
-    { nodes: [['m', null, 'status = DELIVERED', 0, 1, { tone: 'pink' }], ['t', 'sns', 'Topic', 2.4, 1], ['a', null, 'filter: PLACED', 5, 0.1], ['b', null, 'filter: DELIVERED', 5, 1.9, { tone: 'green' }]],
-      edges: [['m', 't', 'event'], ['t', 'a', 'fail', 'no match'], ['t', 'b', 'event', 'match']], seq: true },
-    { nodes: [['p', null, '① ② ③', 0, 1, { tone: 'pink' }], ['t', 'sns', 'orders.fifo', 2.3, 1], ['a', 'sqs', 'billing.fifo', 4.7, 0], ['b', 'sqs', 'ledger.fifo', 4.7, 2]],
-      edges: [['p', 't', 'event'], ['t', 'a', 'event', '① ② ③'], ['t', 'b', 'event', '① ② ③']] },
-    { nodes: [['t', 'sns', 'Topic', 0, 1], ['e', null, '{ "Type": "Notification",\n "Message": "{\\"orderId\\":1}" }', 3.8, 0, { tone: 'grey' }], ['r', null, '{ "orderId": 1 }', 3.8, 2, { tone: 'green' }]],
-      edges: [['t', 'e', 'event', 'default envelope'], ['t', 'r', 'event', 'raw delivery']] },
-  ],
 };

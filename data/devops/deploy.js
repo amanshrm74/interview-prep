@@ -2,36 +2,6 @@ export default {
   title: 'Deployment strategies',
   brain: `Releasing software is like <b>changing a restaurant's menu during service</b>.<br><b>Rolling</b>: swap tables one by one.<br><b>Blue/green</b>: set up a second dining room with the new menu, then move everyone across at once. The old room stays ready if anything goes wrong.<br><b>Canary</b>: give the new dish to 5% of diners first and watch their faces (metrics) before serving everyone.<br><b>Feature flags</b>: the dish is already in the kitchen, but only some tables can order it.<br>Deploying (code is live) and releasing (users see it) become <b>two separate switches</b>.`,
   resume: `Lambda alias traffic shifting with CodeDeploy, ECS rolling and blue/green deploys, and DB migrations that must stay backward compatible during the switch. Expect "how do you deploy with zero downtime?", "blue/green vs canary?" and "how do you roll back a release that included a DB migration?"`,
-  scene: {
-    nodes: [
-      { id: 'u', icon: 'r-users', label: 'Users', pos: [-6.2, 0], mpos: [0, -8.4] },
-      { id: 'lb', icon: 'elb', label: 'ALB / Lambda alias', pos: [-3, 0], mpos: [0, -5.4] },
-      { id: 'blue', text: 'v41 (blue)\ncurrent', tone: 'blue', w: 1.5, pos: [0.6, -2], size: 1, mpos: [-1.9, -2.4] },
-      { id: 'green', text: 'v42 (green)\nnew', tone: 'green', w: 1.5, pos: [0.6, 2], size: 1, mpos: [1.9, -2.4] },
-      { id: 'cw', icon: 'cloudwatch', label: 'Alarms: errors · p99', pos: [4.2, 2], mpos: [1.9, 0.8] },
-      { id: 'cd', icon: 'codedeploy', label: 'CodeDeploy: 10% → 100%', pos: [4.2, -2], mpos: [-1.9, 0.8] },
-      { id: 'db', icon: 'r-postgres', label: 'DB (expand/contract)', pos: [6.2, 0], mpos: [0, 3.6] },
-    ],
-    links: [['u', 'lb'], ['lb', 'blue'], ['lb', 'green'], ['green', 'cw'], ['cd', 'lb', { dashed: true, bend: -0.6 }], ['blue', 'db'], ['green', 'db']],
-    scenarios: [
-      {
-        name: 'Canary',
-        steps: [
-          { text: 'v42 is deployed alongside v41. CodeDeploy shifts <b>10%</b> of traffic to v42 (Lambda alias weights or ALB weighted target groups).', flows: [{ from: 'u', to: 'lb', count: 4, gap: 0.15 }, { from: 'lb', to: 'blue', count: 3, gap: 0.2, at: 0.6 }, { from: 'lb', to: 'green', at: 0.8 }] },
-          { text: 'For 10 minutes, alarms compare v42\'s error rate and latency to baseline.', flows: [{ from: 'green', to: 'cw', kind: 'log' }] },
-          { text: 'Healthy → shift to 100%; v41 is kept briefly for instant rollback, then removed.', flows: [{ from: 'cd', to: 'lb', kind: 'event', label: '100%', bend: -0.6 }, { from: 'lb', to: 'green', count: 3, gap: 0.2, at: 0.8 }] },
-        ],
-      },
-      {
-        name: 'Automatic rollback',
-        steps: [
-          { text: 'In another release, v42\'s 5xx rate jumps during the 10% phase.', flows: [{ from: 'green', to: 'cw', kind: 'fail', label: '5xx 4%' }], badges: { cw: '!alarm' } },
-          { text: 'The alarm triggers <b>automatic rollback</b>: traffic returns to v41 within seconds. Only ~10% of users saw errors for a few minutes.', flows: [{ from: 'cd', to: 'lb', kind: 'fail', label: 'rollback', bend: -0.6 }, { from: 'lb', to: 'blue', count: 3, gap: 0.2, at: 0.8 }] },
-          { text: 'Rollback only works if the DB schema works for <b>both</b> versions — that\'s why migrations use expand/contract.', focus: ['db'] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Rolling', 'Replace instances in batches; simple; mixed versions during rollout'],
     ['Blue/green', 'Full parallel environment, switch traffic at once; fast rollback; double capacity briefly'],
@@ -76,12 +46,5 @@ export default {
     { s: 'node/errors', dir: 'in', how: 'Graceful shutdown on SIGTERM', why: 'No dropped requests.' },
     { s: 'aws/lambda', dir: 'out', how: 'Alias weighted routing', why: 'Serverless canaries.' },
     { s: 'reliability/slo', dir: 'in', how: 'Error budget decides release pace', why: 'Risk management.' },
-  ],
-  viz: [
-    { nodes: [['a', null, 'v41 ▮▮▮▮', 0, 0.8, { tone: 'blue' }], ['b', null, 'v41 ▮▮ v42 ▮▮', 2.6, 0.8, { tone: 'purple' }], ['c', null, 'v42 ▮▮▮▮', 5.2, 0.8, { tone: 'green' }]], edges: [['a', 'b', 'res', 'rolling'], ['b', 'c', 'res']] },
-    { nodes: [['lb', 'elb', 'switch', 0, 0.8], ['b', null, 'blue (old)', 3, 0, { tone: 'blue' }], ['g', null, 'green (new)', 3, 1.6, { tone: 'green' }]], edges: [['lb', 'g', 'req', '100%'], ['lb', 'b', 'fail', 'standby']] },
-    { nodes: [['c', null, '10%', 0, 0.8, { tone: 'amber' }], ['m', 'cloudwatch', 'watch 10 min', 2.6, 0.8], ['f', null, '100% / rollback', 5.2, 0.8, { tone: 'green' }]], edges: [['c', 'm', 'log'], ['m', 'f', 'res']], seq: true },
-    { nodes: [['e', null, 'expand', 0, 0.8, { tone: 'green' }], ['d', null, 'deploy code', 1.8, 0.8, { tone: 'blue' }], ['b', null, 'backfill', 3.6, 0.8, { tone: 'amber' }], ['c', null, 'contract (later)', 5.6, 0.8, { tone: 'grey' }]], edges: [['e', 'd', 'res'], ['d', 'b', 'res'], ['b', 'c', 'res']], seq: true },
-    { nodes: [['f', null, 'flag: newCheckout', 0, 0.8, { tone: 'purple' }], ['i', null, 'internal → 5% → 100%', 3.4, 0.8, { tone: 'green' }]], edges: [['f', 'i', 'res']] },
   ],
 };

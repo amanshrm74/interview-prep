@@ -4,7 +4,7 @@
 //          labels: { id: 'text' }, token?: id, mem?: { v: 0..1, t, tone? }, out?: [items], note }
 import { esc, noteHtml, item, chips } from './util.js?v=__V__';
 
-const ST = { ok: ['green', '✓'], busy: ['amber', 'working'], paused: ['amber', 'paused'], err: ['red', '✗ error'], stop: ['amber', '↩ responded'], skip: ['grey', 'skipped'], slow: ['red', 'slow'], done: ['green', '✓ done'] };
+const ST = { ok: ['green', '✓'], busy: ['amber', 'working'], paused: ['amber', 'paused'], err: ['red', '✗ error'], stop: ['amber', '↩ responded'], skip: ['grey', 'skipped'], slow: ['red', 'slow'], done: ['green', '✓ done'], warn: ['amber', '⚠ flagged'], block: ['green', '⛔ blocked it'] };
 
 export function mount(el, cfg = {}) {
   const hwm = cfg.hwm ?? 0.6;

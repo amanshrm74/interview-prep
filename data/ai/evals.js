@@ -2,35 +2,6 @@ export default {
   title: 'Evaluation',
   brain: `Evals are the <b>unit tests of AI features</b>, except the answers aren't exactly the same each time, so you <b>grade</b> instead of comparing strings. You keep an <b>exam paper</b> of realistic questions with model answers (a golden set). Each time you change the prompt, the model or the retrieval, you <b>sit the exam again</b> and compare scores. Some questions are marked by code (exact field match, valid JSON). Some are marked by a <b>strict examiner model</b> with a rubric (LLM-as-judge). Real users' complaints become <b>new questions</b>.`,
   resume: `Measuring field-level accuracy against labelled loan documents is how you proved the ~40% review reduction. Interviewers increasingly ask "how do you know your AI feature works?", "how do you test LLM outputs?" and "what's LLM-as-a-judge, and can you trust it?"`,
-  scene: {
-    nodes: [
-      { id: 'chg', icon: 'r-documents', label: 'Prompt / model change', pos: [-6.2, 0], mpos: [0, -8.8] },
-      { id: 'set', text: 'Golden set\n300 labelled cases\n+ hard & adversarial', tone: 'amber', w: 2, pos: [-2.8, 0], size: 1.05, mpos: [0, -5.2] },
-      { id: 'run', icon: 'bedrock', label: 'Run system on every case', pos: [0.6, 0], mpos: [0, -2.4] },
-      { id: 'code', text: 'code graders\nexact match · schema · F1', tone: 'blue', w: 2, pos: [3.6, -2.2], size: 0.95, mpos: [-1.9, 0.6] },
-      { id: 'judge', text: 'LLM judge + rubric\nfaithful? helpful?', tone: 'purple', w: 2, pos: [3.6, 2.2], size: 0.95, mpos: [1.9, 0.6] },
-      { id: 'gate', text: 'CI gate\nvs baseline', tone: 'green', w: 1.4, pos: [6.4, 0], size: 1, mpos: [0, 3.4] },
-    ],
-    links: [['chg', 'set'], ['set', 'run'], ['run', 'code'], ['run', 'judge'], ['code', 'gate'], ['judge', 'gate']],
-    scenarios: [
-      {
-        name: 'Eval gate',
-        steps: [
-          { text: 'A pull request changes the extraction prompt. CI loads the <b>golden set</b>: real documents with verified fields, including edge cases and past failures.', flows: [{ from: 'chg', to: 'set' }] },
-          { text: 'The system runs on every case (in parallel, cached where possible).', flows: [{ from: 'set', to: 'run', kind: 'data', count: 4, gap: 0.15 }] },
-          { text: '<b>Code graders</b> score what\'s objectively checkable: field match, valid schema, precision/recall. An <b>LLM judge</b> with a rubric scores open-ended qualities like faithfulness to sources.', flows: [{ from: 'run', to: 'code', kind: 'data' }, { from: 'run', to: 'judge', kind: 'data' }] },
-          { text: 'Compare to baseline: amount F1 98.1 → 98.4 ✓, date F1 97.0 → 93.2 ✗. The <b>gate fails</b>; the regression is caught before production.', flows: [{ from: 'code', to: 'gate', kind: 'fail', label: 'date −3.8' }, { from: 'judge', to: 'gate', kind: 'res' }], badges: { gate: '!blocked' } },
-        ],
-      },
-      {
-        name: 'Production loop',
-        steps: [
-          { text: 'In production, sample traffic is scored online (judge + heuristics) and user feedback (thumbs, reviewer corrections) is collected.', flows: [{ from: 'run', to: 'judge', kind: 'log', count: 3, gap: 0.3 }] },
-          { text: 'Failures are triaged and added to the golden set — the exam gets harder over time and the same bug can\'t return.', flows: [{ from: 'judge', to: 'set', kind: 'data', label: 'new cases', bend: 1.4 }] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Golden set', 'Start with 50–100 real cases; grow to hundreds; version it like code'],
     ['Code graders', 'Exact/fuzzy match, JSON validity, field precision/recall, tool-call correctness'],
@@ -74,12 +45,5 @@ export default {
     { s: 'docs', dir: 'in', how: 'Reviewer corrections → labels', why: 'Ground truth from operations.' },
     { s: 'aws/bedrock', dir: 'out', how: 'Model & KB evaluation jobs, AgentCore Evaluations', why: 'Managed eval runs.' },
     { s: 'node/errors', dir: 'out', how: 'CI pipeline gates like tests', why: 'Quality checks before deploy.' },
-  ],
-  viz: [
-    { nodes: [['u', null, 'unit test:\nassert equals', 0, 0.8, { tone: 'grey' }], ['e', null, 'eval:\ngrade & compare', 3.2, 0.8, { tone: 'green' }]] },
-    { nodes: [['c', null, 'common', 0, 0, { tone: 'blue' }], ['e', null, 'edge', 1.8, 0, { tone: 'amber' }], ['a', null, 'adversarial', 3.6, 0, { tone: 'red' }], ['p', null, 'past incidents', 1.8, 1.5, { tone: 'purple' }]] },
-    { nodes: [['o', null, 'output', 0, 0.8, { tone: 'grey' }], ['c', null, 'code: exact / schema', 3, 0, { tone: 'blue' }], ['j', null, 'judge: rubric', 3, 1.6, { tone: 'purple' }]], edges: [['o', 'c', 'data'], ['o', 'j', 'data']] },
-    { nodes: [['off', null, 'offline: CI gate', 0, 0.8, { tone: 'green' }], ['on', null, 'online: sampling,\nfeedback, A/B', 3.2, 0.8, { tone: 'amber' }]], edges: [['on', 'off', 'data', 'new cases', { curve: 0.4 }]] },
-    { nodes: [['t', null, 'task success', 0, 0, { tone: 'green' }], ['c', null, 'tool-call accuracy', 2.8, 0, { tone: 'blue' }], ['s', null, 'steps & cost', 0, 1.5, { tone: 'amber' }], ['v', null, 'safety violations', 2.8, 1.5, { tone: 'red' }]] },
   ],
 };

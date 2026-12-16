@@ -2,37 +2,6 @@ export default {
   title: 'Performance & memoization',
   brain: `By default, when a parent re-renders, React <b>re-asks every child</b> "what do you look like now?", even if nothing changed for them. Usually that's cheap. Memoisation is a child keeping a <b>note on the fridge</b>: "if my inputs are the same as last time, reuse my last answer". The <b>React Compiler</b> writes those notes for you at build time. The real wins, though, come from <b>doing less</b>: render fewer rows (virtualisation), ship less JavaScript (code splitting), and measure what users actually feel (Web Vitals).`,
   resume: `The EPAM dashboards with big tables and charts, and long instrument lists in Pivot Smartflow, are the classic places where virtualisation and render profiling pay off. Expect "useMemo vs useCallback vs React.memo", "do we still need them with the React Compiler?" and "how would you debug a slow page?"`,
-  scene: {
-    nodes: [
-      { id: 'p', text: '<Dashboard>\nfilter state changes', tone: 'amber', w: 1.9, pos: [-5.4, 0], size: 1.05, mpos: [0, -7.6] },
-      { id: 'chart', text: '<Chart data={...}>\nexpensive', tone: 'red', w: 1.8, pos: [-1.6, -2.4], size: 1, mpos: [-1.8, -4.6] },
-      { id: 'table', text: '<Table rows={10,000}>', tone: 'red', w: 1.9, pos: [-1.6, 0.2], size: 1, mpos: [1.8, -4.6] },
-      { id: 'hdr', text: '<Header>', tone: 'grey', w: 1.1, pos: [-1.6, 2.6], size: 0.9, mpos: [0, -2.2] },
-      { id: 'memo', text: 'memoized\n(Compiler / memo)', tone: 'green', w: 1.7, pos: [2.2, -2.4], size: 1, mpos: [-1.8, 0.6] },
-      { id: 'virt', text: 'virtualized\n~30 rows in DOM', tone: 'green', w: 1.7, pos: [2.2, 0.2], size: 1, mpos: [1.8, 0.6] },
-      { id: 'dom', icon: 'r-mobileclient', label: 'Browser (INP, LCP)', pos: [5.6, 0], mpos: [0, 3.6] },
-    ],
-    links: [['p', 'chart'], ['p', 'table'], ['p', 'hdr'], ['chart', 'memo'], ['table', 'virt'], ['memo', 'dom'], ['virt', 'dom']],
-    scenarios: [
-      {
-        name: 'Slow re-render',
-        steps: [
-          { text: 'User types in a filter box at the top of the dashboard; state lives in <code>&lt;Dashboard&gt;</code>.', flows: [{ from: 'p', to: 'hdr', kind: 'event', label: 'keystroke' }] },
-          { text: 'Every keystroke re-renders the chart and a 10,000-row table — even though the chart\'s data didn\'t change. Typing lags (poor <b>INP</b>).', flows: [{ from: 'p', to: 'chart', kind: 'fail' }, { from: 'p', to: 'table', kind: 'fail', count: 3, gap: 0.2 }], badges: { table: '!180 ms / key' } },
-          { text: 'The <b>React DevTools Profiler</b> shows which components rendered and why; the Performance panel shows long tasks.', focus: ['chart', 'table'] },
-        ],
-      },
-      {
-        name: 'Fixed',
-        steps: [
-          { text: '<b>Colocate</b>: move the filter input state down so typing only re-renders the input.', flows: [{ from: 'p', to: 'hdr', kind: 'res', label: 'local state' }] },
-          { text: '<b>Memoise</b>: the React Compiler (or <code>memo</code> + stable props) skips the chart when its inputs are unchanged.', flows: [{ from: 'chart', to: 'memo', kind: 'res', label: 'skipped' }] },
-          { text: '<b>Virtualise</b>: render only the rows in view (TanStack Virtual / react-window) — 30 DOM rows instead of 10,000.', flows: [{ from: 'table', to: 'virt', kind: 'res' }] },
-          { text: 'Result: each keystroke takes a few ms; for the filter itself, <code>useDeferredValue</code> keeps typing urgent and the list update lower priority.', flows: [{ from: 'memo', to: 'dom', kind: 'res' }, { from: 'virt', to: 'dom', kind: 'res' }], badges: { dom: 'INP ok' } },
-        ],
-      },
-    ],
-  },
   limits: [
     ['React Compiler', '1.0 stable since Oct 2025; build-time automatic memoisation; enabled in Next.js 16 / Vite / Expo setups'],
     ['React.memo', 'Skip re-render when props are shallow-equal'],
@@ -78,13 +47,5 @@ export default {
     { s: 'state', dir: 'in', how: 'Colocation & selectors', why: 'Fewer components affected.' },
     { s: 'aws/cloudfront', dir: 'out', how: 'CDN caching & compression', why: 'Faster LCP.' },
     { s: 'node/performance', dir: 'both', how: 'Same method: measure → locate → fix', why: 'Frontend and backend alike.' },
-  ],
-  viz: [
-    { nodes: [['p', null, 'Profiler', 0, 0.8, { tone: 'purple' }], ['h', null, 'hot component', 2.8, 0.8, { tone: 'red' }], ['f', null, 'fix + re-measure', 5.4, 0.8, { tone: 'green' }]], edges: [['p', 'h', 'log'], ['h', 'f', 'res']], seq: true },
-    { nodes: [['a', null, 'state at top\neverything renders', 0, 0.8, { tone: 'red' }], ['b', null, 'state in <Search>\nonly it renders', 3.4, 0.8, { tone: 'green' }]], edges: [['a', 'b', 'res', 'move down']] },
-    { nodes: [['c', null, 'React Compiler', 0, 0.8, { tone: 'green' }], ['m', null, 'auto memo per\nexpression', 3.2, 0.8, { tone: 'purple' }]], edges: [['c', 'm', 'res', 'build time']] },
-    { nodes: [['all', null, '10,000 rows', 0, 0.8, { tone: 'red' }], ['v', null, '~30 visible rows', 3.2, 0.8, { tone: 'green' }]], edges: [['all', 'v', 'res', 'virtualise']] },
-    { nodes: [['r', null, 'main bundle', 0, 0.8, { tone: 'amber' }], ['l', null, 'lazy(() => import(\n"./Reports"))', 3.2, 0.8, { tone: 'blue' }]], edges: [['r', 'l', 'data', 'on demand']] },
-    { nodes: [['l', null, 'LCP ≤ 2.5 s', 0, 0.8, { tone: 'blue' }], ['i', null, 'INP ≤ 200 ms', 2.4, 0.8, { tone: 'purple' }], ['c', null, 'CLS ≤ 0.1', 4.8, 0.8, { tone: 'green' }]] },
   ],
 };

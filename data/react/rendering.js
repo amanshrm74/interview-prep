@@ -2,37 +2,6 @@ export default {
   title: 'Rendering & reconciliation',
   brain: `React is an <b>architect who redraws the blueprint</b>, not a builder who knocks down walls. When state changes, your components produce a <b>new blueprint</b> (the render phase: pure, no touching the house). React <b>compares</b> it with the last blueprint (reconciliation) and sends the builder a <b>short list of changes</b>: "move this window, repaint that door" (the commit phase, the only step that touches the real DOM). <b>Keys</b> are the name tags that let the architect recognise "this is the same window, it just moved".`,
   resume: `Your React/Redux dashboards at EPAM and the Pivot Smartflow UI (instrument trays, scan lists, status tables) are exactly where render behaviour matters. Interviewers ask "what happens when you call setState?", "why do keys matter?" and "what triggers a re-render?"`,
-  scene: {
-    nodes: [
-      { id: 'ev', icon: 'r-user', label: 'Click', pos: [-6.2, 0], mpos: [0, -8.8] },
-      { id: 'set', text: 'setState(...)\nschedule update', tone: 'amber', w: 1.6, pos: [-3.2, 0], size: 1, mpos: [0, -5.4] },
-      { id: 'render', text: 'Render phase\ncall components → new tree', tone: 'purple', w: 2.1, pos: [0, -1.6], size: 1.05, mpos: [-1.4, -2.6] },
-      { id: 'diff', text: 'Reconcile\ndiff old vs new (keys)', tone: 'blue', w: 2, pos: [0, 1.8], size: 1.05, mpos: [1.4, -0.2] },
-      { id: 'commit', text: 'Commit\nminimal DOM updates', tone: 'green', w: 1.8, pos: [3.4, 0], size: 1.05, mpos: [0, 2.4] },
-      { id: 'dom', icon: 'r-mobileclient', label: 'Browser DOM', pos: [6.2, 0], mpos: [0, 5.2] },
-    ],
-    links: [['ev', 'set'], ['set', 'render'], ['render', 'diff'], ['diff', 'commit'], ['commit', 'dom']],
-    scenarios: [
-      {
-        name: 'One update',
-        steps: [
-          { text: 'A click handler calls <code>setTrays(...)</code>. React doesn\'t change the DOM immediately — it <b>schedules</b> an update (and batches multiple setStates in the same event).', flows: [{ from: 'ev', to: 'set', label: 'onClick' }] },
-          { text: '<b>Render phase</b>: React calls the component that owns the state and all its children, producing a new tree of elements. Must be <b>pure</b> — no side effects here.', flows: [{ from: 'set', to: 'render', kind: 'event' }] },
-          { text: '<b>Reconciliation</b>: compare new vs previous tree. Same type at same position → update props; different type → unmount and remount; lists matched by <b>key</b>.', flows: [{ from: 'render', to: 'diff', kind: 'data' }] },
-          { text: '<b>Commit phase</b>: apply only the changed DOM nodes (one row\'s status badge), then run layout effects, paint, then regular effects.', flows: [{ from: 'diff', to: 'commit', kind: 'data' }, { from: 'commit', to: 'dom', kind: 'res', label: '1 node changed', at: 0.9 }] },
-        ],
-      },
-      {
-        name: 'Bad keys',
-        steps: [
-          { text: 'A list of trays uses <code>key={index}</code>. A new tray is inserted at the top.', flows: [{ from: 'ev', to: 'set', label: 'add tray' }] },
-          { text: 'Every index now points to a different tray, so React thinks <b>every row changed</b>: it re-renders all rows and — worse — keeps each row\'s <b>internal state</b> (a checked box, an input) attached to the wrong tray.', flows: [{ from: 'render', to: 'diff', kind: 'fail', count: 4, gap: 0.15 }], badges: { diff: '!state on wrong row' } },
-          { text: 'With <code>key={tray.id}</code> React sees one insertion and moves nothing else. Keys must be <b>stable and unique among siblings</b>.', flows: [{ from: 'diff', to: 'commit', kind: 'res', label: '1 insert' }] },
-          { text: 'Bonus trick: changing a component\'s <code>key</code> on purpose <b>resets</b> its state (e.g. <code>&lt;Editor key={trayId} /&gt;</code>).', focus: ['diff'] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['React version (Dec 2026)', 'React 19.3 (Sept 2026): View Transitions and Fragment refs stable; React 19.2 added &lt;Activity&gt; and useEffectEvent'],
     ['Re-render triggers', 'Own state change, parent re-render, context value change (props alone don\'t trigger — parents do)'],
@@ -78,13 +47,5 @@ export default {
     { s: 'concurrent', dir: 'out', how: 'Fiber makes rendering interruptible', why: 'Urgent updates first.' },
     { s: 'state', dir: 'in', how: 'Where state lives decides what re-renders', why: 'Colocation limits work.' },
     { s: 'server', dir: 'out', how: 'hydrateRoot reuses server HTML', why: 'Same reconciliation on first load.' },
-  ],
-  viz: [
-    { nodes: [['c', null, 'function Row(props)', 0, 0.8, { tone: 'purple' }], ['e', null, '{ type: "li", props }', 3.4, 0.8, { tone: 'blue' }]], edges: [['c', 'e', 'res', 'returns element']] },
-    { nodes: [['r', null, 'render\n(pure, interruptible)', 0, 0.8, { tone: 'purple' }], ['c', null, 'commit\n(DOM, sync)', 3, 0.8, { tone: 'green' }], ['e', null, 'effects', 5.6, 0.8, { tone: 'amber' }]], edges: [['r', 'c', 'res'], ['c', 'e', 'res']], seq: true },
-    { nodes: [['a', null, '<div> → <div>', 0, 0, { tone: 'green' }], ['b', null, '<div> → <span>', 0, 1.6, { tone: 'red' }], ['u', null, 'update props', 3.2, 0, { tone: 'green' }], ['m', null, 'unmount + remount', 3.2, 1.6, { tone: 'red' }]], edges: [['a', 'u', 'res'], ['b', 'm', 'fail']] },
-    { nodes: [['i', null, 'key={index}\nall rows "change"', 0, 0.8, { tone: 'red' }], ['k', null, 'key={tray.id}\n1 insert', 3.4, 0.8, { tone: 'green' }]] },
-    { nodes: [['h', null, 'urgent: typing', 0, 0, { tone: 'red' }], ['l', null, 'low: big list', 0, 1.6, { tone: 'grey' }], ['f', null, 'Fiber scheduler', 3, 0.8, { tone: 'purple' }]], edges: [['h', 'f', 'req'], ['l', 'f', 'req']] },
-    { nodes: [['p', null, 'render: compute only', 0, 0.8, { tone: 'green' }], ['x', null, 'fetch / mutate → effect\nor event handler', 3.4, 0.8, { tone: 'amber' }]] },
   ],
 };

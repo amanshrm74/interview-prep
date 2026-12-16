@@ -2,48 +2,6 @@ export default {
   title: 'PostgreSQL internals & MVCC',
   brain: `Picture a <b>library that never erases a page</b>. When someone corrects a book, the librarian writes a <b>new copy of the page</b> and stamps the old one "replaced by transaction 205" (MVCC). Readers who started earlier keep reading the old page undisturbed, so readers never wait for writers. Every change is first written in a <b>logbook</b> (WAL) before the shelves are tidied. At night a cleaner removes pages nobody can see any more (<b>VACUUM</b>).`,
   resume: `PostgreSQL is listed in your core stack, and your notification-engine project used it alongside Redis. Interviewers for senior backend roles often go one level below the ORM: "why do long transactions hurt?", "what is table bloat?", "why can a reader see old data?". The MVCC scenario below answers all three.`,
-  scene: {
-    nodes: [
-      { id: 'app', icon: 'r-genericapplication', label: 'Node.js app', pos: [-6.2, 0] },
-      { id: 'b1', text: 'backend\nprocess #1', tone: 'blue', pos: [-3.4, -1.6], size: 1.15 },
-      { id: 'b2', text: 'backend\nprocess #2', tone: 'blue', pos: [-3.4, 1.6], size: 1.15 },
-      { id: 'buf', text: 'shared_buffers\n(page cache)', tone: 'purple', w: 1.5, pos: [0, 0] },
-      { id: 'wal', text: 'WAL\nappend-only log', tone: 'amber', w: 1.3, pos: [0, -2.9], size: 1.1 },
-      { id: 'disk', icon: 'ebs', label: 'Data files', pos: [0, 2.9], size: 1.1 },
-      { id: 'v1', text: 'row v1  ₹250\nxmin 100', tone: 'grey', w: 1.5, pos: [3.6, -1.4], size: 1.1 },
-      { id: 'v2', text: 'row v2  ₹280\nxmin 205', tone: 'green', w: 1.5, pos: [3.6, 1.4], size: 1.1 },
-      { id: 'vac', text: 'autovacuum', tone: 'pink', w: 1.2, pos: [6.4, 0], size: 1 },
-    ],
-    links: [['app', 'b1'], ['app', 'b2'], ['b1', 'buf'], ['b2', 'buf'], ['b1', 'wal'], ['buf', 'disk'], ['buf', 'v1'], ['buf', 'v2'], ['vac', 'v1']],
-    scenarios: [
-      {
-        name: 'Write path (WAL)',
-        steps: [
-          { text: 'Every client connection gets its <b>own backend process</b> (not a thread). The app sends <code>UPDATE dishes SET price = 280 WHERE id = 42</code>.', flows: [{ from: 'app', to: 'b1', label: 'UPDATE price' }] },
-          { text: 'The backend changes the page <b>in memory</b> (shared_buffers). Nothing is written to the table files yet.', flows: [{ from: 'b1', to: 'buf', kind: 'data', label: 'modify page' }] },
-          { text: 'It appends a <b>WAL record</b>. On <code>COMMIT</code> the WAL is flushed (fsync) to disk. That\'s the durability guarantee — sequential writes are fast.', flows: [{ from: 'b1', to: 'wal', kind: 'data', label: 'WAL record' }], badges: { wal: 'fsync on COMMIT' } },
-          { text: 'Later a <b>checkpoint</b> writes dirty pages to the data files. If the server crashes before that, PostgreSQL <b>replays the WAL</b> on restart. The same WAL also feeds replicas.', flows: [{ from: 'buf', to: 'disk', kind: 'data', label: 'checkpoint' }] },
-        ],
-      },
-      {
-        name: 'MVCC update',
-        steps: [
-          { text: 'The dish row currently exists as <b>version v1</b>, created by transaction 100.', focus: ['v1'] },
-          { text: 'Transaction 205 updates the price. PostgreSQL doesn\'t overwrite: it <b>writes a new row version v2</b> and marks v1 with <code>xmax = 205</code>.', flows: [{ from: 'buf', to: 'v2', kind: 'data', label: 'new version' }], badges: { v1: 'xmax 205' } },
-          { text: 'Meanwhile a report that started earlier (snapshot before 205) still <b>reads v1</b> — no waiting, no lock. Readers never block writers, and writers never block readers.', flows: [{ from: 'b2', to: 'buf', label: 'SELECT (old snapshot)' }, { from: 'buf', to: 'v1', kind: 'res', at: 1.2 }] },
-          { text: 'New transactions after 205 commits see <b>v2</b>. Which version you see depends on your <b>snapshot</b>, decided by the isolation level.', flows: [{ from: 'b1', to: 'buf', label: 'SELECT (new)' }, { from: 'buf', to: 'v2', kind: 'res', at: 1.2 }] },
-        ],
-      },
-      {
-        name: 'VACUUM & bloat',
-        steps: [
-          { text: 'Once no running transaction can see v1, it\'s a <b>dead tuple</b>, taking space in the table and its indexes.', focus: ['v1'], badges: { v1: '!dead tuple' } },
-          { text: '<b>Autovacuum</b> marks that space reusable and updates the visibility map (which also enables index-only scans).', flows: [{ from: 'vac', to: 'v1', kind: 'fail', label: 'reclaim' }] },
-          { text: 'Trap: a transaction left <b>idle in transaction</b> for hours keeps an old snapshot, so vacuum can\'t remove anything newer → <b>bloat</b>, slower queries. Fix: <code>idle_in_transaction_session_timeout</code>, short transactions, monitor <code>pg_stat_activity</code>.', focus: ['b2'], badges: { b2: '!idle in tx 3 h' } },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Connection model', 'One OS process per connection (several MB each) — why pooling matters'],
     ['max_connections', 'Default 100'],
@@ -94,19 +52,5 @@ export default {
     { icon: 'dms', name: 'DMS / logical replication (CDC)', dir: 'out', how: 'Logical decoding of the WAL', why: 'Stream changes to search, analytics or another database (Debezium, DMS).' },
     { s: 'aws/s3', dir: 'out', how: 'Backups & WAL archive (RDS snapshots, pgBackRest)', why: 'Point-in-time recovery and disaster recovery.' },
     { s: 'aws/cloudwatch', dir: 'out', how: 'RDS metrics + Performance Insights', why: 'Watch connections, CPU, replica lag, top SQL.' },
-  ],
-  viz: [
-    { nodes: [['pm', null, 'postmaster', 0, 1.2, { tone: 'grey' }], ['b1', null, 'backend (conn 1)', 2.8, 0, { tone: 'blue' }], ['b2', null, 'backend (conn 2)', 2.8, 0.9, { tone: 'blue' }], ['w', null, 'WAL writer · checkpointer', 2.8, 1.8, { tone: 'amber' }], ['av', null, 'autovacuum workers', 2.8, 2.7, { tone: 'pink' }]],
-      edges: [['pm', 'b1', 'req', 'fork'], ['pm', 'b2', 'req'], ['pm', 'w', 'req'], ['pm', 'av', 'req']] },
-    { nodes: [['t', null, 'COMMIT', 0, 0, { tone: 'green' }], ['w', null, 'WAL (fsync)', 2.4, 0, { tone: 'amber' }], ['r', null, 'crash → replay', 4.8, 0, { tone: 'red' }], ['rep', null, 'replica replays', 2.4, 1.5, { tone: 'blue' }], ['pitr', null, 'PITR archive', 4.8, 1.5, { tone: 'purple' }]],
-      edges: [['t', 'w', 'data'], ['w', 'r', 'data'], ['w', 'rep', 'data'], ['w', 'pitr', 'data']] },
-    { nodes: [['v1', null, 'v1 ₹250\nxmin 100 · xmax 205', 0, 0, { tone: 'grey' }], ['v2', null, 'v2 ₹280\nxmin 205', 3.4, 0, { tone: 'green' }], ['old', null, 'snapshot @150', 0, 1.6, { tone: 'blue' }], ['new', null, 'snapshot @300', 3.4, 1.6, { tone: 'blue' }]],
-      edges: [['v1', 'v2', 'data', 'UPDATE'], ['old', 'v1', 'res', 'sees'], ['new', 'v2', 'res', 'sees']] },
-    { nodes: [['d', null, 'dead tuples', 0, 0.8, { tone: 'red' }], ['v', null, 'VACUUM', 2.4, 0.8, { tone: 'pink' }], ['f', null, 'free space map\n(reusable)', 4.8, 0, { tone: 'green' }], ['vm', null, 'visibility map\n(index-only scans)', 4.8, 1.6, { tone: 'blue' }]],
-      edges: [['d', 'v', 'fail'], ['v', 'f', 'res'], ['v', 'vm', 'res']], seq: true },
-    { nodes: [['p', null, 'page 12: v1', 0, 0.8, { tone: 'grey' }], ['h', null, 'page 12: v2 (HOT)', 3, 0, { tone: 'green' }], ['i', null, 'index unchanged ✓', 3, 1.6, { tone: 'green' }]],
-      edges: [['p', 'h', 'data', 'same page'], ['p', 'i', 'res']], notes: [[1.5, 2.45, 'only when no indexed column changes']] },
-    { nodes: [['q', null, 'SQL', 0, 0.8, { tone: 'grey' }], ['st', null, 'pg_statistic\n(ANALYZE)', 2.4, 0, { tone: 'purple' }], ['pl', null, 'planner\ncost estimates', 2.4, 1.6, { tone: 'amber' }], ['plan', null, 'cheapest plan', 4.8, 1.6, { tone: 'green' }]],
-      edges: [['q', 'pl', 'req'], ['st', 'pl', 'data'], ['pl', 'plan', 'res']], seq: true },
   ],
 };

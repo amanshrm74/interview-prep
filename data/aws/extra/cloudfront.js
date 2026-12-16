@@ -10,16 +10,4 @@ export default {
     { icon: 'shield', name: 'AWS Shield', dir: 'in', how: 'Shield Standard (built in) / Advanced', why: 'DDoS protection for everything behind the distribution.' },
     { s: 'cloudwatch', dir: 'out', how: 'Metrics (cache hit rate, 4xx/5xx) · standard/real-time logs', why: 'Watch hit ratio and error rates; debug with access logs.' },
   ],
-  viz: [
-    { nodes: [['cf', 'cloudfront', 'Distribution', 0, 1], ['b1', null, '/static/*\nTTL 1 year', 2.4, 0.1, { tone: 'amber' }], ['b2', null, '/api/*\nno cache', 2.4, 1.9, { tone: 'blue' }], ['s3', 's3', 'S3 origin', 4.8, 0.1], ['api', 'apigw', 'API origin', 4.8, 1.9]],
-      edges: [['cf', 'b1', 'req'], ['cf', 'b2', 'req'], ['b1', 's3', 'data'], ['b2', 'api', 'req']] },
-    { nodes: [['r1', null, '/menu?city=ggn\ncookie: a', 0, 0, { tone: 'grey' }], ['r2', null, '/menu?city=ggn\ncookie: b', 0, 1.6, { tone: 'grey' }], ['k', null, 'cache key =\nURL + city only', 2.8, 0.8, { tone: 'purple' }], ['h', null, 'one cached copy\n→ HIT', 5.2, 0.8, { tone: 'green' }]],
-      edges: [['r1', 'k', 'req'], ['r2', 'k', 'req'], ['k', 'h', 'res']], notes: [[2.8, 2.2, 'fewer key parts = higher hit ratio']] },
-    { nodes: [['u', 'r-users', 'Users', 0, 1.5], ['cf', 'cloudfront', 'CloudFront', 2.4, 0], ['s3', 's3', 'Private bucket', 4.8, 1.5]],
-      edges: [['u', 'cf', 'req'], ['cf', 's3', 'res', 'signed by OAC'], ['u', 's3', 'fail', 'direct → 403']], seq: true },
-    { nodes: [['a', 'lambda', 'App signs', 0, -0.2], ['u', 'r-user', 'Paying user', 0, 1.9], ['cf', 'cloudfront', 'Verifies signature', 2.6, 1.7], ['s3', 's3', 'Invoice / video', 5, 1.7]],
-      edges: [['a', 'u', 'res', 'signed URL'], ['u', 'cf', 'req'], ['cf', 's3', 'data']], seq: true },
-    { nodes: [['u', 'r-users', 'Viewer', 0, 0], ['f', null, 'CloudFront Function\nviewer: rewrite, headers', 2.5, 0, { tone: 'amber' }], ['c', 'cloudfront', 'Cache', 5, 0], ['l', null, 'Lambda@Edge\norigin: auth, resize', 5, 1.6, { tone: 'purple' }], ['o', 's3', 'Origin', 2.5, 1.6]],
-      edges: [['u', 'f', 'req'], ['f', 'c', 'req'], ['c', 'l', 'req', 'on miss'], ['l', 'o', 'req']], seq: true },
-  ],
 };

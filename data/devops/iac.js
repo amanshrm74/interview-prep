@@ -85,11 +85,4 @@ queue.grantConsumeMessages(workerFn)   // least-privilege IAM</code></pre>` },
     { s: 'reliability/ha', dir: 'out', how: 'Identical stacks per region/account', why: 'Reproducible DR.' },
     { s: 'data/migrations', dir: 'in', how: 'Schema changes stay in app migrations', why: 'IaC owns resources, not rows.' },
   ],
-  viz: [
-    { nodes: [['c', null, 'code (desired)', 0, 0.8, { tone: 'purple' }], ['p', null, 'plan / diff', 2.6, 0.8, { tone: 'amber' }], ['r', 'cloudformation', 'reality', 5.2, 0.8]], edges: [['c', 'p', 'data'], ['p', 'r', 'res', 'apply']] },
-    { nodes: [['q', 'sqs', 'queue + DLQ', 0, 0.8], ['g', null, 'grantConsume(fn)', 3, 0.8, { tone: 'green' }]], edges: [['q', 'g', 'res']] },
-    { nodes: [['d', null, 'dev acct', 0, 0.8, { tone: 'blue' }], ['s', null, 'staging acct', 2.4, 0.8, { tone: 'amber' }], ['p', null, 'prod acct', 4.8, 0.8, { tone: 'green' }]], edges: [['d', 's', 'res'], ['s', 'p', 'res']], seq: true },
-    { nodes: [['m', 'r-user', 'console change', 0, 0.8], ['d', null, 'drift detected', 3, 0.8, { tone: 'red' }]], edges: [['m', 'd', 'fail']] },
-    { nodes: [['t', null, 'template', 0, 0.8, { tone: 'purple' }], ['n', null, 'cdk-nag / Checkov', 2.8, 0.8, { tone: 'red' }], ['ok', null, 'deploy', 5.4, 0.8, { tone: 'green' }]], edges: [['t', 'n', 'req'], ['n', 'ok', 'res']] },
-  ],
 };

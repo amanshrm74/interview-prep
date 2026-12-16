@@ -2,56 +2,6 @@ export default {
   title: 'Event loop & libuv',
   brain: `Picture a <b>single chef</b> (the JavaScript thread) with an <b>order rail</b>. The chef never waits at the oven. They put dishes in (start I/O), then take the next ticket. When the oven beeps, a note goes on the rail (a callback in a queue). Before picking a new ticket, the chef always clears the <b>urgent sticky notes</b> first (microtasks: promise callbacks). A few slow chores, like grinding spices (file reads, crypto, zlib), are handed to <b>four kitchen helpers</b> (the libuv thread pool). If the chef spends 2 seconds chopping one onion (CPU work), <b>every order waits</b>.`,
   resume: `Every Node.js API you've built (Express at Sapient, serverless handlers at EPAM, Algoworks and Digit88) runs on this loop. A favourite senior question: "an API suddenly takes 3 seconds for everyone, CPU is high, nothing is slow in the database. What happened?" The answer is a blocked event loop.`,
-  scene: {
-    nodes: [
-      { id: 'req', icon: 'r-users', label: 'Incoming requests', pos: [-6.4, 0], mpos: [-1.8, -7] },
-      { id: 'stack', text: 'Call stack\n(one JS thread)', tone: 'amber', w: 1.5, pos: [-3.2, 0], size: 1.2, mpos: [0, -4.4] },
-      { id: 'micro', text: 'Microtasks\nnextTick · promises', tone: 'pink', w: 1.6, pos: [-3.2, -2.9], size: 1, mpos: [1.9, -6.6] },
-      { id: 'loop', text: 'Event loop\ntimers → poll → check', tone: 'purple', w: 1.8, pos: [0.6, 0], size: 1.2, mpos: [0, -1.6] },
-      { id: 'pool', text: 'libuv thread pool\n4 threads: fs · crypto · zlib', tone: 'blue', w: 2, pos: [0.6, 2.9], size: 1.05, mpos: [1.8, 1.6] },
-      { id: 'os', text: 'OS async I/O\nepoll · kqueue · IOCP', tone: 'green', w: 1.8, pos: [0.6, -2.9], size: 1, mpos: [-1.8, 1.4] },
-      { id: 'db', icon: 'r-postgres', label: 'Postgres', pos: [4.4, -2.2], mpos: [-2.8, 4.4] },
-      { id: 'api', icon: 'r-internet', label: 'External API', pos: [4.4, 0.4], size: 1.1, mpos: [-0.7, 4.4] },
-      { id: 'fs', icon: 'ebs', label: 'Disk', pos: [4.4, 2.9], size: 1.05, mpos: [2.2, 4.6] },
-    ],
-    links: [['req', 'stack'], ['stack', 'micro'], ['stack', 'loop'], ['loop', 'os'], ['loop', 'pool'], ['os', 'db'], ['os', 'api'], ['pool', 'fs']],
-    scenarios: [
-      {
-        name: 'Non-blocking I/O',
-        steps: [
-          { text: 'A request arrives. The handler runs on the <b>single JS thread</b> and calls <code>await db.query(…)</code>.', flows: [{ from: 'req', to: 'stack', label: 'GET /orders' }] },
-          { text: 'Network I/O is handed to the <b>operating system</b> (epoll on Linux). The JS thread doesn\'t wait — the call stack empties.', flows: [{ from: 'stack', to: 'loop', label: 'register I/O' }, { from: 'loop', to: 'os', at: 1.1 }, { from: 'os', to: 'db', kind: 'data', label: 'SQL', at: 2.1 }], badges: { stack: 'free' } },
-          { text: 'Meanwhile thousands of other requests are served on the same thread — that\'s how one Node process handles high concurrency.', flows: [{ from: 'req', to: 'stack', count: 4, gap: 0.2 }] },
-          { text: 'The DB answers; the <b>poll phase</b> picks up the event and queues the callback; the promise resolves and the handler continues after <code>await</code>.', flows: [{ from: 'db', to: 'os', kind: 'res' }, { from: 'os', to: 'loop', kind: 'res', at: 1.1 }, { from: 'loop', to: 'stack', kind: 'res', label: 'resume', at: 2.1 }] },
-        ],
-      },
-      {
-        name: 'Microtasks first',
-        steps: [
-          { text: 'Code runs: <code>setTimeout(a, 0)</code>, <code>setImmediate(b)</code>, <code>Promise.resolve().then(c)</code>, <code>process.nextTick(d)</code>.', focus: ['stack'] },
-          { text: 'As soon as the current call stack empties, Node drains <b>process.nextTick</b> callbacks, then <b>promise microtasks</b>: d, then c.', flows: [{ from: 'micro', to: 'stack', kind: 'event', label: 'd, then c' }] },
-          { text: 'Only then does the loop move to its phases: <b>timers</b> (a), … <b>check</b> (b). Microtasks are drained again after every callback.', flows: [{ from: 'loop', to: 'stack', kind: 'msg', label: 'a (timers)' }, { from: 'loop', to: 'stack', kind: 'msg', label: 'b (check)', at: 1.3 }] },
-          { text: 'Danger: a recursive nextTick or promise chain that never ends <b>starves</b> the loop — I/O callbacks never get a turn.', flows: [{ from: 'micro', to: 'stack', kind: 'fail', count: 4, gap: 0.2 }], badges: { loop: '!starved' } },
-        ],
-      },
-      {
-        name: 'Thread pool',
-        steps: [
-          { text: 'Some work has no async OS API: file system ops, <code>crypto.pbkdf2</code>/<code>scrypt</code>, <code>zlib</code>, <code>dns.lookup</code>. These go to the <b>libuv thread pool</b>.', flows: [{ from: 'loop', to: 'pool', label: 'bcrypt × 6' }] },
-          { text: 'The pool has <b>4 threads by default</b>. Six password hashes → two must queue. Under load, logins get slow although CPU isn\'t full.', flows: [{ from: 'pool', to: 'fs', kind: 'data', count: 4, gap: 0.2 }], badges: { pool: '!queue: 2 waiting' } },
-          { text: 'Tune <code>UV_THREADPOOL_SIZE</code> (set before startup) or move heavy CPU work to <b>worker threads</b>. Network sockets never use this pool.', focus: ['pool'] },
-        ],
-      },
-      {
-        name: 'Blocked loop',
-        steps: [
-          { text: 'One request does <code>JSON.parse</code> on a 50 MB payload (or a bad regex, or a sync crypto call).', flows: [{ from: 'req', to: 'stack', kind: 'fail', label: 'huge JSON' }], badges: { stack: '!busy 1.8 s' } },
-          { text: 'While the stack is busy, the loop can\'t run <b>any</b> callbacks. Every other user waits — health checks time out too.', flows: [{ from: 'os', to: 'loop', kind: 'fail', count: 3, gap: 0.3, label: 'waiting' }] },
-          { text: 'Fixes: stream/limit payloads, chunk work with <code>setImmediate</code>, move CPU work to worker threads, and <b>monitor event-loop delay</b> (<code>perf_hooks.monitorEventLoopDelay</code>).', flows: [{ from: 'stack', to: 'pool', kind: 'res', label: 'offload', bend: 1.4 }] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['JS execution', 'One main thread per process (plus optional worker threads)'],
     ['libuv thread pool', '4 threads by default, <code>UV_THREADPOOL_SIZE</code> up to 1024; used by fs, dns.lookup, some crypto, zlib'],
@@ -98,19 +48,5 @@ export default {
     { s: 'data/pooling', dir: 'out', how: 'DB drivers use non-blocking sockets', why: 'One process can keep many queries in flight — bounded by the pool size.' },
     { s: 'aws/lambda', dir: 'in', how: 'Node runtime per execution environment', why: 'One request per environment, but the same loop rules apply inside it.' },
     { icon: 'r-server', name: 'Socket.io / WebSockets', dir: 'both', how: 'Thousands of idle connections on one loop', why: 'Why Node is great for real-time notification servers.' },
-  ],
-  viz: [
-    { nodes: [['js', null, 'JS thread\n(your code)', 0, 0.8, { tone: 'amber' }], ['uv', null, 'libuv\nthread pool', 3, 0, { tone: 'blue' }], ['os', null, 'OS async I/O\n(sockets)', 3, 1.6, { tone: 'green' }]],
-      edges: [['js', 'uv', 'req', 'fs · crypto'], ['js', 'os', 'req', 'network']] },
-    { nodes: [['t', null, 'timers', 0, 0, { tone: 'amber' }], ['p', null, 'pending', 2.2, 0, { tone: 'grey' }], ['po', null, 'poll (I/O)', 4.4, 0, { tone: 'green' }], ['c', null, 'check\nsetImmediate', 4.4, 1.5, { tone: 'blue' }], ['cl', null, 'close', 2.2, 1.5, { tone: 'grey' }]],
-      edges: [['t', 'p', 'res'], ['p', 'po', 'res'], ['po', 'c', 'res'], ['c', 'cl', 'res'], ['cl', 't', 'res', 'next tick of loop', { curve: 0.3 }]], seq: true, step: 0.6 },
-    { nodes: [['s', null, 'sync code', 0, 0.8, { tone: 'grey' }], ['n', null, 'nextTick', 2.2, 0.8, { tone: 'pink' }], ['pr', null, 'promises', 4.4, 0.8, { tone: 'pink' }], ['m', null, 'timers / I/O /\nsetImmediate', 6.6, 0.8, { tone: 'amber' }]],
-      edges: [['s', 'n', 'res', '1'], ['n', 'pr', 'res', '2'], ['pr', 'm', 'res', '3']], seq: true },
-    { nodes: [['q', null, '6 × bcrypt', 0, 0.9, { tone: 'red' }], ['t1', null, 'thread 1-4 busy', 3, 0, { tone: 'blue' }], ['w', null, '2 waiting', 3, 1.8, { tone: 'red' }]],
-      edges: [['q', 't1', 'req'], ['q', 'w', 'fail', 'queued']], notes: [[3, 2.6, 'UV_THREADPOOL_SIZE']] },
-    { nodes: [['b', null, 'JSON.parse(50 MB)\n1.8 s on main thread', 0, 0.8, { tone: 'red' }], ['u', 'r-users', 'every other user', 3.6, 0], ['h', 'r-gear', 'health check', 3.6, 1.7]],
-      edges: [['b', 'u', 'fail', 'waits'], ['b', 'h', 'fail', 'times out']] },
-    { nodes: [['m', null, 'monitorEventLoopDelay()\np99 = 450 ms', 0, 0.8, { tone: 'amber' }], ['cw', 'cloudwatch', 'metric + alarm', 3.6, 0.8]],
-      edges: [['m', 'cw', 'log']] },
   ],
 };

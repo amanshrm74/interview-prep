@@ -77,11 +77,4 @@ export default {
     { s: 'aws/vpc', dir: 'in', how: 'Tasks in private subnets', why: 'Network isolation.' },
     { icon: 'eks', name: 'Amazon EKS', dir: 'out', how: 'Managed Kubernetes', why: 'When K8s is the standard.' },
   ],
-  viz: [
-    { nodes: [['d', null, 'desired: 4', 0, 0.8, { tone: 'purple' }], ['a', null, 'actual: 3', 2.6, 0.8, { tone: 'red' }], ['f', null, 'start 1', 5.2, 0.8, { tone: 'green' }]], edges: [['d', 'a', 'req', 'compare'], ['a', 'f', 'res', 'reconcile']] },
-    { nodes: [['dep', null, 'Deployment', 0, 0.8, { tone: 'purple' }], ['p1', null, 'Pod', 2.6, 0, { tone: 'blue' }], ['p2', null, 'Pod', 2.6, 1.6, { tone: 'blue' }], ['svc', null, 'Service', 5, 0.8, { tone: 'green' }]], edges: [['dep', 'p1', 'res'], ['dep', 'p2', 'res'], ['svc', 'p1', 'req'], ['svc', 'p2', 'req']] },
-    { nodes: [['l', 'lambda', 'Lambda', 0, 0.8], ['e', 'fargate', 'ECS Fargate', 2.4, 0.8], ['k', 'eks', 'EKS', 4.8, 0.8]], notes: [[2.4, 2.1, 'less ops ← → more control']] },
-    { nodes: [['r', null, 'requests', 0, 0.8, { tone: 'amber' }], ['m', null, 'mem limit 1 GB\nheap 768 MB', 3.2, 0.8, { tone: 'blue' }]] },
-    { nodes: [['t', 'fargate', 'task', 0, 0.8], ['r', 'r-redis', 'sessions', 3, 0], ['s', 's3', 'files', 3, 1.6]], edges: [['t', 'r', 'data'], ['t', 's', 'data']] },
-  ],
 };

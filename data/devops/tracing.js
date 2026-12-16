@@ -2,36 +2,6 @@ export default {
   title: 'Distributed tracing (OpenTelemetry)',
   brain: `A distributed trace is a <b>courier parcel's tracking history</b>. One tracking number (the <b>trace id</b>) follows the parcel through every hub, and each hub records when it arrived and left (a <b>span</b>). Lined up as a timeline (the waterfall), you instantly see where it sat for two days. <b>OpenTelemetry</b> is the universal barcode standard. Every service, library and vendor reads and writes the same labels, so you can switch tracking companies without re-labelling everything.`,
   resume: `Debugging slow requests across API Gateway → Lambda → SQS → worker → DB, using X-Ray and Datadog APM. Expect "what is distributed tracing?", "how does context propagate across services and queues?", "head vs tail sampling?" and "what is OpenTelemetry?"`,
-  scene: {
-    nodes: [
-      { id: 'gw', icon: 'apigw', label: 'API Gateway', pos: [-6.2, 0], mpos: [0, -8.6] },
-      { id: 'api', icon: 'lambda', label: 'orders-api span 840 ms', pos: [-3, 0], mpos: [0, -5.6] },
-      { id: 'db', icon: 'r-postgres', label: 'SELECT span 40 ms', pos: [0.4, -3.6], mpos: [-2.4, -1.6] },
-      { id: 'pay', icon: 'r-internet', label: 'payments span 720 ms', pos: [0.4, 0], mpos: [0, -2.4], size: 1.1 },
-      { id: 'q', icon: 'sqs', label: 'SQS (traceparent attr)', pos: [0.4, 3.6], mpos: [2.4, -1.6] },
-      { id: 'w', icon: 'lambda', label: 'worker span', pos: [3.8, 3.6], mpos: [2.4, 1.2] },
-      { id: 'col', text: 'OTel SDK → Collector / ADOT\n→ X-Ray · Datadog · Grafana', tone: 'purple', w: 2.6, pos: [4.6, -1.4], size: 1, mpos: [-1, 3.6] },
-    ],
-    links: [['gw', 'api'], ['api', 'db'], ['api', 'pay'], ['api', 'q'], ['q', 'w'], ['api', 'col', { dashed: true }], ['w', 'col', { dashed: true }]],
-    scenarios: [
-      {
-        name: 'Waterfall',
-        steps: [
-          { text: 'A request enters with a new trace id; the API Lambda starts a root span. Auto-instrumentation creates child spans for HTTP, DB and AWS SDK calls.', flows: [{ from: 'gw', to: 'api', label: 'traceparent' }] },
-          { text: 'Child spans: the SQL query takes 40 ms; the payments call takes <b>720 ms</b> of the 840 ms total.', flows: [{ from: 'api', to: 'db', kind: 'data' }, { from: 'api', to: 'pay', kind: 'req', at: 0.4 }], badges: { pay: '!86% of time' } },
-          { text: 'The context also travels in the SQS message attributes, so the worker\'s span joins the same trace — async hops included.', flows: [{ from: 'api', to: 'q', kind: 'msg' }, { from: 'q', to: 'w', kind: 'msg', at: 0.8 }] },
-          { text: 'Spans are exported via the OTel SDK/Collector to the backend of choice; the waterfall pinpoints the slow hop immediately.', flows: [{ from: 'api', to: 'col', kind: 'log' }, { from: 'w', to: 'col', kind: 'log' }] },
-        ],
-      },
-      {
-        name: 'Sampling',
-        steps: [
-          { text: 'Tracing every request at 2,000 rps is expensive. <b>Head sampling</b> keeps e.g. 10% decided at the start — cheap, but may drop the rare error.', flows: [{ from: 'gw', to: 'api', count: 4, gap: 0.15 }] },
-          { text: '<b>Tail sampling</b> in the Collector decides after the trace completes: keep all errors and slow traces, a few percent of the rest.', flows: [{ from: 'api', to: 'col', kind: 'log', count: 3, gap: 0.2 }], badges: { col: 'keep errors + slow' } },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Concepts', 'Trace = tree of spans; span = operation with start/end, attributes, status, events'],
     ['Propagation', 'W3C Trace Context (traceparent/tracestate headers); message attributes for queues'],
@@ -84,12 +54,5 @@ new NodeSDK({
     { s: 'node/performance', dir: 'out', how: 'Find the slow span first', why: 'Measure before fixing.' },
     { s: 'aws/sqs', dir: 'in', how: 'traceparent in message attributes', why: 'Async continuity.' },
     { s: 'ai/llmops', dir: 'out', how: 'Spans per model/tool call', why: 'LLM observability.' },
-  ],
-  viz: [
-    { nodes: [['root', null, 'orders-api 840 ms', 0, 0, { tone: 'purple', w: 4 }], ['db', null, 'SELECT 40', 0, 1, { tone: 'blue' }], ['pay', null, 'payments 720 ms', 2, 2, { tone: 'red', w: 3 }]], notes: [[5, 2, 'slow hop', 'red']] },
-    { nodes: [['a', null, 'service A', 0, 0.8, { tone: 'blue' }], ['b', null, 'service B', 3, 0.8, { tone: 'blue' }]], edges: [['a', 'b', 'req', 'traceparent: 00-abc…']] },
-    { nodes: [['s', null, 'OTel SDK', 0, 0.8, { tone: 'purple' }], ['c', null, 'Collector', 2.6, 0.8, { tone: 'amber' }], ['x', 'xray', 'X-Ray', 5.2, 0, ], ['d', null, 'Datadog', 5.2, 1.6, { tone: 'grey' }]], edges: [['s', 'c', 'log', 'OTLP'], ['c', 'x', 'log'], ['c', 'd', 'log']] },
-    { nodes: [['h', null, 'head: 10% random', 0, 0.3, { tone: 'amber' }], ['t', null, 'tail: all errors + slow', 0, 1.5, { tone: 'green' }]] },
-    { nodes: [['m', 'cloudwatch', 'metric spike', 0, 0.8], ['t', 'xray', 'exemplar trace', 2.6, 0.8], ['l', 'r-amazoncloudwatchlogs', 'logs by traceId', 5.2, 0.8]], edges: [['m', 't', 'res'], ['t', 'l', 'res']], seq: true },
   ],
 };

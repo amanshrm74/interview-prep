@@ -2,37 +2,6 @@ export default {
   title: 'DevSecOps & supply chain',
   brain: `Your app is a <b>restaurant</b>, and most of its ingredients come from <b>suppliers</b>: hundreds of npm packages, base images and GitHub Actions. DevSecOps means checking ingredients at the <b>delivery door</b> (dependency and image scanning), keeping an <b>ingredients list</b> (SBOM), giving each cook <b>only the keys they need</b> (least privilege), never leaving the safe code on a sticky note (secret scanning), and doing it on <b>every delivery</b>, automatically in the pipeline, not once a year.`,
   resume: `npm-heavy Node and React projects, GitHub Actions deploying to AWS, and IAM for Lambdas. Expect "how do you secure a CI/CD pipeline?", "what's a supply-chain attack and how do you defend?", "SAST vs DAST vs SCA?" and "how do you apply least privilege on AWS?"`,
-  scene: {
-    nodes: [
-      { id: 'pr', icon: 'r-documents', label: 'Pull request', pos: [-6.2, 0], mpos: [0, -8.6] },
-      { id: 'scan', text: 'secret scan · SAST (CodeQL)\nSCA (npm audit / Dependabot)', tone: 'amber', w: 2.6, pos: [-2.6, -1.8], size: 1, mpos: [-0.8, -5.6] },
-      { id: 'iac', text: 'IaC checks\n(cdk-nag / Checkov)', tone: 'purple', w: 1.9, pos: [-2.6, 2.2], size: 0.95, mpos: [1.6, -3.4] },
-      { id: 'img', text: 'image scan + SBOM\n+ signature', tone: 'red', w: 1.9, pos: [1, 0], size: 1, mpos: [-1.6, -1] },
-      { id: 'oidc', icon: 'r-iamrole', label: 'OIDC → least-privilege deploy role', pos: [4.2, -2], mpos: [1.8, 1.2] },
-      { id: 'run', icon: 'lambda', label: 'Runtime: scoped IAM, WAF, KMS', pos: [4.2, 2.2], mpos: [-1.6, 3.6] },
-      { id: 'mon', icon: 'r-gear', label: 'Inspector · GuardDuty · CloudTrail', pos: [6.6, 0], mpos: [1.6, 4.8] },
-    ],
-    links: [['pr', 'scan'], ['pr', 'iac'], ['scan', 'img'], ['iac', 'img'], ['img', 'oidc'], ['oidc', 'run'], ['run', 'mon']],
-    scenarios: [
-      {
-        name: 'Secure pipeline',
-        steps: [
-          { text: 'On every PR: secret scanning, static analysis (CodeQL/Semgrep) and dependency scanning (SCA) for known CVEs and licence issues.', flows: [{ from: 'pr', to: 'scan', kind: 'req' }, { from: 'pr', to: 'iac', kind: 'req' }] },
-          { text: 'IaC policy checks catch public buckets, wildcard IAM, unencrypted storage before deploy.', flows: [{ from: 'iac', to: 'img', kind: 'res' }] },
-          { text: 'Built images are scanned, get an SBOM and are signed; CI assumes an AWS role via <b>OIDC</b> — no long-lived keys — scoped to exactly this deploy.', flows: [{ from: 'scan', to: 'img', kind: 'res' }, { from: 'img', to: 'oidc', kind: 'res', at: 0.8 }] },
-          { text: 'At runtime: least-privilege roles per function, encryption with KMS, WAF in front; Inspector/GuardDuty/CloudTrail watch continuously.', flows: [{ from: 'oidc', to: 'run', kind: 'res' }, { from: 'run', to: 'mon', kind: 'log', at: 0.8 }] },
-        ],
-      },
-      {
-        name: 'Malicious package',
-        steps: [
-          { text: 'A popular npm dependency publishes a compromised version with a postinstall script that steals tokens.', flows: [{ from: 'pr', to: 'scan', kind: 'fail', label: 'bad version' }], badges: { scan: '!compromised dep' } },
-          { text: 'Defences: lockfile + <code>npm ci</code> (no surprise upgrades), cooldown before adopting new versions, disable install scripts where possible, pinned action SHAs, minimal CI token permissions.', badges: { scan: 'blocked' }, focus: ['scan'] },
-          { text: 'Even if it ran, OIDC tokens are short-lived and scoped, and the build has no production secrets — the blast radius stays small.', flows: [{ from: 'oidc', to: 'run', kind: 'res', label: 'scoped' }] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['SAST', 'Static analysis of source (CodeQL, Semgrep)'],
     ['SCA', 'Dependency vulnerabilities & licences (npm audit, Dependabot, Snyk)'],
@@ -77,12 +46,5 @@ export default {
     { s: 'docker', dir: 'in', how: 'Image scanning, non-root, SBOM', why: 'Container security.' },
     { s: 'ai/guardrails', dir: 'out', how: 'OWASP LLM Top 10', why: 'Security for AI features.' },
     { icon: 'waf', name: 'AWS WAF / Shield', dir: 'out', how: 'Edge protection', why: 'Block common attacks.' },
-  ],
-  viz: [
-    { nodes: [['s', null, 'SAST: code', 0, 0, { tone: 'amber' }], ['c', null, 'SCA: dependencies', 2.6, 0, { tone: 'amber' }], ['d', null, 'DAST: running app', 1.3, 1.5, { tone: 'amber' }]] },
-    { nodes: [['l', null, 'lockfile + npm ci', 0, 0, { tone: 'green' }], ['p', null, 'pinned action SHAs', 0, 1, { tone: 'green' }], ['c', null, 'cooldown new releases', 0, 2, { tone: 'green' }]] },
-    { nodes: [['g', null, 'GitHub job', 0, 0.8, { tone: 'grey' }], ['o', 'r-iamrole', 'OIDC role (15 min)', 3, 0.8]], edges: [['g', 'o', 'req', 'no keys']] },
-    { nodes: [['f', 'lambda', 'function', 0, 0.8], ['p', null, 'sqs:ReceiveMessage on\norders-queue only', 3.2, 0.8, { tone: 'green' }]], edges: [['f', 'p', 'req']] },
-    { nodes: [['ct', 'r-gear', 'CloudTrail / GuardDuty', 0, 0.8], ['a', 'r-mobileclient', 'alert → on-call', 3.2, 0.8]], edges: [['ct', 'a', 'event']] },
   ],
 };

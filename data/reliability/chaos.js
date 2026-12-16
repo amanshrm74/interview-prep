@@ -2,37 +2,6 @@ export default {
   title: 'Load testing & chaos engineering',
   brain: `<b>Load testing</b> is a <b>fire drill with a crowd</b>: you invite ten times the usual visitors and watch where the corridors jam. <b>Chaos engineering</b> is <b>pulling a fire alarm on purpose</b>, in a controlled way: unplug one generator and check that the spare kicks in, the alarms ring and people know the drill. Both share one idea. Find the weakness on <b>your schedule</b>, with a small blast radius and a big red stop button, instead of at 2 a.m. on sale day.`,
   resume: `Before launches at your companies, a load test (k6 or Artillery) against the Lambda/API Gateway stack shows the real limits: concurrency, DB connections, downstream quotas. A chaos experiment proves the retries, DLQs and alerts you built actually work. Expect "how would you prepare a system for 10× traffic?"`,
-  scene: {
-    nodes: [
-      { id: 'k6', text: 'k6 load test\nramp 100 → 5,000 rps', tone: 'amber', w: 1.9, pos: [-5.4, 0], size: 1.05, mpos: [0, -7.2] },
-      { id: 'gw', icon: 'apigw', label: 'API Gateway', pos: [-2.2, 0], mpos: [0, -4.6] },
-      { id: 'fn', icon: 'lambda', label: 'Lambda', pos: [0.8, 0], mpos: [0, -2] },
-      { id: 'db', icon: 'r-rdsproxy', label: 'RDS Proxy → Postgres', pos: [3.8, -1.8], mpos: [-2, 0.8] },
-      { id: 'ext', icon: 'r-internet', label: 'Payment API (sandbox)', pos: [3.8, 1.8], mpos: [2, 0.8], size: 1.1 },
-      { id: 'fis', icon: 'r-gear', label: 'AWS FIS: inject fault', pos: [6.4, 0], mpos: [0, 3.6] },
-      { id: 'cw', icon: 'cloudwatch', label: 'Stop condition alarm', pos: [0.8, 2.8], mpos: [-2.4, 3.6] },
-    ],
-    links: [['k6', 'gw'], ['gw', 'fn'], ['fn', 'db'], ['fn', 'ext'], ['fis', 'db', { dashed: true }], ['fis', 'ext', { dashed: true }], ['fn', 'cw', { dashed: true }]],
-    scenarios: [
-      {
-        name: 'Find the limit',
-        steps: [
-          { text: 'Ramp traffic gradually with realistic user journeys and data (not one URL), in a production-like environment.', flows: [{ from: 'k6', to: 'gw', count: 4, gap: 0.2 }, { from: 'gw', to: 'fn', count: 3, gap: 0.25, at: 0.6 }] },
-          { text: 'At 2,400 rps p99 latency jumps: Lambda scales fine but the <b>database connections</b> saturate — the bottleneck is downstream, not compute.', flows: [{ from: 'fn', to: 'db', kind: 'fail', count: 4, gap: 0.12 }], badges: { db: '!pool exhausted' } },
-          { text: 'Fix and re-test: RDS Proxy pooling, caching hot reads, reserved concurrency as a limit. Record the new ceiling and set alarms below it.', flows: [{ from: 'fn', to: 'db', kind: 'data', count: 2, gap: 0.4 }], badges: { db: 'ok at 5k rps' } },
-        ],
-      },
-      {
-        name: 'Chaos experiment',
-        steps: [
-          { text: '<b>Hypothesis</b>: "If the payment API adds 3 s latency, checkout still meets its SLO because of timeouts and the circuit breaker."', focus: ['ext'] },
-          { text: 'FIS injects latency for 10% of calls in staging (or a small slice of prod), with a <b>stop condition</b> tied to an SLO alarm.', flows: [{ from: 'fis', to: 'ext', kind: 'fail', label: '+3 s latency' }] },
-          { text: 'Observe: timeouts fire, the breaker opens, orders are queued — but the alert never fired because it watched the wrong metric. <b>Found a real gap.</b>', flows: [{ from: 'fn', to: 'ext', kind: 'fail', label: 'timeout' }, { from: 'fn', to: 'cw', kind: 'log', at: 0.8 }] },
-          { text: 'Fix the alert, rerun, then automate the experiment in CI/game days. Expand blast radius only when confident.', flows: [{ from: 'cw', to: 'fis', kind: 'res', label: 'stop if SLO burns', bend: 1.2 }] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Test types', 'Load (expected peak), stress (beyond, find break point), soak (hours, leaks), spike (sudden burst)'],
     ['Tools', 'k6, Artillery, Gatling, Locust, distributed load testing on AWS'],
@@ -77,12 +46,5 @@ export default {
     { s: 'ha', dir: 'out', how: 'AZ/region failover drills', why: 'Tested DR.' },
     { s: 'data/pooling', dir: 'out', how: 'Connection limits are common bottlenecks', why: 'Size pools from test results.' },
     { s: 'aws/cloudwatch', dir: 'in', how: 'Alarms as FIS stop conditions', why: 'Automatic safety brake.' },
-  ],
-  viz: [
-    { nodes: [['j', null, 'login → browse →\ncart → pay', 0, 0.8, { tone: 'blue' }], ['k', null, 'k6 scenario\nmixed weights', 3.4, 0.8, { tone: 'amber' }]], edges: [['j', 'k', 'req']] },
-    { nodes: [['l', null, 'load ↑', 0, 0.8, { tone: 'amber' }], ['b', 'r-rdsproxy', 'first bottleneck', 2.6, 0.8], ['f', null, 'fix → repeat', 5.2, 0.8, { tone: 'green' }]], edges: [['l', 'b', 'fail'], ['b', 'f', 'res']], seq: true },
-    { nodes: [['s', null, 'steady state', 0, 0.8, { tone: 'green' }], ['h', null, 'hypothesis', 1.8, 0.8, { tone: 'blue' }], ['i', null, 'inject', 3.6, 0.8, { tone: 'red' }], ['o', null, 'learn', 5.4, 0.8, { tone: 'purple' }]], edges: [['s', 'h', 'res'], ['h', 'i', 'res'], ['i', 'o', 'res']], seq: true },
-    { nodes: [['a', null, 'kill task', 0, 0, { tone: 'red' }], ['b', null, '+latency', 2, 0, { tone: 'red' }], ['c', null, 'AZ loss', 4, 0, { tone: 'red' }], ['d', null, 'DNS fail', 1, 1.5, { tone: 'red' }], ['e', null, '429 throttles', 3, 1.5, { tone: 'red' }]] },
-    { nodes: [['t', 'r-users', 'team', 0, 0.8], ['g', null, 'game day', 2.6, 0.8, { tone: 'amber' }], ['r', null, 'runbooks + alerts\nverified', 5.2, 0.8, { tone: 'green' }]], edges: [['t', 'g', 'req'], ['g', 'r', 'res']] },
   ],
 };

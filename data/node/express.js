@@ -2,46 +2,6 @@ export default {
   title: 'Express & middleware',
   brain: `An Express app is an <b>airport security line</b>. Every passenger (request) walks through checkpoints in the order they were set up: ID check (auth), bag scan (validation), counter (rate limit), then the gate (route handler). Any checkpoint can send the passenger back (respond early) or wave them on (<code>next()</code>). If something goes wrong anywhere, the passenger is taken to <b>one special office</b> (the error middleware, with 4 arguments) that handles every problem the same way.`,
   resume: `At Publicis Sapient you built Express middleware for authentication, validation and consistent error responses, and Express APIs run through all your roles. Expect "walk me through the middleware chain", "how does error handling work in Express 5?" and "where do you put rate limiting?".`,
-  scene: {
-    nodes: [
-      { id: 'c', icon: 'r-mobileclient', label: 'Client', pos: [-6.4, 0], mpos: [-2.2, -7.6] },
-      { id: 'm1', text: 'helmet · cors\nrequest-id · logger', tone: 'grey', w: 1.6, pos: [-3.8, 0], size: 0.95, mpos: [0, -5.6] },
-      { id: 'm2', text: 'auth (JWT)', tone: 'amber', w: 1.2, pos: [-1.6, 0], size: 0.95, mpos: [0, -3.6] },
-      { id: 'm3', text: 'rate limit', tone: 'pink', w: 1.2, pos: [0.4, 0], size: 0.95, mpos: [0, -1.8] },
-      { id: 'm4', text: 'validate\n(zod schema)', tone: 'blue', w: 1.3, pos: [2.4, 0], size: 0.95, mpos: [0, 0] },
-      { id: 'h', text: 'route handler\nGET /orders/:id', tone: 'green', w: 1.6, pos: [4.8, 0], size: 1, mpos: [0, 1.9] },
-      { id: 'err', text: 'error middleware\n(err, req, res, next)', tone: 'red', w: 1.9, pos: [0.4, 2.8], size: 1, mpos: [2.3, -0.9] },
-      { id: 'redis', icon: 'r-redis', label: 'Redis', pos: [0.4, -2.6], mpos: [-2.6, -1.8] },
-      { id: 'db', icon: 'r-postgres', label: 'Postgres', pos: [4.8, -2.6], mpos: [-2.4, 3.6] },
-    ],
-    links: [['c', 'm1'], ['m1', 'm2'], ['m2', 'm3'], ['m3', 'm4'], ['m4', 'h'], ['m3', 'redis'], ['h', 'db'], ['m2', 'err', { dashed: true }], ['h', 'err', { dashed: true }]],
-    scenarios: [
-      {
-        name: 'Happy path',
-        steps: [
-          { text: 'The request enters the chain. Global middleware adds security headers, a request id and a logger.', flows: [{ from: 'c', to: 'm1', label: 'GET /orders/42' }] },
-          { text: 'Auth verifies the JWT and sets <code>req.user</code>; the rate limiter checks a Redis token bucket for that user.', flows: [{ from: 'm1', to: 'm2' }, { from: 'm2', to: 'm3', at: 0.9 }, { from: 'm3', to: 'redis', kind: 'data', at: 1.6 }] },
-          { text: 'Validation parses params/body with a schema, so the handler gets <b>typed, trusted input</b>.', flows: [{ from: 'm3', to: 'm4' }, { from: 'm4', to: 'h', at: 0.9 }] },
-          { text: 'The handler queries Postgres and sends JSON. Order matters: each middleware runs in the order it was registered.', flows: [{ from: 'h', to: 'db', kind: 'data' }, { from: 'db', to: 'h', kind: 'res', at: 1 }, { from: 'h', to: 'c', kind: 'res', label: '200 JSON', at: 1.8, bend: -1.2 }] },
-        ],
-      },
-      {
-        name: 'Short-circuit',
-        steps: [
-          { text: 'No token: auth responds 401 directly and doesn\'t call <code>next()</code> — the rest of the chain never runs.', flows: [{ from: 'c', to: 'm2', label: 'no token' }, { from: 'm2', to: 'c', kind: 'fail', label: '401', at: 1.2, bend: -1 }] },
-          { text: 'Over the limit: the rate limiter returns 429 with a <code>Retry-After</code> header — the database is protected.', flows: [{ from: 'm3', to: 'c', kind: 'fail', label: '429', bend: -1.2 }], badges: { m3: 'bucket empty' } },
-        ],
-      },
-      {
-        name: 'Async error',
-        steps: [
-          { text: 'The DB query rejects (connection lost). In <b>Express 5</b>, a rejected promise from an async handler is forwarded to the error middleware automatically.', flows: [{ from: 'db', to: 'h', kind: 'fail', label: 'ECONNRESET' }, { from: 'h', to: 'err', kind: 'fail', at: 1 }] },
-          { text: 'One place maps errors to responses: known <code>AppError</code>s to 4xx with a code, everything else to 500 with the request id — and logs the stack.', flows: [{ from: 'err', to: 'c', kind: 'res', label: '500 {code, requestId}', bend: 1.2 }] },
-          { text: 'In Express 4 the same throw would become an unhandled rejection (and crash) unless you wrapped handlers or used express-async-errors.', focus: ['err'] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Express 5', 'Stable since Oct 2024; requires Node 18+; rejected promises in handlers/middleware go to error middleware'],
     ['Path syntax (v5)', 'path-to-regexp v8: wildcards must be named (<code>/*splat</code>), no inline regex in strings'],
@@ -87,18 +47,5 @@ export default {
     { s: 'aws/apigateway', dir: 'in', how: 'Gateway in front of Express on Lambda/ECS', why: 'Auth, throttling, usage plans at the edge.' },
     { icon: 'cognito', name: 'Amazon Cognito', dir: 'in', how: 'JWT issued by Cognito, verified in auth middleware', why: 'Managed identity.' },
     { s: 'data/postgres', dir: 'out', how: 'Handlers → services → repositories', why: 'Keeps SQL out of routes.' },
-  ],
-  viz: [
-    { nodes: [['a', null, 'mw 1', 0, 0.8, { tone: 'grey' }], ['b', null, 'mw 2', 1.8, 0.8, { tone: 'amber' }], ['c', null, 'mw 3', 3.6, 0.8, { tone: 'blue' }], ['h', null, 'handler', 5.4, 0.8, { tone: 'green' }]],
-      edges: [['a', 'b', 'req', 'next()'], ['b', 'c', 'req', 'next()'], ['c', 'h', 'req', 'next()']], seq: true },
-    { nodes: [['app', null, 'app', 0, 0.8, { tone: 'purple' }], ['o', null, '/orders router', 3, 0, { tone: 'blue' }], ['u', null, '/users router', 3, 1.6, { tone: 'blue' }]],
-      edges: [['app', 'o', 'req'], ['app', 'u', 'req']] },
-    { nodes: [['h', null, 'async handler throws', 0, 0.8, { tone: 'red' }], ['e', null, '(err, req, res, next)', 3.2, 0.8, { tone: 'red' }], ['c', 'r-mobileclient', 'client', 5.8, 0.8]],
-      edges: [['h', 'e', 'fail', 'auto in v5'], ['e', 'c', 'res', '{code, requestId}']] },
-    { nodes: [['hl', null, 'helmet', 0, 0, { tone: 'grey' }], ['co', null, 'cors', 2, 0, { tone: 'grey' }], ['li', null, 'json limit', 4, 0, { tone: 'grey' }], ['ra', null, 'rate limit', 0, 1.5, { tone: 'pink' }], ['va', null, 'validate', 2, 1.5, { tone: 'blue' }], ['au', null, 'auth', 4, 1.5, { tone: 'amber' }]] },
-    { nodes: [['t', null, 'Jest test', 0, 0.8, { tone: 'green' }], ['s', null, 'supertest(app)', 2.6, 0.8, { tone: 'purple' }], ['a', null, 'full chain\n(no network)', 5.2, 0.8, { tone: 'blue' }]],
-      edges: [['t', 's', 'req'], ['s', 'a', 'req']] },
-    { nodes: [['m', null, 'request-id mw', 0, 0.8, { tone: 'grey' }], ['als', null, 'AsyncLocalStorage', 2.8, 0.8, { tone: 'purple' }], ['l', null, 'logger anywhere', 5.6, 0.8, { tone: 'green' }]],
-      edges: [['m', 'als', 'data'], ['als', 'l', 'data', 'requestId']] },
   ],
 };

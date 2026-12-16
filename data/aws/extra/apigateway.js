@@ -12,18 +12,4 @@ export default {
     { s: 'cloudwatch', dir: 'out', how: 'Access logs + metrics (Latency, 4XX, 5XX)', why: 'Monitor and alarm on API health; request IDs for debugging.' },
     { s: 'xray', dir: 'out', how: 'Tracing enabled on stage', why: 'Starts the trace that follows the request through your backend.' },
   ],
-  viz: [
-    { nodes: [['c', 'r-users', 'Clients', 0, 1], ['h', 'apigw', 'HTTP API', 2.6, 0, { tone: 'green' }], ['r', 'apigw', 'REST API', 2.6, 2, { tone: 'purple' }], ['f', 'lambda', 'Lambda', 5, 1]],
-      edges: [['c', 'h', 'req'], ['c', 'r', 'req'], ['h', 'f', 'req'], ['r', 'f', 'req']], notes: [[2.6, 0.95, 'cheaper · faster · JWT', 'green'], [2.6, 2.95, 'validation · keys · cache · WAF', 'purple']] },
-    { nodes: [['g', 'apigw', 'API Gateway', 0, 1.6], ['l', 'lambda', 'Lambda proxy', 3.2, 0], ['a', 'elb', 'HTTP / VPC link', 3.2, 1.05], ['q', 'sqs', 'SQS (AWS service)', 3.2, 2.1], ['s', 'stepfunctions', 'Step Functions', 3.2, 3.15]],
-      edges: [['g', 'l', 'req'], ['g', 'a', 'req'], ['g', 'q', 'msg'], ['g', 's', 'event']], seq: true, step: 0.5 },
-    { nodes: [['c', 'r-mobileclient', 'Client + token', 0, 1], ['g', 'apigw', 'Gateway', 2.2, 1], ['cg', 'cognito', 'JWT / Cognito', 4.6, 0], ['la', 'lambda', 'Lambda authorizer', 4.6, 1], ['iam', 'iam', 'IAM SigV4', 4.6, 2]],
-      edges: [['c', 'g', 'req'], ['g', 'cg', 'res', 'users'], ['g', 'la', 'res', 'custom'], ['g', 'iam', 'res', 'services']] },
-    { nodes: [['d', 'r-document', 'deployment v13', 0, 1], ['dev', null, 'stage: dev', 2.6, 0.1, { tone: 'blue' }], ['prod', null, 'prod (v12)', 2.6, 1.9, { tone: 'green' }], ['can', null, 'canary → v13', 5.2, 1.9, { tone: 'amber' }]],
-      edges: [['d', 'dev', 'data'], ['d', 'prod', 'data'], ['prod', 'can', 'req', '10%']], seq: true },
-    { nodes: [['u1', 'r-users', 'Global users', 0, 0], ['cf', 'cloudfront', 'AWS edge', 2.3, 0], ['g1', 'apigw', 'Edge-optimized', 4.6, 0], ['u2', 'r-users', 'Same-region callers', 0, 1.3], ['g2', 'apigw', 'Regional', 4.6, 1.3], ['v', 'vpc', 'Inside VPC', 0, 2.6], ['ep', 'r-apiendpoint', 'Interface endpoint', 2.3, 2.6], ['g3', 'apigw', 'Private', 4.6, 2.6]],
-      edges: [['u1', 'cf', 'req'], ['cf', 'g1', 'req'], ['u2', 'g2', 'req'], ['v', 'ep', 'req'], ['ep', 'g3', 'req']] },
-    { nodes: [['g', 'apigw', 'API Gateway', 0, 1], ['m', 'cloudwatch', 'Latency · 4XX · 5XX', 3, 0], ['l', 'r-amazoncloudwatchlogs', 'Access logs', 3, 1.1], ['x', 'xray', 'Traces', 3, 2.2]],
-      edges: [['g', 'm', 'log'], ['g', 'l', 'log'], ['g', 'x', 'log']], notes: [[5.3, 0.1, 'Latency − Integration'], [5.3, 0.4, 'Latency = gateway time']] },
-  ],
 };

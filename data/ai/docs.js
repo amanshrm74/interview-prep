@@ -2,37 +2,6 @@ export default {
   title: 'Document AI pipelines',
   brain: `Think of a <b>loan-processing office</b>. A <b>scanner clerk</b> turns paper into text and tables (OCR). A <b>sorter</b> labels each document (bank statement, salary slip, ID). A <b>data-entry expert</b> fills in the form fields (LLM extraction). A <b>checker</b> applies hard rules ("totals must add up", "dates valid"). Only <b>doubtful files</b> go to a senior officer (human review). Each step is a station on a <b>conveyor belt</b> (queue or workflow), so a jam at one station doesn't lose the paperwork.`,
   resume: `This is <b>your</b> project: the AI loan-document pipeline that cut manual review by about 40%. Be ready to whiteboard the architecture, explain where the LLM sits and where it doesn't, how confidence routes work to humans, how you measured accuracy, and how failures and retries are handled.`,
-  scene: {
-    nodes: [
-      { id: 'up', icon: 's3', label: 'Loan docs upload', pos: [-6.2, 0], mpos: [0, -8.8] },
-      { id: 'sf', icon: 'stepfunctions', label: 'Workflow', pos: [-3, 0], mpos: [0, -5.6] },
-      { id: 'ocr', icon: 'textract', label: 'OCR: text + tables + forms', pos: [-0.2, -2.4], mpos: [-2, -2.8] },
-      { id: 'llm', icon: 'bedrock', label: 'Classify + extract (schema)', pos: [-0.2, 2.4], mpos: [2, -2.8] },
-      { id: 'rules', text: 'validate\nschema · rules · cross-checks', tone: 'amber', w: 2.1, pos: [3, 0], size: 1, mpos: [0, -0.2] },
-      { id: 'hr', icon: 'r-users', label: 'Human review queue', pos: [6, 2.2], mpos: [1.9, 2.6] },
-      { id: 'db', icon: 'r-postgres', label: 'Loan system', pos: [6, -2.2], mpos: [-1.9, 2.6] },
-    ],
-    links: [['up', 'sf'], ['sf', 'ocr'], ['sf', 'llm'], ['ocr', 'llm'], ['llm', 'rules'], ['rules', 'db'], ['rules', 'hr'], ['hr', 'db', { dashed: true }]],
-    scenarios: [
-      {
-        name: 'Straight-through',
-        steps: [
-          { text: 'An applicant uploads a salary slip and bank statements. The S3 event starts a <b>Step Functions</b> execution per document (retries, timeouts, audit trail built in).', flows: [{ from: 'up', to: 'sf', kind: 'event' }] },
-          { text: '<b>OCR</b> (Textract) extracts text, key-value pairs and tables with confidence scores — the LLM works on text, not pixels guessing.', flows: [{ from: 'sf', to: 'ocr' }, { from: 'ocr', to: 'llm', kind: 'data', at: 0.9 }] },
-          { text: 'The LLM <b>classifies</b> the document and <b>extracts</b> fields into a strict schema, with evidence (the source line) per field.', flows: [{ from: 'sf', to: 'llm' }, { from: 'llm', to: 'rules', kind: 'data', at: 0.9 }] },
-          { text: 'Deterministic checks pass (net pay ≤ gross, employer matches statement credits, dates valid) and confidence is high → written to the loan system automatically.', flows: [{ from: 'rules', to: 'db', kind: 'res', label: 'auto-approved fields' }], badges: { rules: 'all checks ✓' } },
-        ],
-      },
-      {
-        name: 'Route to human',
-        steps: [
-          { text: 'A blurry scan: OCR confidence is low and the extracted salary doesn\'t match the bank credits.', flows: [{ from: 'ocr', to: 'llm', kind: 'fail', label: 'low confidence' }, { from: 'llm', to: 'rules', kind: 'fail', at: 0.8 }], badges: { rules: '!mismatch' } },
-          { text: 'The document goes to the <b>review queue</b> with fields pre-filled and the evidence highlighted — the reviewer fixes one field instead of typing everything.', flows: [{ from: 'rules', to: 'hr', kind: 'msg' }] },
-          { text: 'Reviewer corrections are saved as <b>labelled data</b> — feeding the eval set and prompt improvements. That loop is how manual review dropped ~40%.', flows: [{ from: 'hr', to: 'db', kind: 'res', label: 'corrected' }] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['OCR', 'Amazon Textract: text, forms (key-value), tables, queries, confidence scores'],
     ['Orchestration', 'Step Functions (retries, Map for pages/docs) or SQS + Lambda workers'],
@@ -77,12 +46,5 @@ export default {
     { s: 'node/tsruntime', dir: 'out', how: 'zod validation of extracted JSON', why: 'Never trust model output.' },
     { s: 'evals', dir: 'out', how: 'Reviewer corrections → labelled set', why: 'Measure and improve.' },
     { s: 'reliability/idempotency', dir: 'in', how: 'Idempotent steps keyed by document id', why: 'Safe retries.' },
-  ],
-  viz: [
-    { nodes: [['i', 's3', 'ingest', 0, 0.8], ['o', 'textract', 'OCR', 1.6, 0.8], ['c', 'bedrock', 'classify/extract', 3.2, 0.8], ['v', null, 'validate', 4.8, 0.8, { tone: 'amber' }], ['r', null, 'route', 6.2, 0.8, { tone: 'green' }]], edges: [['i', 'o', 'data'], ['o', 'c', 'data'], ['c', 'v', 'data'], ['v', 'r', 'res']], seq: true },
-    { nodes: [['c', null, 'code: sums · dates · IDs', 0, 0.8, { tone: 'blue' }], ['l', null, 'LLM: messy layouts · language', 3.6, 0.8, { tone: 'purple' }]] },
-    { nodes: [['h', null, 'high confidence', 0, 0, { tone: 'green' }], ['l', null, 'low / mismatch', 0, 1.6, { tone: 'red' }], ['a', 'r-postgres', 'auto', 3, 0], ['r', 'r-users', 'review', 3, 1.6]], edges: [['h', 'a', 'res'], ['l', 'r', 'msg']] },
-    { nodes: [['f', null, 'field precision/recall', 0, 0, { tone: 'blue' }], ['s', null, 'straight-through %', 3, 0, { tone: 'green' }], ['t', null, 'review minutes/doc', 0, 1.5, { tone: 'amber' }], ['c', null, '₹ per doc', 3, 1.5, { tone: 'purple' }]] },
-    { nodes: [['q', 'sqs', 'burst of 5k docs', 0, 0.8], ['m', 'stepfunctions', 'Map (concurrency 20)', 2.8, 0.8], ['d', null, 'DLQ for failures', 5.6, 0.8, { tone: 'red' }]], edges: [['q', 'm', 'msg'], ['m', 'd', 'fail']] },
   ],
 };

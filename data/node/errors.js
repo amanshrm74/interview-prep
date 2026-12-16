@@ -2,45 +2,6 @@ export default {
   title: 'Error handling & resilience',
   brain: `Think of errors as <b>two kinds of trouble</b>.<br><b>Expected trouble</b> (operational errors) is the customer's card being declined or the supplier being late. You have a plan for those: retry, fall back, or tell the user politely.<br><b>Bugs</b> (programmer errors) are the kitchen being on fire. You don't keep cooking. You log, leave the building cleanly (crash), and let the manager (ECS, Kubernetes, Lambda) open a fresh kitchen.<br><b>Resilience</b> is the set of habits that stops one late supplier from closing the restaurant: timeouts, retries with backoff, circuit breakers and graceful shutdown.`,
   resume: `Your Lambda+SQS migration, the GDPR idempotent deletion of 1M+ requests, and PagerDuty on-call all come down to this topic: retries need idempotency, poison messages need DLQs, and deploys need graceful shutdown. Expect "what happens to in-flight requests when your pod is replaced?"`,
-  scene: {
-    nodes: [
-      { id: 'api', text: 'Node service', tone: 'amber', w: 1.4, pos: [-4.6, 0], size: 1.1, mpos: [0, -6.6] },
-      { id: 'to', text: 'timeout 2 s', tone: 'blue', w: 1.2, pos: [-1.8, -1.4], size: 0.9, mpos: [0, -4.2] },
-      { id: 'rt', text: 'retry ×3\nbackoff + jitter', tone: 'purple', w: 1.5, pos: [0.8, -1.4], size: 0.95, mpos: [0, -2] },
-      { id: 'cb', text: 'circuit breaker\nclosed → open', tone: 'pink', w: 1.5, pos: [3.4, -1.4], size: 0.95, mpos: [0, 0.4] },
-      { id: 'pay', icon: 'r-internet', label: 'Payments API', pos: [6, -1.4], size: 1.1, mpos: [-1.8, 3] },
-      { id: 'fb', text: 'fallback\n(cached / degraded)', tone: 'green', w: 1.5, pos: [3.4, 1.4], size: 0.95, mpos: [1.8, 3] },
-      { id: 'ecs', icon: 'ecs', label: 'ECS / k8s', pos: [-4.6, 3], mpos: [2.6, -6.6] },
-      { id: 'lb', icon: 'elb', label: 'ALB', pos: [-4.6, -3], mpos: [-2.6, -6.6] },
-    ],
-    links: [['api', 'to'], ['to', 'rt'], ['rt', 'cb'], ['cb', 'pay'], ['cb', 'fb'], ['ecs', 'api'], ['lb', 'api']],
-    scenarios: [
-      {
-        name: 'Transient failure',
-        steps: [
-          { text: 'A call to the payments API is wrapped: timeout → retry → circuit breaker.', flows: [{ from: 'api', to: 'to' }, { from: 'to', to: 'rt', at: 0.8 }, { from: 'rt', to: 'cb', at: 1.6 }, { from: 'cb', to: 'pay', at: 2.4 }] },
-          { text: 'It returns 503. That\'s retryable: wait 100 ms, then 200, then 400 (+ random jitter so all clients don\'t retry in sync).', flows: [{ from: 'pay', to: 'rt', kind: 'fail', label: '503' }, { from: 'rt', to: 'pay', count: 2, gap: 0.7, at: 1 }] },
-          { text: 'Second retry succeeds. Retries are only safe because the request carries an <b>Idempotency-Key</b> — the provider won\'t charge twice.', flows: [{ from: 'pay', to: 'api', kind: 'res', label: '200', bend: -1 }] },
-        ],
-      },
-      {
-        name: 'Dependency down',
-        steps: [
-          { text: 'The payments API is completely down. Every request waits for its timeout and retries — threads of work pile up, latency explodes.', flows: [{ from: 'cb', to: 'pay', kind: 'fail', count: 4, gap: 0.2 }] },
-          { text: 'After a failure threshold the <b>circuit opens</b>: calls fail fast without touching the API.', badges: { cb: '!OPEN' }, flows: [{ from: 'rt', to: 'cb', kind: 'fail', label: 'fail fast' }] },
-          { text: 'Serve a <b>fallback</b>: "payment pending" status, cached data, or queue the work for later. After a cool-down, half-open lets a test request through.', flows: [{ from: 'cb', to: 'fb', kind: 'res' }, { from: 'fb', to: 'api', kind: 'res', bend: 1, at: 1 }] },
-        ],
-      },
-      {
-        name: 'Graceful shutdown',
-        steps: [
-          { text: 'A deploy replaces the task. ECS sends <b>SIGTERM</b> and waits (stopTimeout, default 30 s) before SIGKILL.', flows: [{ from: 'ecs', to: 'api', kind: 'event', label: 'SIGTERM' }] },
-          { text: 'The service fails its readiness check and the ALB deregisters it — no new requests arrive (deregistration delay).', flows: [{ from: 'lb', to: 'api', kind: 'fail', label: 'stop routing' }], badges: { api: 'draining' } },
-          { text: '<code>server.close()</code> lets in-flight requests finish, stops queue consumers, then closes DB pools and Redis, and exits 0. No dropped requests, no half-written data.', flows: [{ from: 'api', to: 'ecs', kind: 'res', label: 'exit 0' }] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Unhandled rejection', 'Crashes the process by default (Node 15+)'],
     ['uncaughtException', 'Process state is unknown — log, flush, exit(1); never "continue"'],
@@ -88,18 +49,5 @@ export default {
     { s: 'aws/xray', dir: 'out', how: 'Traces show which dependency failed', why: 'Faster root cause.' },
     { s: 'data/transactions', dir: 'out', how: 'Roll back on failure; idempotency table', why: 'Consistent data after partial failures.' },
     { icon: 'r-gear', name: 'PagerDuty / Datadog', dir: 'out', how: 'Alerts on error rate & latency', why: 'Humans are paged for real problems.' },
-  ],
-  viz: [
-    { nodes: [['o', null, 'operational\ntimeout · 404 · invalid input', 0, 0.8, { tone: 'amber' }], ['p', null, 'programmer\nTypeError · bad state', 3.6, 0.8, { tone: 'red' }]], notes: [[0, 2, 'handle'], [3.6, 2, 'crash & restart', 'red']] },
-    { nodes: [['l', null, 'ECONNRESET', 0, 0.8, { tone: 'grey' }], ['d', null, 'DbError\n{ cause }', 2.4, 0.8, { tone: 'purple' }], ['a', null, 'ServiceUnavailable\nstatus 503', 4.8, 0.8, { tone: 'red' }]],
-      edges: [['l', 'd', 'fail', 'wrap'], ['d', 'a', 'fail', 'wrap']] },
-    { nodes: [['c', null, 'call', 0, 0.8, { tone: 'blue' }], ['d', null, 'deadline 2 s', 2.6, 0.8, { tone: 'amber' }], ['x', 'r-internet', 'dependency', 5, 0.8]],
-      edges: [['c', 'd', 'req'], ['d', 'x', 'req'], ['d', 'c', 'fail', 'abort', { curve: 0.4 }]] },
-    { nodes: [['a', null, 'try', 0, 0.8, { tone: 'blue' }], ['b', null, '+100 ms', 1.8, 0.8, { tone: 'purple' }], ['c', null, '+200 ms', 3.6, 0.8, { tone: 'purple' }], ['d', null, '+400 ms ± jitter', 5.4, 0.8, { tone: 'purple' }]],
-      edges: [['a', 'b', 'fail'], ['b', 'c', 'fail'], ['c', 'd', 'fail']], seq: true },
-    { nodes: [['cl', null, 'closed', 0, 0.8, { tone: 'green' }], ['op', null, 'open', 2.6, 0.8, { tone: 'red' }], ['hf', null, 'half-open', 5.2, 0.8, { tone: 'amber' }]],
-      edges: [['cl', 'op', 'fail', 'N failures'], ['op', 'hf', 'event', 'cool-down'], ['hf', 'cl', 'res', 'probe ok', { curve: 0.35 }]] },
-    { nodes: [['s', null, 'SIGTERM', 0, 0.8, { tone: 'red' }], ['u', null, 'unready +\nserver.close()', 2.2, 0.8, { tone: 'amber' }], ['f', null, 'finish in-flight', 4.4, 0.8, { tone: 'blue' }], ['x', null, 'close pools,\nexit 0', 6.6, 0.8, { tone: 'green' }]],
-      edges: [['s', 'u', 'event'], ['u', 'f', 'res'], ['f', 'x', 'res']], seq: true },
   ],
 };

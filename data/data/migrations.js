@@ -2,46 +2,6 @@ export default {
   title: 'Zero-downtime migrations',
   brain: `Picture <b>renovating a restaurant kitchen while it stays open</b>. You don't knock down the old stove first. You <b>install the new one next to it</b> (expand), let cooks use both while you move the ingredients over in small batches (<b>backfill</b>), switch everyone to the new stove, and only then <b>remove the old one</b> (contract). And you never block the kitchen door for more than a moment (<b>lock_timeout</b>).`,
   resume: `Your <b>phased cutover</b> from a poller to Lambda + SQS used the same expand → migrate → switch → remove mindset. Schema changes on live tables with 100K+ users (EPAM) need it too. Interviewers love "rename a column without downtime" and "add an index to a 500M-row table".`,
-  scene: {
-    nodes: [
-      { id: 'v1', text: 'App v1\nreads/writes phone', tone: 'grey', w: 1.6, pos: [-5.6, -1.8], size: 1.05 },
-      { id: 'v2', text: 'App v2\nwrites both, reads new', tone: 'green', w: 1.7, pos: [-5.6, 1.8], size: 1.05 },
-      { id: 'db', icon: 'r-postgres', label: 'customers table', pos: [-1.6, 0] },
-      { id: 'old', text: 'phone (old)', tone: 'amber', w: 1.3, pos: [2.4, -1.8], size: 0.95 },
-      { id: 'new', text: 'phone_e164 (new)', tone: 'green', w: 1.5, pos: [2.4, 1.8], size: 0.95 },
-      { id: 'bf', icon: 'lambda', label: 'Backfill job (batches)', pos: [5.6, 0] },
-      { id: 'q', text: 'lock queue', tone: 'red', w: 1.2, pos: [-1.6, -3.3], size: 0.85 },
-    ],
-    links: [['v1', 'db'], ['v2', 'db'], ['db', 'old'], ['db', 'new'], ['bf', 'old'], ['bf', 'new'], ['db', 'q']],
-    scenarios: [
-      {
-        name: 'Expand → contract',
-        steps: [
-          { text: '<b>Expand</b>: <code>ALTER TABLE customers ADD COLUMN phone_e164 text</code> — nullable, no default rewrite → metadata-only, instant.', flows: [{ from: 'db', to: 'new', kind: 'data', label: 'ADD COLUMN (nullable)' }] },
-          { text: 'Deploy <b>App v2</b>: writes both columns, still reads old. v1 and v2 run side by side during the rolling deploy without errors.', flows: [{ from: 'v2', to: 'db', kind: 'data', label: 'write both' }, { from: 'db', to: 'old', kind: 'data', at: 1.2 }, { from: 'db', to: 'new', kind: 'data', at: 1.2 }, { from: 'v1', to: 'db', kind: 'data', label: 'write old', at: 0.4 }] },
-          { text: '<b>Backfill</b> existing rows in small batches (e.g. 5,000 rows per transaction, with pauses) so locks stay short and replicas keep up.', flows: [{ from: 'bf', to: 'old', label: 'read batch' }, { from: 'bf', to: 'new', kind: 'data', label: 'UPDATE … LIMIT', at: 1, count: 3, gap: 0.4 }] },
-          { text: 'Switch reads to the new column, then stop writing the old one. <b>Contract</b> in a later release: drop <code>phone</code> once nothing uses it.', flows: [{ from: 'db', to: 'old', kind: 'fail', label: 'DROP (later)' }] },
-        ],
-      },
-      {
-        name: 'Lock queue outage',
-        steps: [
-          { text: 'A 10-minute analytics query is reading <code>customers</code>.', flows: [{ from: 'v1', to: 'db', label: 'long SELECT' }] },
-          { text: 'The migration runs <code>ALTER TABLE …</code>, which needs <b>ACCESS EXCLUSIVE</b>. It can\'t get it, so it <b>waits in the lock queue</b>.', flows: [{ from: 'db', to: 'q', kind: 'fail', label: 'ALTER waiting' }] },
-          { text: 'Every new query on customers now queues <b>behind the waiting ALTER</b> — the table is effectively down although the ALTER itself would take milliseconds.', flows: [{ from: 'v2', to: 'db', kind: 'fail', label: 'blocked', count: 3, gap: 0.3 }], badges: { q: '!everyone waits' } },
-          { text: 'Fix: <code>SET lock_timeout = \'3s\'</code> before DDL and retry with backoff; run DDL off-peak; kill or avoid long queries on the primary.', flows: [{ from: 'q', to: 'db', kind: 'res', label: 'timeout → retry' }] },
-        ],
-      },
-      {
-        name: 'Big index safely',
-        steps: [
-          { text: 'Plain <code>CREATE INDEX</code> on a 500M-row table blocks <b>writes</b> for the whole build (minutes to hours).', flows: [{ from: 'v2', to: 'db', kind: 'fail', label: 'INSERT blocked' }] },
-          { text: '<code>CREATE INDEX CONCURRENTLY</code> builds while writes continue (two table passes). It can\'t run inside a transaction block.', flows: [{ from: 'db', to: 'new', kind: 'res', label: 'CONCURRENTLY' }] },
-          { text: 'If it fails, it leaves an <b>INVALID</b> index — check <code>pg_index.indisvalid</code>, drop it and retry. Same idea for constraints: add <code>NOT VALID</code>, then <code>VALIDATE CONSTRAINT</code> separately.', focus: ['db'], badges: { db: 'check INVALID' } },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Instant operations', 'ADD COLUMN nullable; ADD COLUMN with constant default (PG 11+); DROP COLUMN (metadata only)'],
     ['Rewrites the table', 'Changing a column type (most cases), adding a volatile default, VACUUM FULL'],
@@ -88,19 +48,5 @@ export default {
     { s: 'pooling', dir: 'in', how: 'Direct connection (not transaction pooler)', why: 'DDL and session settings need a real session.' },
     { s: 'aws/stepfunctions', dir: 'in', how: 'Orchestrated, resumable backfill jobs', why: 'Batch, pause, retry long data migrations.' },
     { icon: 'dms', name: 'AWS DMS', dir: 'out', how: 'Full load + CDC', why: 'Move data between databases with minimal downtime.' },
-  ],
-  viz: [
-    { nodes: [['e', null, 'EXPAND\nadd new', 0, 0, { tone: 'green' }], ['d', null, 'DUAL WRITE', 2.4, 0, { tone: 'blue' }], ['b', null, 'BACKFILL', 4.8, 0, { tone: 'amber' }], ['s', null, 'SWITCH READS', 4.8, 1.5, { tone: 'purple' }], ['c', null, 'CONTRACT\ndrop old', 2.4, 1.5, { tone: 'red' }]],
-      edges: [['e', 'd', 'res'], ['d', 'b', 'res'], ['b', 's', 'res'], ['s', 'c', 'res']], seq: true, step: 0.7 },
-    { nodes: [['j', 'lambda', 'backfill job', 0, 0.8], ['b1', null, 'ids 1–5k', 2.8, 0, { tone: 'green' }], ['b2', null, 'ids 5k–10k', 2.8, 0.8, { tone: 'green' }], ['b3', null, 'ids 10k–15k', 2.8, 1.6, { tone: 'grey' }]],
-      edges: [['j', 'b1', 'data'], ['j', 'b2', 'data'], ['j', 'b3', 'data']], seq: true, notes: [[5.2, 0.85, 'commit · sleep · resume']] },
-    { nodes: [['m', null, 'SET lock_timeout = 3s\nALTER TABLE …', 0, 0.8, { tone: 'amber' }], ['ok', null, 'got lock → done', 3.4, 0, { tone: 'green' }], ['r', null, 'timeout → retry later', 3.4, 1.6, { tone: 'red' }]],
-      edges: [['m', 'ok', 'res'], ['m', 'r', 'fail']] },
-    { nodes: [['a', null, 'phone', 0, 0, { tone: 'amber' }], ['b', null, 'phone + phone_e164', 3.2, 0, { tone: 'blue' }], ['c', null, 'phone_e164', 3.2, 1.5, { tone: 'green' }]],
-      edges: [['a', 'b', 'res', 'release 1'], ['b', 'c', 'res', 'release 3']], notes: [[0.4, 1.5, 'never rename in one step']] },
-    { nodes: [['g', 'r-document', 'migrations/0042.sql', 0, 0.8], ['ci', 'codepipeline', 'CI step', 2.8, 0.8], ['db', 'r-postgres', 'direct conn', 5.4, 0.8]],
-      edges: [['g', 'ci', 'data'], ['ci', 'db', 'req', 'migrate']], seq: true },
-    { nodes: [['s', null, 'schema change\n(seconds)', 0, 0.8, { tone: 'green' }], ['d', null, 'data backfill\n(hours, job)', 3.2, 0.8, { tone: 'amber' }]],
-      edges: [['s', 'd', 'res', 'separate']] },
   ],
 };

@@ -2,54 +2,6 @@ export default {
   title: 'Locking & concurrency',
   brain: `Picture a <b>tool crib in a hospital</b>. To take a surgical tray you sign it out: a <b>row lock</b>. The next technician who wants the same tray has to wait in line. If two technicians each hold one tray and wait for the other's, nobody moves: a <b>deadlock</b>, and the supervisor sends one of them back to start over. A smarter technician just takes the <b>next free tray</b> instead of queueing (SKIP LOCKED). Or they don't sign anything out, and only check at return time that nobody else changed the tray (<b>optimistic locking</b>).`,
   resume: `Pivot Smartflow tracked surgical instruments with barcodes: check-out, sterilisation cycles, counts. Two scans of the same tray at once is a classic concurrency bug. Show how you'd prevent double-assignment with <code>FOR UPDATE</code> or a version column, and how background workers can share a job table safely with <code>SKIP LOCKED</code>.`,
-  scene: {
-    nodes: [
-      { id: 'a', text: 'Worker A', tone: 'blue', pos: [-5.6, -1.8], size: 1.1 },
-      { id: 'b', text: 'Worker B', tone: 'purple', pos: [-5.6, 1.8], size: 1.1 },
-      { id: 'db', icon: 'r-postgres', label: 'PostgreSQL', pos: [-2, 0] },
-      { id: 'r1', text: 'tray #42\nAVAILABLE', tone: 'green', w: 1.3, pos: [2, -2.4], size: 1.05 },
-      { id: 'r2', text: 'tray #43\nAVAILABLE', tone: 'green', w: 1.3, pos: [2, 0], size: 1.05 },
-      { id: 'r3', text: 'tray #44\nAVAILABLE', tone: 'green', w: 1.3, pos: [2, 2.4], size: 1.05 },
-      { id: 'dd', text: 'deadlock\ndetector', tone: 'red', w: 1.2, pos: [5.4, 0], size: 1 },
-    ],
-    links: [['a', 'db'], ['b', 'db'], ['db', 'r1'], ['db', 'r2'], ['db', 'r3'], ['dd', 'r1'], ['dd', 'r2']],
-    scenarios: [
-      {
-        name: 'Row lock wait',
-        steps: [
-          { text: 'Worker A: <code>BEGIN; SELECT * FROM trays WHERE id = 42 FOR UPDATE</code> — takes a <b>row lock</b> on tray 42.', flows: [{ from: 'a', to: 'db', label: 'FOR UPDATE #42' }, { from: 'db', to: 'r1', at: 1.2 }], badges: { r1: 'locked by A' } },
-          { text: 'Worker B wants the same tray. Its <code>FOR UPDATE</code> <b>waits</b> until A finishes. Plain SELECTs from others are <b>not blocked</b> (MVCC).', flows: [{ from: 'b', to: 'db', label: 'FOR UPDATE #42' }], badges: { b: 'waiting…' } },
-          { text: 'A sets status = CHECKED_OUT and commits; the lock is released.', flows: [{ from: 'a', to: 'db', kind: 'res', label: 'COMMIT' }], badges: { r1: 'CHECKED_OUT' } },
-          { text: 'B now gets the lock and <b>sees the new status</b>, so it refuses to assign the tray twice. Locks are held until the end of the transaction — keep them short.', flows: [{ from: 'db', to: 'b', kind: 'fail', label: 'already checked out' }] },
-        ],
-      },
-      {
-        name: 'Deadlock',
-        steps: [
-          { text: 'A locks tray 42; B locks tray 43.', flows: [{ from: 'db', to: 'r1', label: 'A' }, { from: 'db', to: 'r2', label: 'B', at: 0.4 }], badges: { r1: 'A', r2: 'B' } },
-          { text: 'A now needs 43 (held by B); B needs 42 (held by A). Each waits for the other forever.', flows: [{ from: 'a', to: 'db', kind: 'fail', label: 'wants #43' }, { from: 'b', to: 'db', kind: 'fail', label: 'wants #42', at: 0.4 }] },
-          { text: 'After <code>deadlock_timeout</code> (1 s default) PostgreSQL checks for cycles and <b>aborts one transaction</b>: "deadlock detected". The other continues.', flows: [{ from: 'dd', to: 'r2', kind: 'fail', label: 'abort B' }], badges: { b: '!40P01 deadlock' } },
-          { text: 'Fix: always lock rows in a <b>consistent order</b> (<code>ORDER BY id FOR UPDATE</code>), keep transactions short, retry on 40P01.', focus: ['db'] },
-        ],
-      },
-      {
-        name: 'SKIP LOCKED queue',
-        steps: [
-          { text: 'A jobs table used as a work queue. Worker A: <code>SELECT … WHERE status = \'PENDING\' ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED</code>.', flows: [{ from: 'a', to: 'db' }, { from: 'db', to: 'r1', at: 1.2, label: 'A takes #42' }], badges: { r1: 'A' } },
-          { text: 'Worker B runs the same query. Instead of waiting on #42, it <b>skips locked rows</b> and takes #43.', flows: [{ from: 'b', to: 'db' }, { from: 'db', to: 'r2', at: 1.2, label: 'B takes #43' }], badges: { r1: 'A', r2: 'B' } },
-          { text: 'Workers never block each other and never take the same job. Good for moderate volumes; for high volume or fan-out prefer SQS.', flows: [{ from: 'db', to: 'r3', kind: 'res', label: 'next free' }] },
-        ],
-      },
-      {
-        name: 'Optimistic locking',
-        steps: [
-          { text: 'No lock at read time. Both workers read tray 44 with <code>version = 7</code>.', flows: [{ from: 'db', to: 'a', kind: 'res', label: 'v7' }, { from: 'db', to: 'b', kind: 'res', label: 'v7' }] },
-          { text: 'A writes: <code>UPDATE trays SET status = …, version = 8 WHERE id = 44 AND version = 7</code> → 1 row updated.', flows: [{ from: 'a', to: 'db', kind: 'data' }, { from: 'db', to: 'r3', kind: 'res', at: 1.2, label: 'v8' }] },
-          { text: 'B\'s identical update matches <b>0 rows</b> (version is now 8). B reloads and retries or shows "someone else updated this". Great for low-contention edits and HTTP ETags.', flows: [{ from: 'b', to: 'db', kind: 'fail', label: '0 rows' }] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Row lock modes', 'FOR UPDATE, FOR NO KEY UPDATE, FOR SHARE, FOR KEY SHARE'],
     ['deadlock_timeout', '1 s default before the deadlock check runs'],
@@ -96,19 +48,5 @@ export default {
     { s: 'aws/sqs', dir: 'out', how: 'Move job queues to SQS at scale', why: 'Visibility timeout replaces SKIP LOCKED with no DB load.' },
     { s: 'redis', dir: 'both', how: 'Distributed lock (SET NX PX + token)', why: 'Locks across services without the DB — with caveats (expiry, fencing tokens).' },
     { s: 'aws/dynamodb', dir: 'both', how: 'Conditional writes', why: 'Optimistic locking pattern in DynamoDB.' },
-  ],
-  viz: [
-    { nodes: [['r', 'r-user', 'Reader', 0, 0], ['w', 'r-user', 'Writer', 0, 1.7], ['row', null, 'row #42', 3, 0.85, { tone: 'amber' }], ['w2', 'r-user', 'Writer 2', 6, 0.85]],
-      edges: [['r', 'row', 'res', 'snapshot, no lock'], ['w', 'row', 'data', 'row lock'], ['w2', 'row', 'fail', 'waits']] },
-    { nodes: [['a', null, 'BEGIN\nFOR UPDATE #42', 0, 0.8, { tone: 'blue' }], ['c', null, 'check status\nupdate', 2.8, 0.8, { tone: 'amber' }], ['e', null, 'COMMIT\n(unlock)', 5.4, 0.8, { tone: 'green' }]],
-      edges: [['a', 'c', 'req'], ['c', 'e', 'res']], seq: true, notes: [[2.8, 1.75, 'hold for ms, not seconds', 'amber']] },
-    { nodes: [['a', null, 'read v7', 0, 0, { tone: 'blue' }], ['u', null, 'UPDATE … WHERE version = 7', 3, 0, { tone: 'amber' }], ['ok', null, '1 row ✓', 6, -0.5, { tone: 'green' }], ['no', null, '0 rows → retry', 6, 0.6, { tone: 'red' }]],
-      edges: [['a', 'u', 'req'], ['u', 'ok', 'res'], ['u', 'no', 'fail']] },
-    { nodes: [['a', null, 'Tx A\nholds #42', 0, 0, { tone: 'blue' }], ['b', null, 'Tx B\nholds #43', 3.6, 0, { tone: 'purple' }], ['x', null, 'abort one (40P01)', 1.8, 1.6, { tone: 'red' }]],
-      edges: [['a', 'b', 'fail', 'wants #43', { curve: 0.6 }], ['b', 'a', 'fail', 'wants #42', { curve: 0.6 }]], notes: [[1.8, 2.4, 'cycle → detector picks a victim']] },
-    { nodes: [['j1', 'lambda', 'cron instance 1', 0, 0], ['j2', 'lambda', 'cron instance 2', 0, 1.7], ['l', null, 'pg_advisory_xact_lock(42)', 3.2, 0.85, { tone: 'purple' }]],
-      edges: [['j1', 'l', 'res', 'acquired'], ['j2', 'l', 'fail', 'busy → skip']] },
-    { nodes: [['q', null, 'long SELECT (5 min)', 0, 0, { tone: 'grey' }], ['ddl', null, 'ALTER TABLE\nwaits for lock', 3, 0, { tone: 'red' }], ['u', 'r-users', 'every new query', 3, 1.6]],
-      edges: [['q', 'ddl', 'fail', 'blocks'], ['u', 'ddl', 'fail', 'queued behind']], notes: [[0.2, 1.6, 'SET lock_timeout = 3s', 'green']] },
   ],
 };

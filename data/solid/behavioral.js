@@ -2,36 +2,6 @@ export default {
   title: 'Behavioral patterns',
   brain: `Behavioral patterns are about <b>who decides what to do, and when</b>.<br><b>Strategy</b>: same goal, interchangeable methods. Get to the airport by cab, metro or bike, picked at runtime.<br><b>Command</b>: write the request on a ticket so it can be queued, retried, logged or undone.<br><b>State</b>: an order behaves differently when Placed, Paid, Shipped or Cancelled. Each state knows its own allowed moves.<br><b>Template Method</b>: a fixed recipe with blanks to fill in. "Process document: load → <i>extract (varies)</i> → validate → save."`,
   resume: `Pricing and discount rules (Strategy), background jobs on SQS and undoable admin actions (Command), order and instrument-tray lifecycles in Pivot Smartflow (State), and per-document-type pipelines in the loan project (Template Method). Expect "Strategy vs State?" and "model an order lifecycle".`,
-  scene: {
-    nodes: [
-      { id: 'ctx', text: 'Order\nstate = Paid', tone: 'purple', w: 1.4, pos: [-5.4, 0], size: 1.1, mpos: [0, -7.6] },
-      { id: 'placed', text: 'Placed', tone: 'grey', w: 1.1, pos: [-2, -2.6], size: 0.9, mpos: [-2.3, -4.6] },
-      { id: 'paid', text: 'Paid', tone: 'blue', w: 1, pos: [-2, 0], size: 0.9, mpos: [0, -4.6] },
-      { id: 'shipped', text: 'Shipped', tone: 'green', w: 1.1, pos: [-2, 2.6], size: 0.9, mpos: [2.3, -4.6] },
-      { id: 'strat', text: 'DiscountStrategy\nfestival · loyalty · none', tone: 'amber', w: 2.2, pos: [2, -1.6], size: 0.95, mpos: [-1.4, -1.4] },
-      { id: 'cmd', text: 'Command\n{ type: "Refund", orderId }', tone: 'pink', w: 2.2, pos: [2, 1.8], size: 0.95, mpos: [1.4, 1] },
-      { id: 'q', icon: 'sqs', label: 'Queue / audit log', pos: [5.6, 1.8], mpos: [0, 3.8] },
-    ],
-    links: [['ctx', 'placed'], ['ctx', 'paid'], ['ctx', 'shipped'], ['ctx', 'strat'], ['ctx', 'cmd'], ['cmd', 'q']],
-    scenarios: [
-      {
-        name: 'State',
-        steps: [
-          { text: 'Without State: <code>if (status === "PAID" &amp;&amp; …)</code> checks scattered in every method; someone ships a cancelled order.', flows: [{ from: 'ctx', to: 'shipped', kind: 'fail', label: 'ship() from Cancelled?' }] },
-          { text: 'With a <b>state machine</b>: each state defines allowed transitions — Placed → Paid → Shipped; Paid → Cancelled (with refund).', flows: [{ from: 'placed', to: 'paid', kind: 'res', label: 'pay' }, { from: 'paid', to: 'shipped', kind: 'res', label: 'ship', at: 0.9 }] },
-          { text: 'Illegal transitions are rejected in one place; adding "Returned" adds a state, not ten new ifs. Persist state + version for concurrency.', flows: [{ from: 'shipped', to: 'placed', kind: 'fail', label: 'illegal' }], badges: { ctx: 'guarded' } },
-        ],
-      },
-      {
-        name: 'Strategy & Command',
-        steps: [
-          { text: '<b>Strategy</b>: the order\'s total uses a DiscountStrategy chosen at runtime (festival sale, loyalty tier). New promotion = new strategy class.', flows: [{ from: 'ctx', to: 'strat', kind: 'req' }, { from: 'strat', to: 'ctx', kind: 'res', label: '−₹50', at: 0.8 }] },
-          { text: '<b>Command</b>: "refund order 42" becomes a serialisable object — it can be queued, retried, audited and processed idempotently by a worker.', flows: [{ from: 'ctx', to: 'cmd', kind: 'msg' }, { from: 'cmd', to: 'q', kind: 'msg', at: 0.8 }] },
-          { text: 'Commands with an <code>undo()</code> power admin "undo" or compensations in sagas.', focus: ['cmd'] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Strategy', 'Interchangeable algorithms behind one interface, chosen at runtime'],
     ['State', 'Behaviour changes with internal state; explicit transitions'],
@@ -88,12 +58,5 @@ function next(s: State, e: Event) {
     { s: 'aws/stepfunctions', dir: 'out', how: 'State machines as a service', why: 'Lifecycles & templates in infra.' },
     { s: 'node/tstypes', dir: 'in', how: 'Discriminated unions for states/events', why: 'Compiler-checked transitions.' },
     { s: 'events', dir: 'out', how: 'Transitions emit domain events', why: 'Others react to state changes.' },
-  ],
-  viz: [
-    { nodes: [['c', null, 'checkout', 0, 0.8, { tone: 'purple' }], ['a', null, 'festival', 3, 0, { tone: 'amber' }], ['b', null, 'loyalty', 3, 1.6, { tone: 'amber' }]], edges: [['c', 'a', 'req', 'strategy'], ['c', 'b', 'req']] },
-    { nodes: [['p', null, 'PLACED', 0, 0.8, { tone: 'grey' }], ['pd', null, 'PAID', 2, 0.8, { tone: 'blue' }], ['s', null, 'SHIPPED', 4, 0.8, { tone: 'green' }], ['x', null, 'CANCELLED', 2, 2.2, { tone: 'red' }]], edges: [['p', 'pd', 'res', 'pay'], ['pd', 's', 'res', 'ship'], ['pd', 'x', 'fail', 'cancel']] },
-    { nodes: [['c', null, '{ type: "Refund", id }', 0, 0.8, { tone: 'pink' }], ['q', 'sqs', 'queue', 3, 0.8], ['w', 'lambda', 'handler', 5.2, 0.8]], edges: [['c', 'q', 'msg'], ['q', 'w', 'msg']] },
-    { nodes: [['s', null, 'Strategy:\nclient picks', 0, 0.8, { tone: 'amber' }], ['t', null, 'State:\nobject moves itself', 3.2, 0.8, { tone: 'blue' }]] },
-    { nodes: [['l', null, 'load', 0, 0.8, { tone: 'grey' }], ['e', null, 'extract (varies)', 2, 0.8, { tone: 'amber' }], ['v', null, 'validate', 4, 0.8, { tone: 'grey' }], ['s', null, 'save', 5.8, 0.8, { tone: 'grey' }]], edges: [['l', 'e', 'res'], ['e', 'v', 'res'], ['v', 's', 'res']], seq: true },
   ],
 };

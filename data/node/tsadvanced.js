@@ -2,27 +2,6 @@ export default {
   title: 'Advanced TypeScript',
   brain: `Advanced types are <b>functions that run on types</b>. You feed in a type and get a new type out. A <b>mapped type</b> is a loop over keys ("for every field, make it optional"). A <b>conditional type</b> is an if/else ("if T is an array, give me its element"). <code>infer</code> lets you <b>pull a piece out</b> of a type, like the resolved value of a Promise. You write the shape <b>once</b> and derive the variations (create DTO, update DTO, API response) so they can never drift apart.`,
   resume: `Shared types between your React dashboards and Node APIs, typed API clients, and typed event payloads for SQS/EventBridge consumers all use these patterns. Interviewers ask "implement Partial or Pick yourself", "what does infer do?" and "how do you type a generic repository?"`,
-  scene: {
-    nodes: [
-      { id: 'base', text: 'interface Order\n{ id, userId, items, total, status }', tone: 'blue', w: 2.6, pos: [-4.6, 0], size: 1.15, mpos: [0, -5] },
-      { id: 'create', text: 'Omit<Order, "id" | "status">\n→ CreateOrderDto', tone: 'green', w: 2.4, pos: [1.6, -2.8], size: 0.95, mpos: [-1.2, -2.4] },
-      { id: 'patch', text: 'Partial<Pick<Order, "items" | "status">>\n→ UpdateOrderDto', tone: 'green', w: 2.6, pos: [1.6, -0.9], size: 0.95, mpos: [1.2, -0.6] },
-      { id: 'ro', text: 'Readonly<Order>\n→ OrderView', tone: 'green', w: 2, pos: [1.6, 1], size: 0.95, mpos: [-1.2, 1.2] },
-      { id: 'ev', text: '{ [K in Status as `order.${K}`] … }\n→ event names', tone: 'purple', w: 2.6, pos: [1.6, 2.9], size: 0.95, mpos: [1.2, 3] },
-    ],
-    links: [['base', 'create'], ['base', 'patch'], ['base', 'ro'], ['base', 'ev']],
-    scenarios: [
-      {
-        name: 'Derive, don\'t duplicate',
-        steps: [
-          { text: 'One source of truth: the <code>Order</code> type (often itself inferred from a zod schema or DB schema).', focus: ['base'] },
-          { text: 'Utility types derive the variations: <code>Omit</code> for create DTOs, <code>Partial&lt;Pick&lt;…&gt;&gt;</code> for updates, <code>Readonly</code> for views.', flows: [{ from: 'base', to: 'create', kind: 'data' }, { from: 'base', to: 'patch', kind: 'data', at: 0.4 }, { from: 'base', to: 'ro', kind: 'data', at: 0.8 }] },
-          { text: '<b>Key remapping + template literal types</b> generate names: <code>"order.created" | "order.paid" | …</code> for typed event handlers.', flows: [{ from: 'base', to: 'ev', kind: 'event' }] },
-          { text: 'Add a field to <code>Order</code> → every derived type updates automatically, and the compiler shows every place that must change.', flows: [{ from: 'base', to: 'create', kind: 'res' }, { from: 'base', to: 'patch', kind: 'res' }, { from: 'base', to: 'ro', kind: 'res' }, { from: 'base', to: 'ev', kind: 'res' }] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Built-in utilities', 'Partial, Required, Readonly, Pick, Omit, Record, Exclude, Extract, NonNullable, ReturnType, Parameters, Awaited, NoInfer'],
     ['Mapped type', '<code>{ [K in keyof T]?: T[K] }</code>; modifiers <code>+/-readonly</code>, <code>+/-?</code>; remap with <code>as</code>'],
@@ -66,13 +45,5 @@ export default {
     { s: 'aws/eventbridge', dir: 'out', how: 'Typed event detail per detail-type', why: 'Producers and consumers agree on payloads.' },
     { s: 'data/schema', dir: 'in', how: 'Generated row types (Prisma/Kysely/Drizzle)', why: 'Derive DTOs from the DB model.' },
     { icon: 'r-genericapplication', name: 'Shared API types', dir: 'both', how: 'Monorepo package used by React and Node', why: 'Front end breaks at compile time when the API changes.' },
-  ],
-  viz: [
-    { nodes: [['t', null, 'Order', 0, 0.8, { tone: 'blue' }], ['k', null, 'keyof Order\n"id" | "total" | …', 3, 0, { tone: 'purple' }], ['i', null, 'Order["status"]', 3, 1.6, { tone: 'purple' }]], edges: [['t', 'k', 'res'], ['t', 'i', 'res']] },
-    { nodes: [['t', null, 'T', 0, 0.8, { tone: 'blue' }], ['m', null, '{ [K in keyof T]?: T[K] }', 3.2, 0.8, { tone: 'green' }]], edges: [['t', 'm', 'data', 'for each key']] },
-    { nodes: [['p', null, 'Promise<User>', 0, 0.8, { tone: 'blue' }], ['c', null, 'T extends Promise<infer R>\n? R : T', 3.2, 0.8, { tone: 'purple' }], ['u', null, 'User', 6, 0.8, { tone: 'green' }]], edges: [['p', 'c', 'data'], ['c', 'u', 'res']] },
-    { nodes: [['e', null, '"order" | "user"', 0, 0, { tone: 'blue' }], ['a', null, '"created" | "deleted"', 0, 1.6, { tone: 'blue' }], ['r', null, '`${E}.${A}`', 3.4, 0.8, { tone: 'purple' }]], edges: [['e', 'r', 'data'], ['a', 'r', 'data']] },
-    { nodes: [['g', null, 'get<T, K extends keyof T>', 0, 0.8, { tone: 'purple' }], ['r', null, 'returns T[K]', 3.6, 0.8, { tone: 'green' }]], edges: [['g', 'r', 'res']] },
-    { nodes: [['a', null, '(x: Animal) => void', 0, 0.8, { tone: 'green' }], ['d', null, '(x: Dog) => void', 3.6, 0.8, { tone: 'blue' }]], edges: [['a', 'd', 'res', 'assignable ✓']], notes: [[1.8, 2, 'params are contravariant']] },
   ],
 };

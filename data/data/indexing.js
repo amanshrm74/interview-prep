@@ -2,51 +2,6 @@ export default {
   title: 'Indexes & query plans',
   brain: `Picture a <b>phone directory</b>. Without one, finding "Sharma, Gurgaon" means reading every page (<b>sequential scan</b>). A B-tree index is the directory: open the middle, go left or right a few times, and you land on the right line, which tells you the <b>page and slot</b> of the real record. A directory sorted by <i>(city, name)</i> is useless if you only know the name: that's the <b>leftmost-prefix rule</b>. And every directory has to be updated whenever someone moves house (<b>write cost</b>).`,
   resume: `For dashboards like Pivot Smartflow's analytics (sterilisation status, cycle counts, incidents), and for the React/Redux dashboards at EPAM, the classic interview question is "this list page got slow — what do you do?". The answer is <code>EXPLAIN (ANALYZE, BUFFERS)</code>, find the seq scan or bad estimate, then add the right composite or partial index.`,
-  scene: {
-    nodes: [
-      { id: 'q', icon: 'r-genericapplication', label: 'Query', pos: [-6.2, 0] },
-      { id: 'pl', text: 'planner\ncost-based', tone: 'purple', pos: [-3.6, 0], size: 1.15 },
-      { id: 'root', text: 'root', tone: 'blue', pos: [-1, 0], size: 1 },
-      { id: 'i1', text: 'A – M', tone: 'blue', pos: [1.4, -1.7], size: 1 },
-      { id: 'i2', text: 'N – Z', tone: 'blue', pos: [1.4, 1.7], size: 1 },
-      { id: 'leaf', text: 'leaf: Gurgaon\n→ (page 12, slot 5)', tone: 'green', w: 1.7, pos: [4.2, -1.7], size: 1.05 },
-      { id: 'heap', text: 'table heap\n(8 kB pages)', tone: 'amber', w: 1.4, pos: [4.2, 1.7], size: 1.1 },
-    ],
-    links: [['q', 'pl'], ['pl', 'root'], ['root', 'i1'], ['root', 'i2'], ['i1', 'leaf'], ['leaf', 'heap'], ['pl', 'heap', { bend: 2.2 }]],
-    scenarios: [
-      {
-        name: 'Index scan',
-        steps: [
-          { text: '<code>SELECT * FROM restaurants WHERE city = \'Gurgaon\'</code>. The planner estimates costs from statistics: index scan ≈ 8 vs sequential scan ≈ 9,000.', flows: [{ from: 'q', to: 'pl', label: 'WHERE city = …' }], badges: { pl: 'index wins' } },
-          { text: 'The B-tree descends root → inner page → leaf: a handful of page reads, even for millions of rows (O(log n)).', flows: [{ from: 'pl', to: 'root' }, { from: 'root', to: 'i1', at: 1 }, { from: 'i1', to: 'leaf', at: 2 }] },
-          { text: 'The leaf entry holds the row\'s physical location (<b>ctid</b>). PostgreSQL fetches just that heap page.', flows: [{ from: 'leaf', to: 'heap', kind: 'data', label: 'fetch page 12' }] },
-        ],
-      },
-      {
-        name: 'Seq scan trap',
-        steps: [
-          { text: '<code>WHERE lower(email) = \'aman@x.com\'</code>. There\'s an index on <code>email</code>, but not on <code>lower(email)</code>, so the index can\'t be used.', flows: [{ from: 'q', to: 'pl', label: 'lower(email) = …' }], badges: { pl: '!no usable index' } },
-          { text: '→ <b>Seq Scan</b>: every page of the table is read and filtered. Fine for 1,000 rows, disastrous for 10 million.', flows: [{ from: 'pl', to: 'heap', kind: 'fail', count: 5, gap: 0.2, label: 'read ALL pages' }] },
-          { text: 'Fix: an <b>expression index</b> <code>CREATE INDEX ON users (lower(email))</code> (or the citext type). Confirm with <code>EXPLAIN ANALYZE</code>.', flows: [{ from: 'pl', to: 'root', kind: 'res', label: 'Index Scan ✓' }] },
-        ],
-      },
-      {
-        name: 'Index-only scan',
-        steps: [
-          { text: 'Dashboard query: <code>SELECT status, count(*) … WHERE restaurant_id = 9</code>.', flows: [{ from: 'q', to: 'pl' }] },
-          { text: 'Index <code>(restaurant_id) INCLUDE (status)</code> holds every column the query needs.', flows: [{ from: 'pl', to: 'root' }, { from: 'root', to: 'i1', at: 1 }, { from: 'i1', to: 'leaf', at: 2 }] },
-          { text: 'If the visibility map says the pages are all-visible, PostgreSQL <b>never touches the heap</b> — Index Only Scan. (Needs a recently vacuumed table.)', flows: [{ from: 'leaf', to: 'pl', kind: 'res', label: 'answer from index', bend: -1.6 }], badges: { heap: 'skipped' } },
-        ],
-      },
-      {
-        name: 'Composite order',
-        steps: [
-          { text: 'Index <code>(restaurant_id, created_at)</code>. Query by <code>restaurant_id = 9 ORDER BY created_at DESC LIMIT 20</code> → perfect: seek + read 20 entries in order, no sort.', flows: [{ from: 'pl', to: 'root', kind: 'res' }, { from: 'root', to: 'i1', kind: 'res', at: 1 }] },
-          { text: 'Query by <code>created_at</code> alone can\'t seek: entries are sorted by restaurant first (<b>leftmost-prefix rule</b>). PG 18 can sometimes skip-scan, but don\'t rely on it — order columns by equality filters first, then range/sort.', flows: [{ from: 'pl', to: 'root', kind: 'fail', label: 'created_at only' }] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Default index type', 'B-tree (equality, ranges, sorting, prefix LIKE \'abc%\')'],
     ['Other types', 'GIN (JSONB, arrays, full-text), GiST (geo, ranges), BRIN (huge append-only, time-ordered), Hash'],
@@ -93,19 +48,5 @@ export default {
     { icon: 'opensearch', name: 'OpenSearch', dir: 'out', how: 'CDC / sync job', why: 'When you need relevance search, fuzzy matching or facets beyond B-tree/GIN.' },
     { s: 'aws/cloudwatch', dir: 'out', how: 'Performance Insights / pg_stat_statements', why: 'Find the top slow queries that need an index.' },
     { s: 'sqlvsnosql', dir: 'both', how: 'GSIs are DynamoDB\'s equivalent', why: 'Same idea — design indexes from access patterns.' },
-  ],
-  viz: [
-    { nodes: [['r', null, 'root', 2.4, 0, { tone: 'blue' }], ['a', null, 'A – M', 1.1, 1.2, { tone: 'blue' }], ['n', null, 'N – Z', 3.7, 1.2, { tone: 'blue' }], ['l', null, 'Gurgaon → (12,5)', 0.3, 2.4, { tone: 'green' }], ['l2', null, 'Mumbai → (40,2)', 2.6, 2.4, { tone: 'green' }]],
-      edges: [['r', 'a', 'req'], ['a', 'l', 'req']], seq: true, notes: [[4.6, 2.5, 'O(log n)', 'green']] },
-    { nodes: [['i', null, 'index (restaurant_id, created_at)', 2.3, 0, { tone: 'purple' }], ['ok1', null, 'restaurant_id = 9 ✓', 0, 1.4, { tone: 'green' }], ['ok2', null, '+ ORDER BY created_at ✓', 2.3, 2.4, { tone: 'green' }], ['bad', null, 'created_at only ✗', 4.6, 1.4, { tone: 'red' }]],
-      edges: [['ok1', 'i', 'res'], ['ok2', 'i', 'res'], ['bad', 'i', 'fail']] },
-    { nodes: [['c', null, 'INCLUDE (status)\n→ index-only', 0, 0, { tone: 'green' }], ['p', null, 'WHERE status=\'ACTIVE\'\n→ partial (small)', 2.6, 0, { tone: 'amber' }], ['e', null, 'lower(email)\n→ expression', 5.2, 0, { tone: 'blue' }]],
-      notes: [[2.6, 1.0, 'shape the index like the query']] },
-    { nodes: [['s', null, 'Seq Scan\nread all pages', 0, 0, { tone: 'red' }], ['i', null, 'Index Scan\nindex → heap', 3.3, 0, { tone: 'amber' }], ['o', null, 'Index Only\nno heap', 6.4, 0, { tone: 'green' }], ['b', null, 'Bitmap Heap Scan\nmany matches, page order', 3.3, 1.5, { tone: 'blue' }]],
-      edges: [['s', 'i', 'res', 'selective filter'], ['i', 'o', 'res', 'covering']] },
-    { nodes: [['e', null, 'Seq Scan on orders\nrows est 50 · actual 480,000', 0, 0.8, { tone: 'red' }], ['f', null, 'ANALYZE +\ncomposite index', 4.4, 0, { tone: 'amber' }], ['g', null, 'Index Scan · 3 ms', 4.4, 1.7, { tone: 'green' }]],
-      edges: [['e', 'f', 'fail', 'mis-estimate'], ['f', 'g', 'res']], seq: true },
-    { nodes: [['d', null, '{"veg":true,"spicy":2}', 0, 0.8, { tone: 'amber' }], ['g', null, 'GIN index\nkey → rows', 2.8, 0.8, { tone: 'purple' }], ['q', null, 'data @> \'{"veg":true}\'', 5.4, 0.8, { tone: 'green' }]],
-      edges: [['d', 'g', 'data', 'tokens'], ['q', 'g', 'req', 'lookup', { curve: 0.4 }]] },
   ],
 };

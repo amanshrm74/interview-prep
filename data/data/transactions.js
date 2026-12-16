@@ -2,54 +2,6 @@ export default {
   title: 'Transactions & isolation',
   brain: `A transaction is a <b>sealed envelope of changes</b>: either the whole envelope is delivered (COMMIT) or it's burned (ROLLBACK). Nobody ever sees half of it. <b>Isolation</b> is how much you're allowed to peek at other people's envelopes while yours is still open. More isolation is safer, but you may be told "conflict, try again".`,
   resume: `At EPAM you built <b>auditable, idempotent GDPR deletion processing for 1M+ requests</b>. Deleting a user's data across tables plus writing the audit record must be atomic, or you end up with half-deleted users and no audit trail. In a food-delivery system, "reserve stock + create order + charge" raises the same question: where do the transaction boundaries go?`,
-  scene: {
-    nodes: [
-      { id: 'a', text: 'Tx A', tone: 'blue', pos: [-5.4, -1.8], size: 1.1 },
-      { id: 'b', text: 'Tx B', tone: 'purple', pos: [-5.4, 1.8], size: 1.1 },
-      { id: 'db', icon: 'r-postgres', label: 'PostgreSQL', pos: [-1.6, 0] },
-      { id: 'x', text: 'wallet X\n₹1000', tone: 'amber', w: 1.2, pos: [2.4, -1.8], size: 1.1 },
-      { id: 'y', text: 'wallet Y\n₹200', tone: 'amber', w: 1.2, pos: [2.4, 1.8], size: 1.1 },
-      { id: 'stock', text: 'stock\nbiryani = 5', tone: 'green', w: 1.3, pos: [5.4, 0], size: 1.1 },
-    ],
-    links: [['a', 'db'], ['b', 'db'], ['db', 'x'], ['db', 'y'], ['db', 'stock']],
-    scenarios: [
-      {
-        name: 'Atomic transfer',
-        steps: [
-          { text: '<code>BEGIN</code>. Tx A moves ₹300 of wallet credit from X to Y: debit X…', flows: [{ from: 'a', to: 'db', label: 'BEGIN' }, { from: 'db', to: 'x', kind: 'data', label: 'X − 300', at: 1.2 }], badges: { x: '₹700 (uncommitted)' } },
-          { text: '…the app crashes before crediting Y. Without a transaction, ₹300 would just vanish.', flows: [{ from: 'db', to: 'y', kind: 'fail', label: 'never ran' }] },
-          { text: 'PostgreSQL <b>rolls back</b> the whole transaction: X is back to ₹1000. <b>Atomicity</b> — all or nothing.', flows: [{ from: 'db', to: 'x', kind: 'res', label: 'ROLLBACK' }], badges: { x: '₹1000' } },
-          { text: 'Retried properly: both updates, then <code>COMMIT</code> — after commit the change is <b>durable</b> (WAL flushed) and <b>visible</b> to others.', flows: [{ from: 'db', to: 'x', kind: 'data', label: '−300' }, { from: 'db', to: 'y', kind: 'data', label: '+300', at: 0.3 }, { from: 'db', to: 'a', kind: 'res', label: 'COMMIT ✓', at: 1.4 }] },
-        ],
-      },
-      {
-        name: 'Lost update',
-        steps: [
-          { text: 'Read Committed (default). Two orders for the last biryanis arrive at once. Both transactions read <code>stock = 5</code>.', flows: [{ from: 'a', to: 'db', label: 'SELECT stock' }, { from: 'b', to: 'db', label: 'SELECT stock' }, { from: 'db', to: 'stock', at: 1.2 }] },
-          { text: 'Both compute 5 − 1 = 4 in application code and write <code>UPDATE … SET stock = 4</code>.', flows: [{ from: 'a', to: 'db', kind: 'data', label: 'SET 4' }, { from: 'b', to: 'db', kind: 'data', label: 'SET 4', at: 0.6 }] },
-          { text: 'Two sold, stock says 4 instead of 3: a <b>lost update</b>. Read Committed doesn\'t prevent read-modify-write races.', focus: ['stock'], badges: { stock: '!4 (should be 3)' } },
-          { text: 'Fixes: atomic SQL <code>SET stock = stock - 1 WHERE stock &gt; 0</code>, or <code>SELECT … FOR UPDATE</code>, or optimistic version check, or Serializable + retry.', flows: [{ from: 'db', to: 'stock', kind: 'res', label: 'stock = stock − 1' }] },
-        ],
-      },
-      {
-        name: 'Non-repeatable read',
-        steps: [
-          { text: 'Tx A (Read Committed) builds a settlement report: reads wallet X = ₹1000.', flows: [{ from: 'a', to: 'db', label: 'SELECT X' }, { from: 'db', to: 'x', kind: 'res', at: 1.2 }] },
-          { text: 'Tx B updates X to ₹500 and commits.', flows: [{ from: 'b', to: 'db', kind: 'data', label: 'X = 500 · COMMIT' }, { from: 'db', to: 'x', kind: 'data', at: 1.2 }] },
-          { text: 'Tx A reads X again in the same transaction and gets ₹500: each <b>statement</b> gets a fresh snapshot in Read Committed. Totals can disagree within one report.', flows: [{ from: 'db', to: 'a', kind: 'fail', label: 'X = 500?!' }] },
-          { text: 'Use <b>Repeatable Read</b> for reports: one snapshot for the whole transaction, so X stays ₹1000 for A.', flows: [{ from: 'db', to: 'a', kind: 'res', label: 'X = 1000 (snapshot)' }] },
-        ],
-      },
-      {
-        name: 'Serializable',
-        steps: [
-          { text: 'At <b>Serializable</b>, PostgreSQL (SSI) tracks read/write dependencies between concurrent transactions.', flows: [{ from: 'a', to: 'db' }, { from: 'b', to: 'db' }] },
-          { text: 'If the outcome couldn\'t happen in any one-at-a-time order, one transaction fails with <b>40001 serialization_failure</b>.', flows: [{ from: 'db', to: 'b', kind: 'fail', label: 'could not serialize' }] },
-          { text: 'The application must <b>retry the whole transaction</b>. Correctness is guaranteed, at the price of retries under contention.', flows: [{ from: 'b', to: 'db', kind: 'res', label: 'retry ✓' }] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Default isolation', 'Read Committed — new snapshot per statement'],
     ['Repeatable Read (PG)', 'Snapshot for the whole transaction; in PostgreSQL also prevents phantom reads; may raise serialization errors on conflicting writes'],
@@ -95,19 +47,5 @@ export default {
     { s: 'aws/eventbridge', dir: 'out', how: 'Outbox / CDC → events', why: 'Domain events that never disagree with the database.' },
     { s: 'aws/stepfunctions', dir: 'both', how: 'Saga orchestrates local transactions', why: 'Consistency across services without distributed transactions.' },
     { s: 'aws/dynamodb', dir: 'both', how: 'TransactWriteItems (up to 100 items)', why: 'The DynamoDB equivalent for all-or-nothing writes.' },
-  ],
-  viz: [
-    { nodes: [['a', null, 'Atomic', 0, 0, { tone: 'blue' }], ['c', null, 'Consistent', 2.2, 0, { tone: 'green' }], ['i', null, 'Isolated', 4.4, 0, { tone: 'purple' }], ['d', null, 'Durable', 6.4, 0, { tone: 'amber' }]],
-      edges: [['a', 'c', 'res'], ['c', 'i', 'res'], ['i', 'd', 'res']], seq: true, notes: [[3.2, 0.9, 'COMMIT = all four hold']] },
-    { nodes: [['a', null, 'Tx A: doctor 1 off\n(sees 2 on duty)', 0, 0, { tone: 'blue' }], ['b', null, 'Tx B: doctor 2 off\n(sees 2 on duty)', 0, 1.6, { tone: 'purple' }], ['r', null, '0 on duty ✗\nwrite skew', 3.4, 0.8, { tone: 'red' }]],
-      edges: [['a', 'r', 'fail'], ['b', 'r', 'fail']] },
-    { nodes: [['rc', null, 'Read Committed\nsnapshot / statement', 0, 0, { tone: 'grey' }], ['rr', null, 'Repeatable Read\nsnapshot / transaction', 3, 0, { tone: 'blue' }], ['s', null, 'Serializable\nSSI + retries', 6, 0, { tone: 'green' }]],
-      edges: [['rc', 'rr', 'res'], ['rr', 's', 'res']], notes: [[3, 0.95, 'fewer anomalies → more retries']] },
-    { nodes: [['t', null, 'BEGIN … COMMIT\n(ms)', 0, 0, { tone: 'green' }], ['p', 'r-internet', 'Payment API', 3.8, 0], ['o', null, 'outbox row', 0, 1.5, { tone: 'amber' }], ['w', 'lambda', 'async worker', 3.8, 1.5]],
-      edges: [['t', 'p', 'fail', 'not inside tx'], ['t', 'o', 'data'], ['o', 'w', 'msg'], ['w', 'p', 'req']], seq: true },
-    { nodes: [['tx', null, 'one transaction:\norder + outbox', 0, 0.8, { tone: 'green' }], ['r', 'lambda', 'relay', 2.8, 0.8], ['q', 'sqs', 'SQS / EventBridge', 5, 0.8]],
-      edges: [['tx', 'r', 'data', 'poll / CDC'], ['r', 'q', 'event', 'publish']], seq: true },
-    { nodes: [['o', null, 'Order svc\nlocal tx', 0, 0, { tone: 'blue' }], ['p', null, 'Payment svc\nlocal tx', 2.5, 0, { tone: 'blue' }], ['r', null, 'Rider svc ✗', 5, 0, { tone: 'red' }], ['c', null, 'compensate:\nrefund, cancel', 2.5, 1.5, { tone: 'amber' }]],
-      edges: [['o', 'p', 'res'], ['p', 'r', 'fail'], ['r', 'c', 'res']], seq: true },
   ],
 };

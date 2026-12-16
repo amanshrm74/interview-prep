@@ -2,54 +2,6 @@ export default {
   title: 'Replication, RDS & Aurora',
   brain: `Picture <b>one head chef and several apprentices</b> copying every step from the chef's notebook (the WAL). Only the chef takes new orders (<b>writes</b>). The apprentices can answer "what's on the menu?" (<b>reads</b>), but they're always a few seconds behind (<b>replication lag</b>). A twin chef standing next door copies every step <b>before</b> the chef says "done" (<b>synchronous standby</b>), so if the chef faints, the twin takes over with nothing lost (<b>failover</b>).`,
   resume: `Most companies you'd apply to run PostgreSQL on <b>RDS or Aurora</b>. Expect "how do you scale reads?", "what happens when the primary dies?", and the read-after-write bug: a user saves something, the page refreshes, and the change is "gone" because it was read from a lagging replica.`,
-  scene: {
-    nodes: [
-      { id: 'app', icon: 'r-genericapplication', label: 'App', pos: [-6.4, 0] },
-      { id: 'w', text: 'writer endpoint', tone: 'amber', w: 1.4, pos: [-3.6, -1.4], size: 0.95 },
-      { id: 'r', text: 'reader endpoint', tone: 'blue', w: 1.4, pos: [-3.6, 1.4], size: 0.95 },
-      { id: 'p', icon: 'r-postgres', label: 'Primary (AZ-a)', pos: [0, -1.4] },
-      { id: 'sb', icon: 'r-multiaz', label: 'Standby (AZ-b, sync)', pos: [0, -3.4], size: 1.1 },
-      { id: 'r1', icon: 'r-rdsinstance', label: 'Replica 1', pos: [0, 1.4] },
-      { id: 'r2', icon: 'r-rdsinstance', label: 'Replica 2', pos: [0, 3.2] },
-      { id: 'st', text: 'Aurora storage\n6 copies · 3 AZs', tone: 'purple', w: 1.6, pos: [4.2, 0], size: 1.2 },
-    ],
-    links: [['app', 'w'], ['app', 'r'], ['w', 'p'], ['r', 'r1'], ['r', 'r2'], ['p', 'sb'], ['p', 'r1'], ['p', 'r2', { bend: -1.2 }], ['p', 'st'], ['r1', 'st'], ['r2', 'st']],
-    scenarios: [
-      {
-        name: 'Read scaling',
-        steps: [
-          { text: 'Writes go to the <b>writer endpoint</b> → primary. The primary streams its WAL to replicas (classic RDS) or writes to shared storage (Aurora).', flows: [{ from: 'app', to: 'w', label: 'INSERT order' }, { from: 'w', to: 'p', at: 1.2 }, { from: 'p', to: 'r1', kind: 'data', label: 'WAL', at: 2.4 }, { from: 'p', to: 'r2', kind: 'data', at: 2.4 }] },
-          { text: 'Read-heavy endpoints (menus, history, dashboards) use the <b>reader endpoint</b>, which load-balances across replicas.', flows: [{ from: 'app', to: 'r', label: 'SELECT menu', count: 3, gap: 0.3 }, { from: 'r', to: 'r1', kind: 'res', at: 1.2 }, { from: 'r', to: 'r2', kind: 'res', at: 1.5 }] },
-          { text: 'Replicas scale <b>reads only</b>. Write throughput is still one primary — scale that with a bigger instance, batching, partitioning or sharding.', focus: ['p'], badges: { p: 'all writes here' } },
-        ],
-      },
-      {
-        name: 'Replica lag',
-        steps: [
-          { text: 'A user updates their delivery address (write → primary, commit OK).', flows: [{ from: 'app', to: 'w', label: 'UPDATE address' }, { from: 'w', to: 'p', at: 1.2 }] },
-          { text: 'The page reloads and reads from a replica that hasn\'t replayed that WAL yet.', flows: [{ from: 'app', to: 'r', label: 'GET profile' }, { from: 'r', to: 'r1', kind: 'fail', at: 1.2, label: 'old address!' }], badges: { r1: '!lag 800 ms' } },
-          { text: 'Fixes: read your own writes from the primary for a short window (or per session), route critical reads to the writer, or pass a "min LSN" and wait. Monitor ReplicaLag.', flows: [{ from: 'app', to: 'w', kind: 'res', label: 'read-your-writes' }, { from: 'w', to: 'p', kind: 'res', at: 1.2 }] },
-        ],
-      },
-      {
-        name: 'Failover',
-        steps: [
-          { text: 'RDS Multi-AZ keeps a <b>synchronous standby</b> in another AZ: a commit is acknowledged only after the standby has it — no data loss on failover.', flows: [{ from: 'p', to: 'sb', kind: 'data', label: 'sync WAL' }] },
-          { text: 'The primary\'s AZ fails.', focus: ['p'], badges: { p: '!down' } },
-          { text: 'RDS promotes the standby and <b>flips the endpoint\'s DNS</b> to it (typically 1–2 minutes for Multi-AZ instances; Aurora usually faster). Apps must reconnect and retry.', flows: [{ from: 'w', to: 'sb', kind: 'res', label: 'DNS → new primary', bend: 1.4 }], badges: { sb: 'promoted' } },
-          { text: 'Client tips: short DNS caching, retry with backoff on connection errors, idempotent writes, and RDS Proxy, which holds client connections during failover.', focus: ['app'] },
-        ],
-      },
-      {
-        name: 'Aurora storage',
-        steps: [
-          { text: 'Aurora separates compute and storage. The writer sends <b>log records</b> to a distributed storage volume that keeps <b>6 copies across 3 AZs</b>.', flows: [{ from: 'p', to: 'st', kind: 'data', label: 'redo log' }] },
-          { text: 'Replicas <b>read the same storage</b> — no copying data — so lag is usually milliseconds and you can have up to 15 replicas.', flows: [{ from: 'st', to: 'r1', kind: 'res' }, { from: 'st', to: 'r2', kind: 'res' }] },
-          { text: 'Storage grows automatically (up to 256 TiB on recent versions). Serverless v2 scales compute in fine steps; Global Database replicates to other regions.', focus: ['st'], badges: { st: 'auto-grows' } },
-        ],
-      },
-    ],
-  },
   limits: [
     ['RDS read replicas', 'Up to 15 per source (async)'],
     ['Aurora replicas', 'Up to 15, sharing the cluster volume; usually ms lag'],
@@ -99,19 +51,5 @@ export default {
     { s: 'aws/s3', dir: 'out', how: 'Automated backups, snapshots, exports', why: 'PITR and DR independent of replicas.' },
     { icon: 'dms', name: 'DMS / Debezium (CDC)', dir: 'out', how: 'Logical replication slots', why: 'Stream changes to search, lake or another database.' },
     { icon: 'secretsmanager', name: 'Secrets Manager', dir: 'in', how: 'Rotated DB credentials', why: 'No hard-coded DB passwords; automatic rotation.' },
-  ],
-  viz: [
-    { nodes: [['p', 'r-postgres', 'Primary', 0, 0.8], ['s', 'r-multiaz', 'sync standby', 3, 0], ['a', 'r-rdsinstance', 'async replica', 3, 1.7]],
-      edges: [['p', 's', 'data', 'wait for ack'], ['p', 'a', 'data', 'fire & forget']], notes: [[5.4, 0.1, 'RPO ≈ 0, + latency', 'green'], [5.4, 1.8, 'fast, may lag', 'amber']] },
-    { nodes: [['rd', 'r-users', 'read traffic', 0, 0.8], ['e', null, 'reader endpoint', 2.4, 0.8, { tone: 'blue' }], ['r1', 'r-rdsinstance', 'replica 1', 4.8, 0], ['r2', 'r-rdsinstance', 'replica 2', 4.8, 1.7]],
-      edges: [['rd', 'e', 'req'], ['e', 'r1', 'res'], ['e', 'r2', 'res']] },
-    { nodes: [['p', 'r-postgres', 'Primary ✗', 0, 0.8, { tone: 'red' }], ['s', 'r-multiaz', 'Standby → Primary', 3.2, 0.8, { tone: 'green' }], ['d', null, 'endpoint DNS', 1.6, 2.3, { tone: 'blue' }]],
-      edges: [['p', 's', 'fail', 'promote'], ['d', 's', 'res', 'repoint']], seq: true },
-    { nodes: [['u', 'r-user', 'user saves', 0, 0], ['p', 'r-postgres', 'Primary', 3, 0], ['u2', 'r-user', 'next read', 0, 1.7], ['r', 'r-rdsinstance', 'Replica (lag)', 3, 1.7]],
-      edges: [['u', 'p', 'data', 'write'], ['u2', 'r', 'fail', 'stale'], ['u2', 'p', 'res', 'read-your-writes', { curve: 0.25 }]], seq: true },
-    { nodes: [['w', 'aurora', 'Writer', 0, 0.8], ['st', null, 'shared volume\n6 copies · 3 AZs\nquorum 4/6 write', 3, 0.8, { tone: 'purple' }], ['r', 'r-aurora', 'Readers (≤15)', 6, 0.8]],
-      edges: [['w', 'st', 'data', 'log records'], ['st', 'r', 'res', 'same pages']] },
-    { nodes: [['p', 'r-postgres', 'Postgres', 0, 0.8], ['c', null, 'logical decoding\n(publication)', 2.6, 0.8, { tone: 'amber' }], ['k', 'kinesis', 'Kafka / Kinesis', 5.2, 0], ['o', 'opensearch', 'OpenSearch', 5.2, 1.7]],
-      edges: [['p', 'c', 'data'], ['c', 'k', 'event'], ['c', 'o', 'event']] },
   ],
 };

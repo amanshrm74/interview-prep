@@ -2,35 +2,6 @@ export default {
   title: 'CI/CD pipelines',
   brain: `A CI/CD pipeline is an <b>assembly line with quality gates</b>. Every change goes through the same stations: install, lint, test, build, scan. It's packaged <b>once</b> into a labelled box (an artifact or image tagged with the commit). That same box moves through staging, then production. Each gate can stop the line, so a broken change never reaches customers, and every release is <b>boring and repeatable</b>.`,
   resume: `You've worked with CI/CD for Node services and serverless stacks (GitHub Actions/CodePipeline, CDK or SAM deploys), and this interview-prep site itself deploys through GitHub Actions to Pages. Expect "walk me through your pipeline", "CI vs CD vs continuous deployment?" and "how do you keep pipelines fast and secure?"`,
-  scene: {
-    nodes: [
-      { id: 'push', icon: 'r-documents', label: 'Push / PR', pos: [-6.4, 0], mpos: [0, -8.6] },
-      { id: 'ci', text: 'CI\nnpm ci · lint · type-check\nunit + integration tests', tone: 'blue', w: 2.3, pos: [-3.2, 0], size: 1.05, mpos: [0, -5.6] },
-      { id: 'build', text: 'build once\nimage :sha-3f9c2 / zip', tone: 'purple', w: 2, pos: [0, -1.8], size: 1, mpos: [-1.7, -2.6] },
-      { id: 'reg', icon: 'ecr', label: 'Artifact registry', pos: [0, 2.2], mpos: [1.9, -2.4] },
-      { id: 'stg', icon: 'ecs', label: 'Staging: deploy + E2E', pos: [3.4, 0], mpos: [0, 0.6] },
-      { id: 'prod', icon: 'r-users', label: 'Production (canary)', pos: [6.4, 0], mpos: [0, 3.6] },
-    ],
-    links: [['push', 'ci'], ['ci', 'build'], ['build', 'reg'], ['reg', 'stg'], ['stg', 'prod']],
-    scenarios: [
-      {
-        name: 'Pipeline',
-        steps: [
-          { text: 'Every push/PR triggers CI: clean install from lockfile, lint, type-check, unit and integration tests (in parallel, with caching).', flows: [{ from: 'push', to: 'ci', kind: 'event' }] },
-          { text: 'On main, build the artifact <b>once</b> and tag it with the commit SHA. Push to the registry with an SBOM.', flows: [{ from: 'ci', to: 'build', kind: 'res' }, { from: 'build', to: 'reg', kind: 'data', at: 0.8 }] },
-          { text: 'Deploy that exact artifact to <b>staging</b>; run smoke and E2E tests; run DB migrations (backward compatible).', flows: [{ from: 'reg', to: 'stg', kind: 'data' }] },
-          { text: 'Promote the same artifact to <b>production</b> via canary; automatic rollback on alarms. Different config per environment, never a different build.', flows: [{ from: 'stg', to: 'prod', kind: 'res', label: 'promote :sha-3f9c2' }] },
-        ],
-      },
-      {
-        name: 'Gate stops a bad change',
-        steps: [
-          { text: 'A PR breaks an integration test (wrong SQL in a repository).', flows: [{ from: 'push', to: 'ci', kind: 'fail' }], badges: { ci: '!1 test failed' } },
-          { text: 'Required check fails → merge blocked; nothing is built or deployed. The developer gets feedback in minutes, not after a release.', flows: [{ from: 'ci', to: 'build', kind: 'fail', label: 'blocked' }] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['CI', 'Integrate and verify every change automatically'],
     ['Continuous delivery', 'Every green main is deployable (deploy may be a button)'],
@@ -87,12 +58,5 @@ jobs:
     { s: 'testing', dir: 'in', how: 'Test suites as gates', why: 'Only green builds ship.' },
     { s: 'security', dir: 'in', how: 'SAST, dependency & image scans', why: 'Shift-left security.' },
     { s: 'aws/cloudformation', dir: 'out', how: 'Stacks deployed from CI', why: 'Repeatable environments.' },
-  ],
-  viz: [
-    { nodes: [['l', null, 'lint', 0, 0.8, { tone: 'blue' }], ['t', null, 'test', 1.6, 0.8, { tone: 'blue' }], ['b', null, 'build', 3.2, 0.8, { tone: 'purple' }], ['s', null, 'scan', 4.8, 0.8, { tone: 'red' }], ['d', null, 'deploy', 6.2, 0.8, { tone: 'green' }]], edges: [['l', 't', 'res'], ['t', 'b', 'res'], ['b', 's', 'res'], ['s', 'd', 'res']], seq: true },
-    { nodes: [['a', null, 'image :sha', 0, 0.8, { tone: 'purple' }], ['s', null, 'staging', 3, 0, { tone: 'amber' }], ['p', null, 'prod', 3, 1.6, { tone: 'green' }]], edges: [['a', 's', 'data', 'same'], ['a', 'p', 'data', 'same']] },
-    { nodes: [['c', null, 'cache', 0, 0.8, { tone: 'green' }], ['p', null, 'parallel jobs', 2.4, 0.8, { tone: 'green' }], ['a', null, 'affected only', 4.8, 0.8, { tone: 'green' }]], notes: [[2.4, 2, 'PR feedback < 10 min']] },
-    { nodes: [['g', null, 'GitHub Actions', 0, 0.8, { tone: 'grey' }], ['o', 'r-iamrole', 'OIDC → short-lived role', 3.2, 0.8]], edges: [['g', 'o', 'req', 'no stored keys']] },
-    { nodes: [['f', null, 'deploy frequency', 0, 0, { tone: 'blue' }], ['l', null, 'lead time', 3, 0, { tone: 'blue' }], ['c', null, 'change failure %', 0, 1.5, { tone: 'red' }], ['r', null, 'time to restore', 3, 1.5, { tone: 'green' }]] },
   ],
 };

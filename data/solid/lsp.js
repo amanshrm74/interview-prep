@@ -2,35 +2,6 @@ export default {
   title: 'Liskov Substitution Principle',
   brain: `If a recipe says "use any <b>milk</b>", then oat milk, cow's milk or almond milk should all work without the cook checking the carton. LSP says a <b>subtype must keep the promises of its parent</b>: it accepts the same inputs, returns what callers expect and doesn't throw surprises. If callers start writing <code>if (x instanceof Special)</code>, the substitution is broken. The classic trap is <b>"is-a" in English but not in behaviour</b>, like a Square extending Rectangle.`,
   resume: `Payment providers that "implement" refund but throw "not supported", and read-only repositories inheriting a save method, are real-world LSP breaks in Node/TS codebases. Expect the Rectangle/Square question, or "a subclass throws NotImplemented. What principle is violated?"`,
-  scene: {
-    nodes: [
-      { id: 'caller', text: 'RefundService\nprovider.refund(order)', tone: 'purple', w: 2, pos: [-4.8, 0], size: 1.1, mpos: [0, -7.4] },
-      { id: 'base', text: 'interface PaymentProvider\ncharge() · refund()', tone: 'amber', w: 2.3, pos: [-0.8, 0], size: 1.05, mpos: [0, -4.4] },
-      { id: 'card', icon: 'r-internet', label: 'CardProvider ✓', pos: [2.4, -2.8], mpos: [-2.3, -1.2], size: 1.05 },
-      { id: 'upi', icon: 'r-internet', label: 'UpiProvider ✓', pos: [4, -0.4], mpos: [0, -0.8], size: 1.05 },
-      { id: 'cod', text: 'CashOnDelivery\nrefund() throws!', tone: 'red', w: 1.8, pos: [2.4, 2.6], size: 0.95, mpos: [2.3, -1.2] },
-      { id: 'fix', text: 'split: Chargeable +\nRefundable interfaces', tone: 'green', w: 2.1, pos: [6.4, 0.6], size: 0.95, mpos: [0, 2.6] },
-    ],
-    links: [['caller', 'base'], ['base', 'card'], ['base', 'upi'], ['base', 'cod'], ['cod', 'fix', { dashed: true }]],
-    scenarios: [
-      {
-        name: 'Broken substitution',
-        steps: [
-          { text: 'RefundService works with any <code>PaymentProvider</code> — it trusts the contract: <code>refund()</code> returns a refund id.', flows: [{ from: 'caller', to: 'base' }] },
-          { text: 'Card and UPI refunds work as promised.', flows: [{ from: 'base', to: 'card', kind: 'res' }, { from: 'base', to: 'upi', kind: 'res', at: 0.3 }] },
-          { text: '<code>CashOnDelivery</code> implements the interface but <code>refund()</code> throws "not supported" — the caller crashes in production for COD orders.', flows: [{ from: 'base', to: 'cod', kind: 'fail', label: 'throws' }], badges: { cod: '!surprise' } },
-          { text: 'Someone patches the caller with <code>if (p instanceof CashOnDelivery)</code> — now every caller must know every subtype. That\'s the smell.', flows: [{ from: 'caller', to: 'cod', kind: 'fail', label: 'instanceof', bend: 1.2 }] },
-        ],
-      },
-      {
-        name: 'Honest contracts',
-        steps: [
-          { text: 'Model what\'s really true: <code>Chargeable</code> for everyone, <code>Refundable</code> only for providers that can refund (ISP helps LSP).', flows: [{ from: 'cod', to: 'fix', kind: 'res' }] },
-          { text: 'RefundService depends on <code>Refundable</code>; COD refunds go through a different, explicit flow (bank transfer to customer). No surprises, no type checks.', flows: [{ from: 'caller', to: 'base', kind: 'res', label: 'Refundable only' }], badges: { fix: 'substitutable' } },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Definition', 'Objects of a subtype must be usable wherever the base type is expected without altering correctness (Barbara Liskov, 1987)'],
     ['Rules', 'Preconditions no stronger; postconditions no weaker; invariants preserved; no new unexpected exceptions'],
@@ -75,12 +46,5 @@ class Square extends Rectangle {
     { s: 'basics', dir: 'out', how: 'Composition over inheritance', why: 'Avoid false is-a.' },
     { s: 'node/tstypes', dir: 'in', how: 'Structural typing checks shape only', why: 'Behaviour needs tests.' },
     { s: 'react/testing', dir: 'out', how: 'Shared contract test suites', why: 'Verify every implementation.' },
-  ],
-  viz: [
-    { nodes: [['b', null, 'base contract', 0, 0.8, { tone: 'amber' }], ['a', null, 'impl A ✓', 3, 0, { tone: 'green' }], ['c', null, 'impl B throws ✗', 3, 1.6, { tone: 'red' }]], edges: [['b', 'a', 'res'], ['b', 'c', 'fail']] },
-    { nodes: [['r', null, 'Rectangle\nw, h independent', 0, 0.8, { tone: 'blue' }], ['s', null, 'Square\nw = h', 3.2, 0.8, { tone: 'red' }]], edges: [['r', 's', 'fail', 'extends ✗']] },
-    { nodes: [['c', null, 'caller: if (p instanceof COD)', 0, 0.8, { tone: 'red' }]], notes: [[3.4, 0.8, 'smell: callers know subtypes', 'red']] },
-    { nodes: [['ch', null, 'Chargeable', 0, 0, { tone: 'amber' }], ['rf', null, 'Refundable', 0, 1.6, { tone: 'amber' }], ['card', null, 'Card: both', 3, 0, { tone: 'green' }], ['cod', null, 'COD: Chargeable', 3, 1.6, { tone: 'green' }]], edges: [['ch', 'card', 'res'], ['rf', 'card', 'res'], ['ch', 'cod', 'res']] },
-    { nodes: [['t', null, 'contract tests', 0, 0.8, { tone: 'purple' }], ['a', null, 'Card', 3, 0, { tone: 'blue' }], ['b', null, 'UPI', 3, 1.6, { tone: 'blue' }]], edges: [['t', 'a', 'req'], ['t', 'b', 'req']] },
   ],
 };

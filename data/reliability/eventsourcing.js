@@ -2,37 +2,6 @@ export default {
   title: 'Event sourcing & CQRS',
   brain: `A <b>bank statement</b> doesn't store your balance. It stores every deposit and withdrawal, and the balance is just the sum. That's <b>event sourcing</b>: the append-only list of facts is the truth, and the current state is calculated from it. <b>CQRS</b> separates the <b>cashier</b> (who accepts commands and records events) from the <b>information desk</b>, which keeps ready-made answers (read models) shaped for each question, updated from the events.`,
   resume: `Order status timelines, audit trails for surgical instrument tracking (Pivot Smartflow logs every scan and sterilization cycle), and dashboards built from event streams are all close cousins. Interviewers ask "when would you use event sourcing?" and "what is CQRS? Is it the same thing?"`,
-  scene: {
-    nodes: [
-      { id: 'cmd', icon: 'r-mobileclient', label: 'Command: AddItem', pos: [-6.2, -1.6], mpos: [-1.6, -8] },
-      { id: 'agg', text: 'Order aggregate\nvalidate rules', tone: 'amber', w: 1.6, pos: [-3, -1.6], size: 1.05, mpos: [0.8, -5] },
-      { id: 'store', icon: 'dynamodb', label: 'Event store (append-only)', pos: [0.4, -1.6], mpos: [0, -2] },
-      { id: 'proj', text: 'projector', tone: 'purple', w: 1.1, pos: [3, 0], size: 0.95, mpos: [0, 0.8] },
-      { id: 'rm1', icon: 'r-postgres', label: 'Order details view', pos: [6, -1.8], mpos: [-2.2, 3.4] },
-      { id: 'rm2', icon: 'opensearch', label: 'Search view', pos: [6, 1.8], mpos: [2.2, 3.4] },
-      { id: 'q', icon: 'r-users', label: 'Queries', pos: [3, 3.2], mpos: [0, 5.6] },
-    ],
-    links: [['cmd', 'agg'], ['agg', 'store'], ['store', 'proj'], ['proj', 'rm1'], ['proj', 'rm2'], ['q', 'rm1'], ['q', 'rm2']],
-    scenarios: [
-      {
-        name: 'Write side',
-        steps: [
-          { text: 'A command arrives. The aggregate <b>rebuilds current state</b> by replaying its events (or a snapshot + recent events).', flows: [{ from: 'cmd', to: 'agg', label: 'AddItem' }, { from: 'store', to: 'agg', kind: 'data', label: 'replay', at: 0.8 }] },
-          { text: 'It checks business rules (order not yet paid) and emits a new event <code>ItemAdded</code>.', focus: ['agg'] },
-          { text: 'The event is <b>appended</b> with an expected version — if another writer appended first, the write fails (optimistic concurrency).', flows: [{ from: 'agg', to: 'store', kind: 'event', label: 'append v=7' }], badges: { store: 'v7' } },
-        ],
-      },
-      {
-        name: 'Read side (CQRS)',
-        steps: [
-          { text: 'A projector subscribes to the event stream (e.g. DynamoDB Streams) and updates read models.', flows: [{ from: 'store', to: 'proj', kind: 'event' }] },
-          { text: 'Each read model is shaped for one use: a denormalised order view in Postgres, a search index in OpenSearch.', flows: [{ from: 'proj', to: 'rm1', kind: 'data' }, { from: 'proj', to: 'rm2', kind: 'data' }] },
-          { text: 'Queries hit the read models — fast and simple — but they\'re <b>eventually consistent</b> (a few hundred ms behind the event store).', flows: [{ from: 'q', to: 'rm1' }, { from: 'q', to: 'rm2' }, { from: 'rm1', to: 'q', kind: 'res', at: 1 }] },
-          { text: 'Need a new report? Build a new projection and <b>replay all past events</b> into it — history is never lost.', flows: [{ from: 'store', to: 'proj', kind: 'event', count: 4, gap: 0.15 }] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Events', 'Immutable, past tense facts (OrderPlaced); never update or delete — correct with new events'],
     ['Concurrency', 'Append with expected version per stream'],
@@ -77,12 +46,5 @@ export default {
     { s: 'consistency', dir: 'out', how: 'Read models lag', why: 'Design UX for eventual consistency.' },
     { s: 'data/caching', dir: 'out', how: 'Read models are purpose-built caches', why: 'Fast queries.' },
     { icon: 'kinesis', name: 'Kinesis / Kafka', dir: 'both', how: 'Durable ordered event log', why: 'High-throughput streams and replay.' },
-  ],
-  viz: [
-    { nodes: [['a', null, 'Deposit 100', 0, 0, { tone: 'green' }], ['b', null, 'Withdraw 30', 0, 0.9, { tone: 'red' }], ['c', null, 'Deposit 20', 0, 1.8, { tone: 'green' }], ['s', null, 'balance = 90', 3.4, 0.9, { tone: 'amber' }]], edges: [['b', 's', 'data', 'fold']] },
-    { nodes: [['c', 'r-mobileclient', 'commands', 0, 0], ['w', null, 'write model', 2.6, 0, { tone: 'amber' }], ['q', 'r-users', 'queries', 0, 1.6], ['r', null, 'read models', 2.6, 1.6, { tone: 'purple' }]], edges: [['c', 'w', 'req'], ['q', 'r', 'req'], ['w', 'r', 'event', 'events', { curve: 0.3 }]] },
-    { nodes: [['e', 'dynamodb', 'events', 0, 0.8], ['p', null, 'projector', 2.6, 0.8, { tone: 'purple' }], ['v', 'r-postgres', 'view (rebuildable)', 5.2, 0.8]], edges: [['e', 'p', 'event'], ['p', 'v', 'data']] },
-    { nodes: [['x', null, 'complexity\neventual reads\nversioning', 0, 0.8, { tone: 'red' }], ['y', null, 'audit\nreplay\nmany views', 3.4, 0.8, { tone: 'green' }]] },
-    { nodes: [['l', null, 'ledger', 0, 0, { tone: 'blue' }], ['o', null, 'order lifecycle', 2.6, 0, { tone: 'blue' }], ['m', null, 'device tracking', 1.3, 1.5, { tone: 'blue' }]] },
   ],
 };

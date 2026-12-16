@@ -2,36 +2,6 @@ export default {
   title: 'Single Responsibility Principle',
   brain: `A <b>Swiss-army knife</b> is handy until one blade breaks and the whole tool goes back for repair. SRP says a module should have <b>one reason to change</b>, meaning it answers to <b>one actor</b>: finance, ops or compliance. It doesn't mean "one function". It means "one job, one boss". When the tax rules change, only the tax module should be edited and redeployed, and the email template designer should never break invoices.`,
   resume: `Express handlers that validate, query the DB, call payment APIs, build emails and log, all in 200 lines, are the classic violation you've probably refactored. Interviewers show a "god class" and ask "what's wrong and how would you split it?"`,
-  scene: {
-    nodes: [
-      { id: 'req', icon: 'r-mobileclient', label: 'POST /orders', pos: [-6.2, 0], mpos: [0, -8.6] },
-      { id: 'god', text: 'OrderService (400 lines)\nvalidate · price · tax · save\ncharge · email · PDF · log', tone: 'red', w: 2.6, pos: [-2.4, 0], size: 1.15, mpos: [0, -5.4] },
-      { id: 'val', text: 'OrderValidator', tone: 'blue', w: 1.6, pos: [1.6, -2.8], size: 0.9, mpos: [-1.9, -2] },
-      { id: 'price', text: 'PricingService\n(tax, discounts)', tone: 'amber', w: 1.7, pos: [1.6, -0.9], size: 0.9, mpos: [1.9, -2] },
-      { id: 'repo', text: 'OrderRepository', tone: 'purple', w: 1.7, pos: [1.6, 1], size: 0.9, mpos: [-1.9, 0.6] },
-      { id: 'notif', text: 'OrderNotifier\n(email/SMS)', tone: 'green', w: 1.6, pos: [1.6, 2.9], size: 0.9, mpos: [1.9, 0.6] },
-      { id: 'uc', text: 'PlaceOrder use case\norchestrates', tone: 'grey', w: 1.9, pos: [5, 0], size: 1, mpos: [0, 3.6] },
-    ],
-    links: [['req', 'god'], ['god', 'val', { dashed: true }], ['god', 'price', { dashed: true }], ['god', 'repo', { dashed: true }], ['god', 'notif', { dashed: true }], ['uc', 'val'], ['uc', 'price'], ['uc', 'repo'], ['uc', 'notif']],
-    scenarios: [
-      {
-        name: 'God class pain',
-        steps: [
-          { text: 'One <code>OrderService</code> does validation, pricing, tax, persistence, payments, emails, PDFs and logging.', flows: [{ from: 'req', to: 'god' }] },
-          { text: 'Marketing asks to change the confirmation email. The edit touches the same file as tax logic — a merge conflict with the finance team\'s change.', flows: [{ from: 'god', to: 'notif', kind: 'fail', label: 'email change' }, { from: 'god', to: 'price', kind: 'fail', label: 'tax change', at: 0.3 }], badges: { god: '!3 teams, 1 file' } },
-          { text: 'A typo in the email template breaks order creation entirely; tests need a DB, SMTP and payment mocks just to check a discount rule.', badges: { god: '!fragile, hard to test' }, focus: ['god'] },
-        ],
-      },
-      {
-        name: 'Split by reason to change',
-        steps: [
-          { text: 'Split by <b>actor</b>: validation rules (product), pricing &amp; tax (finance), persistence (platform), notifications (marketing).', flows: [{ from: 'god', to: 'val', kind: 'res' }, { from: 'god', to: 'price', kind: 'res' }, { from: 'god', to: 'repo', kind: 'res' }, { from: 'god', to: 'notif', kind: 'res' }] },
-          { text: 'A thin <b>PlaceOrder</b> use case orchestrates them — it reads like the business process.', flows: [{ from: 'uc', to: 'val', kind: 'req' }, { from: 'uc', to: 'price', kind: 'req', at: 0.4 }, { from: 'uc', to: 'repo', kind: 'req', at: 0.8 }, { from: 'uc', to: 'notif', kind: 'req', at: 1.2 }] },
-          { text: 'Now a tax change edits and tests only PricingService (pure function, unit tested in milliseconds); the email change can\'t break pricing.', focus: ['price'], badges: { price: 'isolated' } },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Definition', '"A module should be responsible to one, and only one, actor" (Robert C. Martin)'],
     ['Smell', 'Class name with "And"/"Manager"/"Utils", many unrelated imports, many reasons for edits'],
@@ -92,12 +62,5 @@ export default {
     { s: 'refactoring', dir: 'out', how: 'Extract Class / Extract Function', why: 'How to get there safely.' },
     { s: 'node/express', dir: 'in', how: 'Thin handlers → services', why: 'Common place for god handlers.' },
     { s: 'aws/lambda', dir: 'out', how: 'One function, one job', why: 'SRP for deployables.' },
-  ],
-  viz: [
-    { nodes: [['a', null, 'changes for finance', 0, 0, { tone: 'amber' }], ['b', null, 'changes for marketing', 0, 1.6, { tone: 'green' }], ['m', null, 'separate modules', 3.4, 0.8, { tone: 'blue' }]], edges: [['a', 'm', 'res'], ['b', 'm', 'res']] },
-    { nodes: [['g', null, 'OrderService\n(does everything)', 0, 0.8, { tone: 'red' }]], notes: [[3, 0.3, 'tax · DB · email', 'red'], [3, 1.3, 'payments · PDF · log', 'red']] },
-    { nodes: [['u', null, 'PlaceOrder', 0, 0.8, { tone: 'grey' }], ['v', null, 'Validator', 2.8, 0, { tone: 'blue' }], ['p', null, 'Pricing', 2.8, 0.8, { tone: 'amber' }], ['r', null, 'Repository', 2.8, 1.6, { tone: 'purple' }], ['n', null, 'Notifier', 5.2, 0.8, { tone: 'green' }]], edges: [['u', 'v', 'req'], ['u', 'p', 'req'], ['u', 'r', 'req'], ['u', 'n', 'req']] },
-    { nodes: [['l1', 'lambda', 'resize', 0, 0.8], ['l2', 'lambda', 'email', 2.2, 0.8], ['l3', 'lambda', 'invoice', 4.4, 0.8]] },
-    { nodes: [['p', null, 'price(dto) → total', 0, 0.8, { tone: 'amber' }], ['t', null, 'unit test: no DB, ms', 3.4, 0.8, { tone: 'green' }]], edges: [['p', 't', 'res']] },
   ],
 };

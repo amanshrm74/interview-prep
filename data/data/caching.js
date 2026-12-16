@@ -2,53 +2,6 @@ export default {
   title: 'Caching strategies',
   brain: `Picture a <b>waiter with a notepad</b>. When asked "what's today's special?", they check the notepad first (<b>cache hit</b>). If it's not there, they ask the kitchen (database), answer, and jot it down with "valid until 2 pm" (<b>TTL</b>). When the chef changes the special, the old note has to be <b>crossed out</b> (invalidation), or customers get wrong answers. And if the note expires at 1 pm sharp while 200 customers ask at once, all 200 run to the kitchen (<b>stampede</b>).`,
   resume: `At Publicis Sapient you <b>integrated Redis caching</b> around mapping APIs and REST endpoints. Expect follow-ups like "what did you cache, for how long, how did you invalidate, and what happened when the cache was cold or down?". The scenarios below give you a crisp answer to each.`,
-  scene: {
-    nodes: [
-      { id: 'u', icon: 'r-users', label: 'Users', pos: [-6.4, 0] },
-      { id: 'api', icon: 'lambda', label: 'Menu API', pos: [-3.4, 0] },
-      { id: 'c', icon: 'r-cachenode', label: 'Redis cache', pos: [0.2, -1.9] },
-      { id: 'db', icon: 'r-postgres', label: 'PostgreSQL', pos: [0.2, 1.9] },
-      { id: 'adm', icon: 'r-user', label: 'Restaurant updates menu', pos: [3.8, 1.9], size: 1.1 },
-      { id: 'ext', icon: 'r-internet', label: 'Maps API (paid, slow)', pos: [3.8, -1.9], size: 1.1 },
-    ],
-    links: [['u', 'api'], ['api', 'c'], ['api', 'db'], ['adm', 'db'], ['api', 'ext', { bend: -1 }], ['adm', 'c', { bend: 0.8 }]],
-    scenarios: [
-      {
-        name: 'Cache-aside',
-        steps: [
-          { text: 'A customer opens restaurant 9\'s menu. The API checks Redis first: <code>GET menu:9</code> → <b>miss</b>.', flows: [{ from: 'u', to: 'api', label: 'GET /menu/9' }, { from: 'api', to: 'c', kind: 'fail', label: 'miss', at: 1.2 }] },
-          { text: 'It loads from PostgreSQL (the source of truth)…', flows: [{ from: 'api', to: 'db', label: 'SELECT menu' }, { from: 'db', to: 'api', kind: 'res', at: 1.2 }] },
-          { text: '…and stores it: <code>SET menu:9 &lt;json&gt; EX 300</code>. The app owns the caching logic — that\'s <b>cache-aside</b> (lazy loading).', flows: [{ from: 'api', to: 'c', kind: 'data', label: 'SET … EX 300' }, { from: 'api', to: 'u', kind: 'res', at: 0.6 }] },
-          { text: 'Next requests are <b>hits</b>: sub-millisecond, and the DB isn\'t touched. Hit ratio is the key metric.', flows: [{ from: 'u', to: 'api', count: 3, gap: 0.25 }, { from: 'api', to: 'c', kind: 'res', label: 'hit', at: 1, count: 3, gap: 0.25 }] },
-        ],
-      },
-      {
-        name: 'Invalidation',
-        steps: [
-          { text: 'The restaurant raises a price. The write goes to PostgreSQL.', flows: [{ from: 'adm', to: 'db', kind: 'data', label: 'UPDATE price' }] },
-          { text: 'Without invalidation, users see the old price until the TTL expires — up to 5 minutes of stale data.', flows: [{ from: 'api', to: 'c', kind: 'fail', label: 'stale hit' }] },
-          { text: 'After a successful commit, <b>delete the key</b> (<code>DEL menu:9</code>) rather than updating it — the next read repopulates fresh data. Deleting avoids race conditions where an old value overwrites a new one.', flows: [{ from: 'adm', to: 'c', kind: 'event', label: 'DEL menu:9' }] },
-          { text: 'The TTL remains your safety net if an invalidation is ever missed. Event-driven invalidation (CDC/outbox → DEL) scales across services.', focus: ['c'], badges: { c: 'TTL = safety net' } },
-        ],
-      },
-      {
-        name: 'Stampede',
-        steps: [
-          { text: 'A very hot key (home page menu) expires during dinner rush.', focus: ['c'], badges: { c: '!menu:home expired' } },
-          { text: 'Hundreds of concurrent requests all miss and <b>all query the database</b> at the same moment — the thundering herd.', flows: [{ from: 'api', to: 'db', kind: 'fail', count: 6, gap: 0.12, label: 'same query ×500' }], badges: { db: '!CPU 100%' } },
-          { text: 'Fixes: <b>single-flight lock</b> (<code>SET rebuild:home NX</code> — one request rebuilds, others wait/serve stale), <b>jittered TTLs</b> so keys don\'t expire together, <b>stale-while-revalidate</b> or background refresh for hot keys.', flows: [{ from: 'api', to: 'db', kind: 'res', label: 'one rebuild' }, { from: 'api', to: 'c', kind: 'data', at: 1.2 }] },
-        ],
-      },
-      {
-        name: 'Cache an external API',
-        steps: [
-          { text: 'Geocoding a delivery address calls a paid, slow maps API (hundreds of ms, per-call cost, rate limits).', flows: [{ from: 'api', to: 'ext', label: 'geocode' }] },
-          { text: 'Cache the result keyed by the normalised address for days — addresses rarely move. Cut latency, cost and the risk of hitting the provider\'s rate limits.', flows: [{ from: 'api', to: 'c', kind: 'data', label: 'geo:{hash} EX 7d' }] },
-          { text: 'If the provider is down, serving a cached (even stale) value keeps checkout working — <b>graceful degradation</b>.', flows: [{ from: 'api', to: 'ext', kind: 'fail', label: '503' }, { from: 'api', to: 'c', kind: 'res', label: 'serve cached', at: 0.8 }] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Cache-aside', 'App reads cache → on miss reads DB → writes cache. Most common; cache failure ≠ outage'],
     ['Read-through', 'Cache library/service loads from DB itself on miss (e.g. DAX)'],
@@ -97,19 +50,5 @@ export default {
     { icon: 'elasticache', name: 'DAX', dir: 'both', how: 'Read-through cache for DynamoDB', why: 'Microsecond reads without app-side cache logic.' },
     { s: 'aws/eventbridge', dir: 'in', how: 'Change events → invalidation consumer', why: 'Invalidate caches across services on data changes.' },
     { s: 'aws/cloudwatch', dir: 'out', how: 'Hit ratio, evictions, latency', why: 'Prove the cache works; alarm on eviction storms.' },
-  ],
-  viz: [
-    { nodes: [['good', null, 'menus · config · geocodes\n(read-heavy, staleness OK)', 0, 0, { tone: 'green' }], ['bad', null, 'balances · stock at checkout\n(must be exact)', 0, 1.5, { tone: 'red' }], ['c', 'r-cachenode', 'cache', 3.6, 0.75]],
-      edges: [['good', 'c', 'res', 'cache'], ['bad', 'c', 'fail', 'don\'t']] },
-    { nodes: [['a', null, 'TTL 300 s\nall keys', 0, 0, { tone: 'red' }], ['b', null, 'TTL 300 s ± 10%\njittered', 0, 1.5, { tone: 'green' }], ['x', null, 'expire together ✗', 3.4, 0, { tone: 'red' }], ['y', null, 'spread out ✓', 3.4, 1.5, { tone: 'green' }]],
-      edges: [['a', 'x', 'fail'], ['b', 'y', 'res']] },
-    { nodes: [['w', 'r-user', 'write', 0, 0.8], ['db', 'r-postgres', 'COMMIT', 2.6, 0.8], ['c', 'r-cachenode', 'DEL key', 5.2, 0.8]],
-      edges: [['w', 'db', 'data'], ['db', 'c', 'event', 'after commit']], seq: true, notes: [[2.6, 1.85, 'next read repopulates fresh']] },
-    { nodes: [['r', 'r-users', '500 requests', 0, 0.8], ['l', null, 'SET rebuild NX\n(1 winner)', 2.8, 0.8, { tone: 'purple' }], ['db', 'r-postgres', '1 query', 5.6, 0], ['s', null, 'others: stale / wait', 5.6, 1.7, { tone: 'amber' }]],
-      edges: [['r', 'l', 'req'], ['l', 'db', 'res'], ['l', 's', 'res']] },
-    { nodes: [['a', 'lambda', 'API', 0, 0.8], ['c', 'r-cachenode', 'Redis down', 2.6, 0, { tone: 'red' }], ['b', null, 'circuit breaker\n+ DB fallback (limited)', 2.6, 1.7, { tone: 'amber' }], ['db', 'r-postgres', 'DB', 5.2, 1.7]],
-      edges: [['a', 'c', 'fail', 'timeout 50 ms'], ['a', 'b', 'req'], ['b', 'db', 'res']] },
-    { nodes: [['cdn', 'cloudfront', 'CDN', 0, 0.8], ['mem', null, 'in-process LRU', 2.2, 0.8, { tone: 'blue' }], ['r', 'r-cachenode', 'Redis', 4.4, 0.8], ['db', 'r-postgres', 'DB', 6.4, 0.8]],
-      edges: [['cdn', 'mem', 'req', 'miss'], ['mem', 'r', 'req', 'miss'], ['r', 'db', 'req', 'miss']], seq: true },
   ],
 };

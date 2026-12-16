@@ -2,36 +2,6 @@ export default {
   title: 'Docker & images',
   brain: `A container image is a <b>shipping container for your app</b>. Your code, the Node runtime, OS libraries and config defaults are packed once, so it runs the same on your laptop, in CI and on ECS. Images are built in <b>stacked layers</b>, like a cake. Unchanged layers are cached, so you put rarely changing things (OS, dependencies) at the bottom and your fast-changing code on top. A <b>multi-stage build</b> bakes in a full kitchen, then ships only the cake, not the oven.`,
   resume: `Containerised Node services on ECS/Fargate, local dev with docker compose (Postgres, Redis, LocalStack), and Lambda container images for heavy dependencies like PDF/OCR tooling. Expect "write a production Dockerfile for a Node app", "how do you make images small and secure?" and "container vs VM?"`,
-  scene: {
-    nodes: [
-      { id: 'src', icon: 'r-documents', label: 'Source + package-lock', pos: [-6.2, 0], mpos: [0, -8.4] },
-      { id: 'build', text: 'stage 1: build\nnode:24 · npm ci · tsc', tone: 'blue', w: 2, pos: [-2.8, -1.8], size: 1, mpos: [-1.7, -5.2] },
-      { id: 'run', text: 'stage 2: runtime\nslim/distroless · prod deps · dist/', tone: 'green', w: 2.5, pos: [-2.8, 2], size: 1, mpos: [1.4, -3] },
-      { id: 'img', text: 'image 120 MB\nnon-root · healthcheck', tone: 'purple', w: 1.9, pos: [1, 0], size: 1.05, mpos: [0, -0.2] },
-      { id: 'scan', text: 'scan (CVEs) + SBOM\nsign', tone: 'red', w: 1.8, pos: [4, -2], size: 0.95, mpos: [-1.8, 2.6] },
-      { id: 'ecr', icon: 'ecr', label: 'ECR :sha-3f9c2', pos: [4.6, 2], mpos: [1.8, 2.8] },
-      { id: 'ecs', icon: 'fargate', label: 'ECS / Lambda', pos: [6.6, 0], mpos: [0, 5.2] },
-    ],
-    links: [['src', 'build'], ['build', 'run'], ['run', 'img'], ['img', 'scan'], ['img', 'ecr'], ['ecr', 'ecs']],
-    scenarios: [
-      {
-        name: 'Multi-stage build',
-        steps: [
-          { text: 'Copy <code>package*.json</code> first and run <code>npm ci</code> — this layer is cached until dependencies change, so code edits rebuild in seconds.', flows: [{ from: 'src', to: 'build', kind: 'data' }] },
-          { text: 'Build stage compiles TypeScript with all dev dependencies (big, ~1 GB) — it never ships.', flows: [{ from: 'build', to: 'run', kind: 'data', label: 'copy dist/ only' }] },
-          { text: 'Runtime stage: slim/distroless base, production deps only, compiled <code>dist/</code>, runs as a <b>non-root</b> user → ~120 MB image, smaller attack surface, faster pulls.', flows: [{ from: 'run', to: 'img', kind: 'res' }] },
-          { text: 'CI scans the image for CVEs, generates an SBOM, tags with the commit SHA and pushes to ECR; ECS/Lambda pulls by immutable tag/digest.', flows: [{ from: 'img', to: 'scan', kind: 'req' }, { from: 'img', to: 'ecr', kind: 'data', at: 0.5 }, { from: 'ecr', to: 'ecs', kind: 'data', at: 1.1 }] },
-        ],
-      },
-      {
-        name: 'Bad image',
-        steps: [
-          { text: 'A naive Dockerfile: <code>FROM node</code>, <code>COPY . .</code>, <code>npm install</code>, runs as root — 1.3 GB, every code change reinstalls dependencies, includes <code>.env</code> and <code>.git</code>.', flows: [{ from: 'src', to: 'img', kind: 'fail', label: 'COPY . .', bend: 0.8 }], badges: { img: '!1.3 GB, root, secrets' } },
-          { text: 'Fixes: <code>.dockerignore</code>, layer ordering, multi-stage, slim base, non-root, secrets never baked in (inject at runtime).', badges: { img: 'fixed' }, focus: ['img'] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Containers vs VMs', 'Containers share the host kernel (process isolation, fast start); VMs virtualise hardware with their own OS'],
     ['Layers', 'Each instruction = a cached layer; order from least to most frequently changing'],
@@ -89,12 +59,5 @@ CMD ["node", "dist/server.js"]</code></pre>` },
     { s: 'aws/lambda', dir: 'out', how: 'Container image functions', why: 'Heavy native deps.' },
     { s: 'node/errors', dir: 'in', how: 'SIGTERM graceful shutdown', why: 'Clean stops.' },
     { s: 'node/modules', dir: 'in', how: 'Bundled output = smaller images', why: 'Less to ship.' },
-  ],
-  viz: [
-    { nodes: [['os', null, 'base OS', 0, 2.2, { tone: 'grey', w: 3 }], ['dep', null, 'node_modules (cached)', 0, 1.3, { tone: 'blue', w: 3 }], ['app', null, 'dist/ (changes often)', 0, 0.4, { tone: 'green', w: 3 }]], notes: [[3.6, 1.3, 'order: stable → volatile']] },
-    { nodes: [['b', null, 'build stage ~1 GB', 0, 0.8, { tone: 'blue' }], ['r', null, 'runtime ~120 MB', 3.2, 0.8, { tone: 'green' }]], edges: [['b', 'r', 'data', 'COPY --from']] },
-    { nodes: [['c', null, 'containers:\nshared kernel', 0, 0.8, { tone: 'purple' }], ['v', null, 'VMs:\nown OS', 3.2, 0.8, { tone: 'grey' }]] },
-    { nodes: [['u', null, 'USER node', 0, 0, { tone: 'green' }], ['s', null, 'no secrets in layers', 0, 1, { tone: 'green' }], ['p', null, 'pinned digest', 0, 2, { tone: 'green' }]] },
-    { nodes: [['i', null, 'one image', 0, 0.8, { tone: 'purple' }], ['d', null, 'dev env vars', 3, 0, { tone: 'blue' }], ['p', null, 'prod env + secrets', 3, 1.6, { tone: 'green' }]], edges: [['i', 'd', 'res'], ['i', 'p', 'res']] },
   ],
 };

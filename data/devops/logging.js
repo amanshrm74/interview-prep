@@ -2,36 +2,6 @@ export default {
   title: 'Structured logging',
   brain: `Logs are a <b>ship's logbook</b>. A useful entry is not "something went wrong at some point". It's a <b>structured entry</b>: time, ship, voyage number, event, position, who was on watch. In software that means <b>JSON logs</b> with a level, message, service, <b>request/trace id</b>, user or tenant, and the relevant fields. You can then search "all entries for voyage abc-123" across every service in seconds, without grepping prose.`,
   resume: `You've used Splunk, Datadog and CloudWatch Logs to debug production. Expect "what makes a good log line?", "how do you trace one request across services in logs?", "what shouldn't you log?" and "logs are costing too much, what do you do?"`,
-  scene: {
-    nodes: [
-      { id: 'api', icon: 'lambda', label: 'API (requestId abc-123)', pos: [-6, 0], mpos: [0, -8.4] },
-      { id: 'worker', icon: 'lambda', label: 'Worker (same traceId)', pos: [-2.6, 2.4], mpos: [2.2, -6.2] },
-      { id: 'pino', text: '{"level":"error","msg":"payment failed",\n"traceId":"abc-123","orderId":"42",\n"tenant":"t7","err":{…}}', tone: 'amber', w: 3, pos: [-2.6, -1.8], size: 1, mpos: [-0.4, -3.2] },
-      { id: 'cw', icon: 'r-amazoncloudwatchlogs', label: 'CloudWatch Logs / Datadog / Splunk', pos: [1.8, 0], mpos: [0, -0.4] },
-      { id: 'q', text: 'query: traceId = "abc-123"\n→ full story across services', tone: 'green', w: 2.5, pos: [5.4, -1.8], size: 0.95, mpos: [-0.8, 2.6] },
-      { id: 'mf', icon: 'cloudwatch', label: 'Metric filter → alarm', pos: [5.4, 2.2], mpos: [1.8, 4.8] },
-    ],
-    links: [['api', 'pino'], ['worker', 'cw'], ['pino', 'cw'], ['cw', 'q'], ['cw', 'mf']],
-    scenarios: [
-      {
-        name: 'Find one request',
-        steps: [
-          { text: 'Middleware assigns/propagates a <b>trace id</b>; AsyncLocalStorage makes it available to every log call in that request.', flows: [{ from: 'api', to: 'pino', kind: 'log' }] },
-          { text: 'Each log line is <b>JSON</b> with consistent fields (level, msg, service, traceId, orderId, tenant, error with stack). The worker processing the queued message logs the same traceId.', flows: [{ from: 'pino', to: 'cw', kind: 'log' }, { from: 'worker', to: 'cw', kind: 'log', at: 0.5 }] },
-          { text: 'Support reports "order 42 failed". One query by traceId/orderId shows the full story across API and worker in seconds.', flows: [{ from: 'cw', to: 'q', kind: 'res' }] },
-          { text: 'A metric filter counts <code>level=error</code> by service and feeds an alarm — logs and metrics work together.', flows: [{ from: 'cw', to: 'mf', kind: 'log' }] },
-        ],
-      },
-      {
-        name: 'Bad logging',
-        steps: [
-          { text: '<code>console.log("error!!", obj)</code> — unstructured, no context, prints a full card-holder name and token.', flows: [{ from: 'api', to: 'cw', kind: 'fail', label: 'prose + PII' }], badges: { cw: '!PII + noise' } },
-          { text: 'Debug logs left on in production: 500 GB/day of noise, a huge bill, and the real error is impossible to find.', badges: { cw: '!₹₹₹' }, focus: ['cw'] },
-          { text: 'Fix: structured logger (pino), redaction of sensitive keys, info level in prod with sampling of noisy debug logs, and retention policies per log group.', flows: [{ from: 'pino', to: 'cw', kind: 'res', label: 'structured, redacted' }] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Levels', 'error (action needed) · warn (unexpected, handled) · info (business events) · debug (dev detail, off in prod)'],
     ['Node loggers', 'pino (fast JSON), winston; Lambda Powertools for TypeScript logger'],
@@ -77,12 +47,5 @@ log.error({ traceId, orderId, tenant, err }, 'payment failed')</code></pre>` },
     { s: 'node/express', dir: 'in', how: 'Request-id middleware + AsyncLocalStorage', why: 'Context per request.' },
     { s: 'aws/cloudwatch', dir: 'out', how: 'Logs, Logs Insights, retention', why: 'AWS-native log store.' },
     { s: 'ai/guardrails', dir: 'in', how: 'Don\'t log raw prompts with PII', why: 'Privacy in AI features.' },
-  ],
-  viz: [
-    { nodes: [['p', null, '"error!! [object Object]"', 0, 0.8, { tone: 'red' }], ['j', null, '{ level, msg, traceId,\n orderId, err }', 3.4, 0.8, { tone: 'green' }]], edges: [['p', 'j', 'res']] },
-    { nodes: [['m', null, 'middleware: traceId', 0, 0.8, { tone: 'purple' }], ['a', null, 'AsyncLocalStorage', 2.8, 0.8, { tone: 'blue' }], ['l', null, 'every log line', 5.4, 0.8, { tone: 'green' }]], edges: [['m', 'a', 'data'], ['a', 'l', 'data']] },
-    { nodes: [['x', null, 'password · token · PAN', 0, 0.8, { tone: 'red' }], ['r', null, '[REDACTED]', 3.2, 0.8, { tone: 'green' }]], edges: [['x', 'r', 'res']] },
-    { nodes: [['d', null, 'debug off in prod', 0, 0, { tone: 'green' }], ['s', null, 'sample noisy info', 0, 1, { tone: 'green' }], ['r', null, 'retention 14–30 d', 0, 2, { tone: 'green' }]] },
-    { nodes: [['l', null, 'logs: detail', 0, 0, { tone: 'amber' }], ['m', null, 'metrics: numbers', 2.4, 0, { tone: 'blue' }], ['t', null, 'traces: path', 4.8, 0, { tone: 'purple' }]], notes: [[2.4, 1.3, 'linked by trace id']] },
   ],
 };

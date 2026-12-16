@@ -2,36 +2,6 @@ export default {
   title: 'Memory, GC & leaks',
   brain: `The V8 heap is a <b>desk</b>. New papers land in a small <b>inbox tray</b> (the young generation), which is cleaned very often and quickly: most papers are thrown away. Papers still needed after a couple of cleanings move to the <b>filing cabinet</b> (the old generation), which is cleaned rarely and slowly. A <b>leak</b> is a sticky note saying "keep this forever" (a global map, a listener, a closure), so the cabinet only grows until the desk collapses (out of memory).`,
   resume: `Long-running Express and Socket.io services, like your notification engine, are where leaks show up: per-connection listeners that never get removed, or caches without limits. Lambda hides leaks until warm environments slowly grow. Interviewers ask "memory grows over days and the pod restarts. How do you find it?"`,
-  scene: {
-    nodes: [
-      { id: 'code', text: 'Your code\nallocates objects', tone: 'amber', w: 1.6, pos: [-5.6, 0], size: 1, mpos: [0, -6.6] },
-      { id: 'young', text: 'Young generation\n(scavenge: fast, frequent)', tone: 'green', w: 2, pos: [-1.8, -1.4], size: 1.05, mpos: [0, -3.8] },
-      { id: 'old', text: 'Old generation\n(mark-sweep-compact)', tone: 'purple', w: 2, pos: [2.2, -1.4], size: 1.1, mpos: [0, -0.6] },
-      { id: 'gone', text: 'freed', tone: 'grey', w: 0.9, pos: [-1.8, 1.6], size: 0.85, mpos: [2.6, -2.2] },
-      { id: 'leak', text: 'global Map\nlisteners · closures', tone: 'red', w: 1.6, pos: [2.2, 1.9], size: 1, mpos: [-2.4, 1.8] },
-      { id: 'oom', text: 'heap limit\n→ crash / OOMKilled', tone: 'red', w: 1.6, pos: [5.6, -1.4], size: 0.95, mpos: [0.6, 3.4] },
-    ],
-    links: [['code', 'young'], ['young', 'old'], ['young', 'gone'], ['old', 'oom'], ['leak', 'old']],
-    scenarios: [
-      {
-        name: 'Healthy GC',
-        steps: [
-          { text: 'Every request allocates short-lived objects: parsed JSON, strings, temporary arrays.', flows: [{ from: 'code', to: 'young', kind: 'data', count: 4, gap: 0.2 }] },
-          { text: 'A <b>scavenge</b> runs often and cheaply: most objects are already unreachable and get freed.', flows: [{ from: 'young', to: 'gone', kind: 'res', count: 3, gap: 0.2 }] },
-          { text: 'Objects that survive (caches, connection pools) are promoted to the old generation, which is collected less often — memory follows a <b>saw-tooth</b> pattern around a flat baseline.', flows: [{ from: 'young', to: 'old', kind: 'data', label: 'promote' }] },
-        ],
-      },
-      {
-        name: 'A leak',
-        steps: [
-          { text: 'Code adds a listener on every request — <code>emitter.on("price", handler)</code> — and never removes it; or caches every user in a module-level <code>Map</code>.', flows: [{ from: 'code', to: 'leak', kind: 'fail', count: 3, gap: 0.3 }] },
-          { text: 'Those objects stay <b>reachable</b>, so GC can\'t free them; the old generation grows after every collection.', flows: [{ from: 'leak', to: 'old', kind: 'fail', count: 3, gap: 0.3 }], badges: { old: '!baseline rising' } },
-          { text: 'GC runs harder and longer (latency spikes), until the heap limit or container memory limit is hit: crash or OOMKilled.', flows: [{ from: 'old', to: 'oom', kind: 'fail' }], badges: { oom: '!restart' } },
-          { text: 'Find it: take two <b>heap snapshots</b> some time apart (inspector or <code>--heapsnapshot-signal</code>), compare which objects grew, follow retainers. Fix: remove listeners, bounded LRU caches with TTL, WeakMap for metadata.', focus: ['leak'] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Heap limit', 'Default depends on Node version & available memory; set with <code>--max-old-space-size=MB</code>; in containers leave headroom (~75% of the limit)'],
     ['Young generation', 'Small semi-spaces, scavenged frequently (ms)'],
@@ -75,16 +45,5 @@ export default {
     { s: 'data/caching', dir: 'out', how: 'Move big caches to Redis', why: 'Keeps the process heap small and shared across replicas.' },
     { s: 'aws/cloudwatch', dir: 'out', how: 'Memory metrics + alarms', why: 'Detect growth before an OOM.' },
     { s: 'aws/lambda', dir: 'in', how: 'Warm environments reuse module scope', why: 'Leaks accumulate across invocations.' },
-  ],
-  viz: [
-    { nodes: [['r', null, 'roots\nglobals · stack', 0, 0.8, { tone: 'amber' }], ['a', null, 'reachable', 3, 0, { tone: 'green' }], ['u', null, 'unreachable\n→ freed', 3, 1.6, { tone: 'grey' }]],
-      edges: [['r', 'a', 'res']] },
-    { nodes: [['y', null, 'young gen', 0, 0.8, { tone: 'green' }], ['o', null, 'old gen', 3, 0.8, { tone: 'purple' }]],
-      edges: [['y', 'o', 'data', 'survivors promoted']], notes: [[0, 1.7, 'scavenge: often, fast'], [3, 1.7, 'mark-sweep: rare, slower']] },
-    { nodes: [['l', null, 'listener / Map / timer', 0, 0.8, { tone: 'red' }], ['o', null, 'big object', 3.2, 0.8, { tone: 'purple' }]],
-      edges: [['l', 'o', 'fail', 'keeps alive']] },
-    { nodes: [['s1', null, 'snapshot 1', 0, 0.8, { tone: 'blue' }], ['s2', null, 'snapshot 2\n(+30 min)', 2.6, 0.8, { tone: 'blue' }], ['d', null, 'diff → retainers', 5.2, 0.8, { tone: 'green' }]],
-      edges: [['s1', 's2', 'res'], ['s2', 'd', 'res']], seq: true },
-    { nodes: [['c', null, 'LRU (max 10k, TTL)', 0, 0.8, { tone: 'green' }], ['w', null, 'WeakMap', 3.2, 0.8, { tone: 'green' }]] },
   ],
 };

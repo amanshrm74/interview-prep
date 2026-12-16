@@ -2,53 +2,6 @@ export default {
   title: 'Connection pooling',
   brain: `Every PostgreSQL connection is like <b>hiring a dedicated clerk</b> (a whole OS process) who sits at a desk even while you're idle. If every Lambda and every pod hires its own clerks, the office runs out of desks (<b>max_connections</b>) and memory. A <b>pooler</b> is a receptionist with a few clerks who serves many customers by handing a clerk to whoever is <b>in the middle of a transaction</b>, then taking them back.`,
   resume: `Serverless + PostgreSQL is a classic interview trap, and it touches your AWS Lambda work directly. A traffic spike scales Lambda to hundreds of environments, each opens a connection, and Postgres falls over with "too many clients". The answer is RDS Proxy (or PgBouncer) plus a pool of 1–2 connections per function, created outside the handler.`,
-  scene: {
-    nodes: [
-      { id: 'l1', icon: 'lambda', label: 'Lambda 1', pos: [-6, -2.6], size: 1.1 },
-      { id: 'l2', icon: 'lambda', label: 'Lambda 2', pos: [-6, -0.9], size: 1.1 },
-      { id: 'l3', icon: 'lambda', label: 'Lambda 3', pos: [-6, 0.8], size: 1.1 },
-      { id: 'svc', icon: 'ecs', label: 'Service', pos: [-6, 2.6], size: 1.1 },
-      { id: 'px', icon: 'r-rdsproxy', label: 'RDS Proxy / PgBouncer', pos: [-1.8, 0] },
-      { id: 'db', icon: 'r-postgres', label: 'PostgreSQL', pos: [2.2, 0] },
-      { id: 'b1', text: 'backend\n~10 MB', tone: 'blue', pos: [5.4, -1.5], size: 0.95 },
-      { id: 'b2', text: 'backend\n~10 MB', tone: 'blue', pos: [5.4, 1.5], size: 0.95 },
-    ],
-    links: [['l1', 'px'], ['l2', 'px'], ['l3', 'px'], ['svc', 'px'], ['px', 'db'], ['db', 'b1'], ['db', 'b2'], ['l1', 'db', { bend: 1.6 }]],
-    scenarios: [
-      {
-        name: 'Without a pooler',
-        steps: [
-          { text: 'A lunch-time spike: Lambda scales to hundreds of environments. Each opens <b>its own direct connection</b> to Postgres.', flows: [{ from: 'l1', to: 'db', label: 'connect', count: 4, gap: 0.2 }] },
-          { text: 'Each connection = a backend <b>process</b> with its own memory, mostly <b>idle</b> between invocations but still occupying a slot.', flows: [{ from: 'db', to: 'b1', kind: 'data' }, { from: 'db', to: 'b2', kind: 'data' }], badges: { db: 'connections: 100/100' } },
-          { text: 'New connections fail: <b>FATAL: sorry, too many clients already</b>. Errors cascade even though CPU might be fine.', flows: [{ from: 'l1', to: 'db', kind: 'fail', label: 'too many clients', count: 3, gap: 0.3 }], badges: { db: '!max_connections hit' } },
-        ],
-      },
-      {
-        name: 'With RDS Proxy',
-        steps: [
-          { text: 'All functions connect to <b>RDS Proxy</b> instead. Client connections are cheap to the proxy.', flows: [{ from: 'l1', to: 'px' }, { from: 'l2', to: 'px', at: 0.2 }, { from: 'l3', to: 'px', at: 0.4 }] },
-          { text: 'The proxy keeps a <b>small pool</b> of real database connections and lends one to a client only <b>for the duration of a transaction</b> (multiplexing).', flows: [{ from: 'px', to: 'db', kind: 'data', label: '20 server conns' }], badges: { px: '600 clients → 20' } },
-          { text: 'Bonus: during a failover the proxy keeps client connections open and reconnects to the new primary — fewer errors in your app. It can also use IAM auth and Secrets Manager.', flows: [{ from: 'db', to: 'px', kind: 'res' }, { from: 'px', to: 'l2', kind: 'res', at: 1.2 }] },
-        ],
-      },
-      {
-        name: 'Pinning trap',
-        steps: [
-          { text: 'Transaction pooling works only if a client doesn\'t depend on <b>session state</b> between transactions.', focus: ['px'] },
-          { text: 'Session-level <code>SET</code>, temp tables, advisory session locks, <code>LISTEN</code>, or (with older poolers) named prepared statements → the proxy must <b>pin</b> that client to one server connection.', flows: [{ from: 'l3', to: 'px', kind: 'fail', label: 'SET search_path' }], badges: { px: '!pinned' } },
-          { text: 'Pinned connections can\'t be shared, so multiplexing collapses. Use transaction-scoped settings (<code>SET LOCAL</code>), avoid session features, and check pinning metrics. PgBouncer 1.21+ can track protocol-level prepared statements.', flows: [{ from: 'l3', to: 'px', kind: 'res', label: 'SET LOCAL ✓' }] },
-        ],
-      },
-      {
-        name: 'In-process pool',
-        steps: [
-          { text: 'A long-running Node.js service uses <code>pg.Pool</code>: a few connections reused across requests (default max 10).', flows: [{ from: 'svc', to: 'px', label: 'pool.query()' }] },
-          { text: 'Total connections = <b>instances × pool size</b>. 30 pods × 10 = 300 — size the pool from what the DB can handle, not from traffic.', focus: ['svc', 'db'], badges: { svc: '30 pods × max 10' } },
-          { text: 'In Lambda: create the pool <b>outside the handler</b> with max 1–2 (one request per environment anyway), and still put RDS Proxy in front.', flows: [{ from: 'l2', to: 'px', kind: 'res', label: 'reuse across invokes' }] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['PostgreSQL max_connections', 'Default 100; RDS sets it from instance memory'],
     ['Cost per connection', 'One backend process, several MB+ each; idle ones still count'],
@@ -94,17 +47,5 @@ export default {
     { icon: 'secretsmanager', name: 'Secrets Manager', dir: 'in', how: 'Proxy fetches rotated credentials', why: 'Apps never hold DB passwords.' },
     { icon: 'iam', name: 'IAM auth', dir: 'in', how: 'IAM tokens to the proxy', why: 'Short-lived credentials per function role.' },
     { s: 'aws/cloudwatch', dir: 'out', how: 'ClientConnections, DatabaseConnections, pinning metrics', why: 'See multiplexing efficiency and saturation.' },
-  ],
-  viz: [
-    { nodes: [['c', 'r-genericapplication', 'new connection', 0, 0.8], ['s', null, 'fork process · auth · TLS\n~ms of work + MBs', 4, 0.8, { tone: 'red' }], ['p', null, 'pooled: reuse warm conn', 4, 2.2, { tone: 'green' }]],
-      edges: [['c', 's', 'fail', 'every request?'], ['c', 'p', 'res', 'reuse']] },
-    { nodes: [['s', null, 'session mode\n1 client = 1 server conn', 0, 0, { tone: 'grey' }], ['t', null, 'transaction mode\nconn only during tx', 3.4, 0, { tone: 'green' }], ['st', null, 'statement mode\nno multi-stmt tx', 1.7, 1.4, { tone: 'amber' }]],
-      notes: [[1.7, 2.3, 'more sharing → fewer session features']] },
-    { nodes: [['l', 'lambda', '600 clients', 0, 0.8], ['p', 'r-rdsproxy', 'RDS Proxy', 2.8, 0.8], ['d', 'r-postgres', '20 server conns', 5.6, 0.8]],
-      edges: [['l', 'p', 'req', 'cheap'], ['p', 'd', 'data', 'multiplex']] },
-    { nodes: [['i', null, '30 pods × pool 10', 0, 0.8, { tone: 'amber' }], ['t', null, '= 300 connections', 3, 0.8, { tone: 'red' }], ['d', 'r-postgres', 'DB can run ~40 well', 5.8, 0.8]],
-      edges: [['i', 't', 'data'], ['t', 'd', 'fail', 'contention']] },
-    { nodes: [['o', null, 'const pool = new Pool({ max: 1 })\n(outside handler)', 0, 0.8, { tone: 'green' }], ['h', 'lambda', 'handler reuses it', 3.6, 0], ['p', 'r-rdsproxy', 'RDS Proxy', 3.6, 1.7]],
-      edges: [['o', 'h', 'res'], ['h', 'p', 'req']] },
   ],
 };

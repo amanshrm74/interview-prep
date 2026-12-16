@@ -2,36 +2,6 @@ export default {
   title: 'Clean architecture & Repository',
   brain: `Picture an <b>onion</b>. At the centre are your <b>business rules</b> (entities and use cases), written in plain TypeScript with no Express, no Postgres, no AWS SDK. Around them are <b>ports</b> (interfaces the core needs). On the outside are <b>adapters</b>: HTTP controllers, Lambda handlers, Postgres repositories, SQS publishers. The one rule is that <b>dependencies point inward</b>. The core never imports the outside. You can then swap Express for Lambda, or Postgres for DynamoDB, without touching what the business actually does.`,
   resume: `Serverless backends (Lambda handlers as thin adapters), repositories over Postgres/DynamoDB, and swapping LLM providers in the loan pipeline. Expect "how do you structure a Node backend?", "what is hexagonal architecture?", "what's the Repository pattern?" and "is this over-engineering for a small service?"`,
-  scene: {
-    nodes: [
-      { id: 'http', icon: 'apigw', label: 'HTTP / API Gateway', pos: [-6.2, -2], mpos: [-2.3, -8] },
-      { id: 'sqs', icon: 'sqs', label: 'SQS event', pos: [-6.2, 2], mpos: [2.3, -8] },
-      { id: 'ctrl', text: 'adapters in:\ncontroller · Lambda handler', tone: 'grey', w: 2.1, pos: [-3.2, -1.4], size: 1, mpos: [0, -5.2] },
-      { id: 'uc', text: 'use case: CancelOrder\nentities: Order (rules)', tone: 'purple', w: 2.3, pos: [0.2, 1.4], size: 1.15, mpos: [0, -2.4] },
-      { id: 'ports', text: 'ports: OrderRepository\nPaymentGateway · EventPublisher', tone: 'amber', w: 2.5, pos: [3.4, -1.4], size: 1, mpos: [0, 0.4] },
-      { id: 'pg', icon: 'r-postgres', label: 'PgOrderRepository', pos: [6.4, -3], mpos: [-2.3, 3.4] },
-      { id: 'eb', icon: 'eventbridge', label: 'EventBridgePublisher', pos: [6.4, 2.4], mpos: [2.3, 3.4] },
-    ],
-    links: [['http', 'ctrl'], ['sqs', 'ctrl'], ['ctrl', 'uc'], ['uc', 'ports'], ['pg', 'ports', { dashed: true }], ['eb', 'ports', { dashed: true }]],
-    scenarios: [
-      {
-        name: 'Request through the layers',
-        steps: [
-          { text: 'An HTTP request (or an SQS message) hits a thin <b>inbound adapter</b>: parse, validate, map to a command.', flows: [{ from: 'http', to: 'ctrl', label: 'DELETE /orders/42' }, { from: 'sqs', to: 'ctrl', kind: 'msg', at: 0.5 }] },
-          { text: 'The <b>use case</b> loads the Order entity through the repository port and applies business rules (can\'t cancel after dispatch).', flows: [{ from: 'ctrl', to: 'uc', kind: 'req' }, { from: 'uc', to: 'ports', kind: 'req', at: 0.8 }] },
-          { text: '<b>Outbound adapters</b> implement the ports: Postgres saves, EventBridge publishes OrderCancelled.', flows: [{ from: 'ports', to: 'pg', kind: 'data' }, { from: 'ports', to: 'eb', kind: 'event' }] },
-          { text: 'Source dependencies point <b>inward</b>: adapters import the core; the core imports nothing from the outside.', flows: [{ from: 'pg', to: 'ports', kind: 'res', label: 'implements' }, { from: 'eb', to: 'ports', kind: 'res', label: 'implements' }] },
-        ],
-      },
-      {
-        name: 'Swap & test',
-        steps: [
-          { text: 'Same CancelOrder use case serves HTTP and SQS triggers — no duplicated business logic.', flows: [{ from: 'ctrl', to: 'uc', kind: 'req', count: 2, gap: 0.4 }] },
-          { text: 'Tests run the use case with in-memory repositories — business rules verified in milliseconds. Moving from Postgres to DynamoDB = a new repository adapter.', badges: { uc: 'framework-free' }, focus: ['uc'] },
-        ],
-      },
-    ],
-  },
   limits: [
     ['Layered', 'Presentation → service → data access; simple, common'],
     ['Hexagonal (ports & adapters)', 'Core with ports; adapters for each technology (Cockburn)'],
@@ -80,12 +50,5 @@ export default {
     { s: 'aws/lambda', dir: 'out', how: 'Handlers as inbound adapters', why: 'Serverless clean architecture.' },
     { s: 'data/schema', dir: 'out', how: 'Repositories map aggregates to tables', why: 'Persistence behind ports.' },
     { s: 'reliability/eventsourcing', dir: 'out', how: 'Aggregates + domain events', why: 'DDD building blocks.' },
-  ],
-  viz: [
-    { nodes: [['a', null, 'adapters', 0, 0.8, { tone: 'grey' }], ['p', null, 'ports', 2.2, 0.8, { tone: 'amber' }], ['u', null, 'use cases', 4.2, 0.8, { tone: 'purple' }], ['e', null, 'entities', 6, 0.8, { tone: 'purple' }]], edges: [['a', 'p', 'req'], ['p', 'u', 'req'], ['u', 'e', 'req']], notes: [[3, 2, 'dependencies point inward →']] },
-    { nodes: [['h', 'apigw', 'HTTP', 0, 0], ['q', 'sqs', 'SQS', 0, 1.6], ['u', null, 'CancelOrder', 3, 0.8, { tone: 'purple' }]], edges: [['h', 'u', 'req'], ['q', 'u', 'msg']] },
-    { nodes: [['u', null, 'use case', 0, 0.8, { tone: 'purple' }], ['r', null, 'OrderRepository\ngetById · save', 3, 0.8, { tone: 'amber' }]], edges: [['u', 'r', 'req']] },
-    { nodes: [['o', null, 'order.cancel()\nthrows if dispatched', 0, 0.8, { tone: 'green' }], ['a', null, 'service if-checks\neverywhere ✗', 3.6, 0.8, { tone: 'red' }]] },
-    { nodes: [['c', null, 'CRUD Lambda:\nkeep it simple', 0, 0.8, { tone: 'blue' }], ['r', null, 'rich rules:\nfull hexagon', 3.4, 0.8, { tone: 'purple' }]] },
   ],
 };
