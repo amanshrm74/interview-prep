@@ -94,7 +94,7 @@ async function renderLearn(tid = params.get('t'), sid = params.get('s')) {
   let vis = null;
   try { vis = (await import(`../../data/${t.id}/visual/${meta.id}.js?v=__V__`)).default; } catch (e) { /* none */ }
   let connects = c.connects;
-  if (!connects) { try { connects = (await import(`../../data/${t.id}/extra/${meta.id}.js?v=__V__`)).default.connects; } catch (e) { connects = []; } }
+  if (!connects && t.id === 'aws') { try { connects = (await import(`../../data/${t.id}/extra/${meta.id}.js?v=__V__`)).default.connects; } catch (e) { /* none */ } }
   const { fromScene } = await import('./viz/arch.js?v=__V__');
   const visual = vis?.scenarios ? vis : c.scene ? fromScene(c.scene) : null;
   ctxVisual = visual;

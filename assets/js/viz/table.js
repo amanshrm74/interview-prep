@@ -15,7 +15,7 @@ export function tablesHtml(s, prev, cfg = {}) {
     const tag = (s.ttag || {})[t.id];
     const tg = tag ? item(tag) : null;
     const cls = `${(s.on || []).includes(t.id) ? ' on' : ''}${(s.dimT || []).includes(t.id) ? ' dim' : ''}`;
-    return `<div class="vbox tbl t-${t.tone || 'blue'}${cls}">
+    return `<div class="vbox tbl t-${t.tone || 'blue'}${cls}${t.wrap ? ' wrap' : ''}">
       <div class="vh"><span class="tblname">${esc(t.name)}</span>${tg ? `<span class="vtag ${tg.tone === 'red' ? 'bad' : tg.tone === 'green' ? 'ok' : tg.tone === 'blue' ? 'info' : ''}">${tg.t}</span>` : ''}</div>
       <table><thead><tr>${t.cols.map((c) => `<th>${esc(c)}</th>`).join('')}<th class="meta"></th></tr></thead>
       <tbody>${rows.length ? rows.map((r) => {

@@ -516,3 +516,4 @@ table.limits td { overflow-wrap: anywhere; } table.limits { table-layout: fixed;
 .rk2 circle { fill: var(--c); } .rk2 .arc { fill: none; stroke: var(--c); stroke-width: 2.5; stroke-opacity: .45; } .rk2 text { fill: #c9d3f2; font: 600 9.5px ui-monospace, monospace; }
 .rk2.moved circle { stroke: #ffd166; stroke-width: 3; } .rk2.moved text { fill: #ffd166; }
 .tree svg { margin: 0 auto; }
+.tbl.wrap td { white-space: normal; line-height: 1.5; font-family: system-ui, sans-serif; font-size: 13.5px; } .tbl.wrap td:first-child { width: 92px; font: 800 13px system-ui, sans-serif; color: var(--c); vertical-align: top; }
