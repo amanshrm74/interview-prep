@@ -1,7 +1,8 @@
 import { topics, getTopic } from '../../data/topics.js?v=__V__';
 import { Narrator, speakable } from './narrator.js?v=__V__';
 import { lessons as PLAN_LESSONS } from '../../data/plan.js?v=__V__';
-import { getTodayPlan, completeItem, addOneMore, isDue, todayStr } from './plan.js?v=__V__';
+import { getTodayPlan, completeItem, addOneMore, isDue, todayStr, markWeak } from './plan.js?v=__V__';
+import { buildQuiz, quizHistory, saveResult, streak } from './quiz.js?v=__V__';
 
 const ICON = (n) => `assets/icons/${n}.svg`;
 const params = new URLSearchParams(location.search);
@@ -22,11 +23,12 @@ const META = Object.fromEntries(topics.flatMap((t) => t.subtopics.map((s) => [`$
 const KIND = {
   review: { label: 'Quick review', icon: '🔁', how: 'Read the card, replay one scenario, then answer 2–3 interview questions aloud before opening them.' },
   new: { label: 'Learn', icon: '📘', how: 'Read the card, play every scenario, answer each interview question aloud before peeking, then say the 30-second answer. Tick “Revised” when done.' },
+  quiz: { label: 'Daily quiz', icon: '🏁', how: '' },
   drill: { label: 'Interview drill', icon: '🎤', how: 'Say the 30-second answer aloud (time it), then answer every interview question as if the interviewer just asked. No reading.' },
 };
 const BUDGETS = [[60, '1 h'], [90, '1.5 h'], [120, '2 h'], [180, '3 h'], [240, '4 h']];
 const fmtMin = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`);
-const planLink = (i) => { const [t, sid] = i.key.split('/'); return `learn.html?t=${t}&s=${sid}&plan=${i.kind}`; };
+const planLink = (i) => { if (i.kind === 'quiz') return 'quiz.html'; const [t, sid] = i.key.split('/'); return `learn.html?t=${t}&s=${sid}&plan=${i.kind}`; };
 
 function markLearned(key, on) {
   const d = store.get();
@@ -53,6 +55,16 @@ function renderHome(opts = {}) {
       <span>${esc(m.t.title)} · ${KIND[i.kind].label} · ~${i.min} min</span></div></a>
       <button class="td-check" data-key="${i.key}" data-kind="${i.kind}" aria-pressed="${i.done}" aria-label="${i.done ? 'Done' : 'Mark done'}: ${esc(m.s.title)}">${i.done ? '✓' : ''}</button></div>`;
   };
+  const qh = quizHistory(), qToday = qh[todayStr()], qStreak = streak(qh, todayStr());
+  const quizRow = () => {
+    const i = items.find((x) => x.kind === 'quiz'); if (!i) return '';
+    const rest = items.filter((x) => x.kind !== 'quiz' && !x.done).length;
+    const sub = qToday ? `Score ${qToday.pct}%${qToday.attempts > 1 ? ` · best ${qToday.best}%` : ''} · retake any time`
+      : rest ? `~${i.min} min · unlocks after the other ${rest} item${rest === 1 ? '' : 's'} · or take it now` : `~${i.min} min · ready! ~16 questions on today's lessons`;
+    return `<div class="td-group"><div class="td-gh">🏁 Finish: daily quiz <span>check it stuck${qStreak ? ` · 🔥 ${qStreak}-day streak` : ''}</span></div>
+      <div class="td-item k-quiz${i.done ? ' done' : ''}${!rest && !i.done ? ' ready' : ''}"><a href="quiz.html"><span class="td-qi">${qToday ? `${qToday.pct}%` : '?'}</span><div><b>Today's quiz</b>
+      <span>${sub}</span></div></a><span class="td-check" aria-hidden="true">${i.done ? '✓' : ''}</span></div></div>`;
+  };
   const group = (kind, title, sub) => { const g = items.filter((i) => i.kind === kind); return g.length ? `<div class="td-group"><div class="td-gh">${KIND[kind].icon} ${title} <span>${sub}</span></div>${g.map(row).join('')}</div>` : ''; };
   const date = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
 
@@ -68,6 +80,7 @@ function renderHome(opts = {}) {
       ${group('review', 'Warm-up: quick reviews', 'spaced repetition, due today')}
       ${group('new', 'Learn', 'new lessons from different topics')}
       ${group('drill', 'Speak it', 'interview drill, out loud')}
+      ${quizRow()}
       ${items.length ? '' : '<p class="muted">Nothing planned. Pick any topic below.</p>'}
       <button class="td-more" id="addMore">+ Add one more lesson</button>
     </section>
@@ -90,7 +103,7 @@ function renderHome(opts = {}) {
 
   $('#budget').onchange = (e) => renderHome({ budget: +e.target.value });
   $('#addMore').onclick = () => { addOneMore(PLAN_LESSONS, store.get()); renderHome(); };
-  document.querySelectorAll('.td-check').forEach((b) => {
+  document.querySelectorAll('button.td-check').forEach((b) => {
     b.onclick = () => {
       const { key, kind } = b.dataset;
       if (kind === 'new') markLearned(key, !store.get().has(key));
@@ -108,7 +121,7 @@ function planBanner(key) {
   if (idx < 0) return '';
   const it = items[idx];
   const next = items.find((i, j) => j !== idx && !i.done);
-  const m = next && META[next.key];
+  const m = next && (next.kind === 'quiz' ? { s: { title: "Today's quiz 🏁" } } : META[next.key]);
   return `<div class="planbar k-${it.kind}${it.done ? ' done' : ''}" id="planbar">
     <div class="pb-top"><span class="pb-tag">${KIND[it.kind].icon} Today's plan · ${idx + 1} of ${items.length} · ${KIND[it.kind].label} · ~${it.min} min</span>
       <a href="index.html" class="pb-home">Plan ›</a></div>
@@ -429,8 +442,122 @@ async function startPlaylist(t, list, i, ctx = null) {
 
 window.addEventListener('popstate', () => location.reload());
 
+
+// ---------- daily quiz ----------
+const QZ_MSG = [[90, '🏆 Interview-ready on today\'s lessons.'], [75, '💪 Strong. A couple of gaps, and they\'re back for review tomorrow.'], [55, '👍 Good start. The red lessons come back tomorrow, and the second pass sticks better.'], [0, '🌱 Normal for day one of a topic. Re-read the cards for the red lessons, then retake.']];
+async function renderQuiz() {
+  crumbs('<a href="index.html">Home</a> › Today\'s quiz');
+  const today = todayStr();
+  const st = getTodayPlan(PLAN_LESSONS, store.get());
+  const rank = { new: 0, drill: 1, review: 2 };
+  let keys = st.plan.items.filter((i) => i.kind !== 'quiz').sort((a, b) => (b.done - a.done) || rank[a.kind] - rank[b.kind]).map((i) => i.key);
+  if (keys.length < 3) keys = [...new Set([...keys, ...[...store.get()].reverse()])].slice(0, 8);
+  const main = $('#main');
+  if (keys.length < 2) { main.innerHTML = '<h1>Today\'s quiz</h1><p class="lead">Learn a couple of lessons first. The quiz is built from them.</p><a class="btn" href="index.html">Back to today\'s plan</a>'; return; }
+  const attempt = (quizHistory()[today]?.attempts || 0);
+  const unfinished = st.plan.items.filter((i) => i.kind !== 'quiz' && !i.done).length;
+  main.innerHTML = '<div class="qz"><p class="muted">Building your quiz…</p></div>';
+  const qs = await buildQuiz(keys, `${today}#${attempt}`);
+  let i = 0, score = 0, run = 0, bestRun = 0;
+  const t0 = Date.now(), log = [];
+  const box = main.querySelector('.qz');
+
+  const intro = () => {
+    const lessons = [...new Set(qs.map((q) => q.title))];
+    box.innerHTML = `<h1>Today's quiz 🏁</h1>
+      <p class="lead">${qs.length} questions · ~15 min · on ${lessons.length} lessons from today's plan.</p>
+      ${unfinished ? `<div class="qz-warn">${unfinished} plan item${unfinished === 1 ? ' is' : 's are'} still open. You can take the quiz now and retake it later.</div>` : ''}
+      <ul class="qz-rules"><li><b>Tap an answer</b>: you'll see right away if it's correct, and why.</li>
+      <li><b>🎤 Say it</b> questions: answer <i>out loud</i> as in an interview, then reveal the model answer and rate yourself honestly.</li>
+      <li>Lessons you miss come back as reviews <b>tomorrow</b>.</li></ul>
+      <div class="qz-chips">${lessons.map((l) => `<span class="pill">${esc(l)}</span>`).join('')}</div>
+      <button class="btn qz-go" id="qzGo">Start quiz ›</button>`;
+    $('#qzGo').onclick = show;
+  };
+  const head = (q) => `<div class="qz-top"><span>Question ${i + 1} / ${qs.length}</span><span>${run >= 3 ? `🔥 ${run} in a row · ` : ''}Score ${fmtPts(score)}</span></div>
+    <div class="td-bar slim"><i style="width:${(i / qs.length) * 100}%"></i></div>
+    <div class="qz-tag"><span class="pill">${q.kind === 'recall' ? '🎤 ' : ''}${esc(q.type)}</span> <span class="muted">${esc(q.title)} · ${esc(q.topic)}</span></div>`;
+  const fmtPts = (n) => (Number.isInteger(n) ? n : n.toFixed(1));
+  const record = (q, pts) => { score += pts; log.push({ q, pts }); if (pts === 1) { run++; bestRun = Math.max(bestRun, run); } else run = 0; };
+  const nextBtn = () => `<button class="btn qz-next" id="qzNext">${i + 1 < qs.length ? 'Next ›' : 'See my score ›'}</button>`;
+  const wireNext = () => { const b = $('#qzNext'); b.focus({ preventScroll: true }); b.onclick = () => { i++; i < qs.length ? show() : finish(); }; };
+
+  function show() {
+    const q = qs[i];
+    window.scrollTo({ top: 0 });
+    if (q.kind === 'mcq') {
+      box.innerHTML = `${head(q)}<div class="qz-q">${q.prompt}</div>
+        <div class="qz-opts">${q.options.map((o, j) => `<button class="qz-opt" data-j="${j}"><span class="qz-l">${'ABCD'[j]}</span><span>${o}</span></button>`).join('')}</div><div id="qzFb"></div>`;
+      box.querySelectorAll('.qz-opt').forEach((b) => (b.onclick = () => {
+        const j = +b.dataset.j, ok = j === q.answer;
+        box.querySelectorAll('.qz-opt').forEach((x) => { x.disabled = true; if (+x.dataset.j === q.answer) x.classList.add('ok'); });
+        if (!ok) b.classList.add('bad');
+        record(q, ok ? 1 : 0);
+        $('#qzFb').innerHTML = `<div class="qz-fb ${ok ? 'ok' : 'bad'}"><b>${ok ? ['Correct! ✅', 'Nailed it ✅', 'Yes ✅'][i % 3] : 'Not quite ❌'}</b> ${q.explain}
+          <a href="learn.html?t=${q.key.replace('/', '&s=')}" target="_blank" rel="noopener">Open lesson ↗</a></div>${nextBtn()}`;
+        wireNext();
+      }));
+    } else {
+      box.innerHTML = `${head(q)}<div class="qz-q">🎤 <b>${esc(q.prompt)}</b></div>
+        <p class="muted">Answer out loud in 30–60 seconds, like the interviewer just asked. Then reveal.</p>
+        <button class="btn" id="qzReveal">Reveal the model answer</button><div id="qzFb"></div>`;
+      $('#qzReveal').onclick = () => {
+        $('#qzReveal').remove();
+        $('#qzFb').innerHTML = `<div class="qz-ans">${q.answer}</div><p class="qz-rate-h">How close was yours?</p>
+          <div class="qz-rate"><button data-p="1">✅ Got it</button><button data-p="0.5">🤏 Partly</button><button data-p="0">❌ Missed it</button></div>`;
+        box.querySelectorAll('.qz-rate button').forEach((b) => (b.onclick = () => {
+          record(q, +b.dataset.p);
+          box.querySelectorAll('.qz-rate button').forEach((x) => { x.disabled = true; x.classList.toggle('on', x === b); });
+          $('#qzFb').insertAdjacentHTML('beforeend', nextBtn()); wireNext();
+        }));
+      };
+    }
+  }
+
+  function finish() {
+    const pct = Math.round((score / qs.length) * 100);
+    const by = {};
+    for (const { q, pts } of log) { const b = (by[q.key] ||= { title: q.title, topic: q.topic, got: 0, n: 0 }); b.got += pts; b.n++; }
+    const weak = Object.keys(by).filter((k) => by[k].got / by[k].n < 0.6);
+    const prevBest = quizHistory()[today]?.best ?? null;
+    const h = saveResult(today, pct, weak);
+    markWeak(weak);
+    completeItem('quiz', 'quiz', store.get());
+    const days = streak(h, today), mins = Math.max(1, Math.round((Date.now() - t0) / 60000));
+    const past = Object.entries(h).filter(([d]) => d < today).sort().slice(-6);
+    const msg = QZ_MSG.find(([m]) => pct >= m)[1];
+    const C = 2 * Math.PI * 52;
+    box.innerHTML = `<h1>Your score</h1>
+      <div class="qz-score">
+        <svg viewBox="0 0 120 120" class="qz-ring"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg ${pct >= 75 ? 'hi' : pct >= 55 ? 'mid' : 'lo'}" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}"/>
+          <text x="60" y="58" text-anchor="middle" class="pct">${pct}%</text><text x="60" y="80" text-anchor="middle" class="sub">${fmtPts(score)} / ${qs.length}</text></svg>
+        <div><p class="qz-msg">${msg}</p>
+          <div class="qz-stats"><span>🔥 <b>${days}</b>-day streak</span><span>⚡ Best run <b>${bestRun}</b></span><span>⏱ <b>${mins}</b> min</span>
+          ${prevBest !== null ? `<span>${pct > prevBest ? `📈 New best (was ${prevBest}%)` : `Best today <b>${Math.max(prevBest, pct)}%</b>`}</span>` : ''}</div></div></div>
+      ${past.length ? `<div class="qz-hist"><b>Last quizzes</b>${[...past, [today, { pct }]].map(([d, r]) => `<div class="qz-hb" title="${d}"><i style="height:${Math.max(4, r.pct)}%"></i><span>${d.slice(8)}</span></div>`).join('')}</div>` : ''}
+      <h2>By lesson</h2>
+      <div class="qz-by">${Object.entries(by).sort((a, b) => a[1].got / a[1].n - b[1].got / b[1].n).map(([k, b]) => {
+        const r = b.got / b.n;
+        return `<a class="qz-bl ${r >= 0.8 ? 'ok' : r >= 0.6 ? 'mid' : 'bad'}" href="learn.html?t=${k.replace('/', '&s=')}"><span>${r >= 0.8 ? '✅' : r >= 0.6 ? '🟡' : '🔁'}</span><div><b>${esc(b.title)}</b><span>${esc(b.topic)} · ${fmtPts(b.got)}/${b.n}${r < 0.6 ? ' · back for review tomorrow' : ''}</span></div></a>`;
+      }).join('')}</div>
+      <div class="qz-end"><a class="btn" href="index.html">Back to today's plan</a>
+        ${log.some((x) => x.pts < 1) ? '<button class="btn ghost" id="qzMiss">Review my mistakes</button>' : ''}
+        <button class="btn ghost" id="qzAgain">Retake with new questions</button></div>
+      <div id="qzMissBox"></div>`;
+    $('#qzAgain').onclick = () => renderQuiz();
+    const mb = $('#qzMiss');
+    if (mb) mb.onclick = () => {
+      mb.remove();
+      $('#qzMissBox').innerHTML = `<h2>Mistakes</h2>${log.filter((x) => x.pts < 1).map(({ q }) => `<div class="qz-mis"><div class="muted">${esc(q.title)} · ${esc(q.type)}</div>
+        <div class="qz-q">${q.kind === 'mcq' ? q.prompt : esc(q.prompt)}</div><div class="qz-fb ok">${q.kind === 'mcq' ? `<b>Answer:</b> ${q.options[q.answer]}` : q.answer}</div></div>`).join('')}`;
+    };
+    window.scrollTo({ top: 0 });
+  }
+  intro();
+}
+
 const page = document.body.dataset.page;
-({ home: renderHome, topic: renderTopic, learn: renderLearn })[page]?.();
+({ home: renderHome, topic: renderTopic, learn: renderLearn, quiz: renderQuiz })[page]?.();
 
 // coming back with the Back button shows a cached page: refresh the plan so ticks made on a lesson appear
 window.addEventListener('pageshow', (e) => { if (e.persisted && page === 'home') renderHome(); });

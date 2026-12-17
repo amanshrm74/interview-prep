@@ -7,6 +7,7 @@
 
 export const INTERVALS = [1, 3, 7, 14, 30, 60];
 export const DRILL_MIN = 15;
+export const QUIZ_MIN = 15;   // the end-of-day quiz is part of the budget
 const REVIEW_SHARE = 0.3;
 
 export const todayStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -76,7 +77,7 @@ export function buildPlan({ lessons, done, reviews = {}, drills = {}, today, bud
     for (const l of keep) { const m = reviewMin(l); if (used + m <= budget && newCandidates(lessons, done, inPlan).length === 0) add(l, 'review', m); }
   }
 
-  const order = { review: 0, new: 1, drill: 2 }; // warm up with reviews, learn, finish by speaking
+  const order = { review: 0, new: 1, drill: 2, quiz: 3 }; // warm up with reviews, learn, finish by speaking
   return items.sort((a, b) => order[a.kind] - order[b.kind]);
 }
 
@@ -119,13 +120,17 @@ export function getTodayPlan(lessons, done, opts = {}) {
     const recentTopics = prevDates.length ? s.history[prevDates[prevDates.length - 1]] : [];
     // lessons already learned today stay in the plan as done "new" items
     const doneNow = new Set(done);
-    const keptMin = keep.reduce((m, i) => m + i.min, 0);   // time already spent today counts against the budget
+    const quizMin = s.budget >= 60 ? QUIZ_MIN : 0;
+    const keptMin = keep.filter((i) => i.kind !== 'quiz').reduce((m, i) => m + i.min, 0) + quizMin;   // time already spent today + the quiz
     const fresh = buildPlan({ lessons, done: doneNow, reviews: s.reviews, drills: s.drills, today, budget: Math.max(0, s.budget - keptMin), recentTopics, alreadyToday: keep.filter((i) => i.kind === 'new').map((i) => i.key) });
-    const items = [...keep, ...fresh.filter((f) => !keep.some((k) => k.key === f.key))];
+    const items = [...keep.filter((i) => i.kind !== 'quiz'), ...fresh.filter((f) => !keep.some((k) => k.key === f.key))];
+    if (quizMin) items.push(keep.find((i) => i.kind === 'quiz') || { key: 'quiz', kind: 'quiz', min: QUIZ_MIN, done: false });
     s.plan = { date: today, budget: s.budget, items };
     s.history[today] = [...new Set(items.filter((i) => i.kind === 'new').map((i) => topicOf(i.key)))];
     for (const d of Object.keys(s.history).sort().slice(0, -14)) delete s.history[d];
   }
+  // plans made before the quiz existed get one at the end
+  if (s.plan.budget >= 60 && !s.plan.items.some((i) => i.kind === 'quiz')) s.plan.items.push({ key: 'quiz', kind: 'quiz', min: QUIZ_MIN, done: false });
   // a "new" item counts as done once the lesson is marked Revised
   for (const i of s.plan.items) if (i.kind === 'new') i.done = done.has(i.key);
   saveState(s);
@@ -143,15 +148,25 @@ export function completeItem(key, kind, done) {
   return s;
 }
 
+// Lessons answered poorly in the quiz restart their review cycle (due again tomorrow).
+export function markWeak(keys) {
+  const s = loadState();
+  const today = todayStr();
+  for (const k of keys) if (s.reviews[k]) s.reviews[k] = { n: 0, last: today };
+  saveState(s);
+}
+
 export function addOneMore(lessons, done) {
   const s = loadState();
   const today = todayStr();
   const inPlan = new Set(s.plan.items.map((i) => i.key));
   const c = newCandidates(lessons, done, inPlan).sort((a, b) => b.l.w - a.l.w || a.rank - b.rank)[0];
-  if (c) s.plan.items.push({ key: c.l.key, kind: 'new', min: c.l.min, done: false });
+  const at = s.plan.items.findIndex((i) => i.kind === 'quiz');
+  const push = (it) => (at >= 0 ? s.plan.items.splice(at, 0, it) : s.plan.items.push(it));
+  if (c) push({ key: c.l.key, kind: 'new', min: c.l.min, done: false });
   else {
     const l = lessons.filter((x) => done.has(x.key) && !inPlan.has(x.key)).sort((a, b) => (s.reviews[a.key]?.last || '0').localeCompare(s.reviews[b.key]?.last || '0'))[0];
-    if (l) s.plan.items.push({ key: l.key, kind: 'review', min: reviewMin(l), done: false });
+    if (l) push({ key: l.key, kind: 'review', min: reviewMin(l), done: false });
   }
   saveState(s);
   return s;
