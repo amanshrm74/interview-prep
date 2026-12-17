@@ -2,6 +2,7 @@ import { topics, getTopic } from '../../data/topics.js?v=__V__';
 import { Narrator, speakable } from './narrator.js?v=__V__';
 import { lessons as PLAN_LESSONS } from '../../data/plan.js?v=__V__';
 import { getTodayPlan, completeItem, addOneMore, isDue, todayStr, markWeak } from './plan.js?v=__V__';
+import { getSchedule, recordLearned, setStart, setTarget, fmtDate, daysBetween } from './schedule.js?v=__V__';
 import { buildQuiz, quizHistory, saveResult, streak } from './quiz.js?v=__V__';
 import { renderPracticals, renderPractical, suggestPractical, pracCard, practicalsFor, pracState } from './practicals.js?v=__V__';
 import { practicals as PRACS } from '../../data/practicals/index.js?v=__V__';
@@ -36,6 +37,26 @@ function markLearned(key, on) {
   const d = store.get();
   on ? d.add(key) : d.delete(key);
   store.set(d);
+  recordLearned(key, on);
+}
+
+function scheduleCard(sc) {
+  const ahead = sc.vsTarget, rel = (n) => `${Math.abs(n)} day${Math.abs(n) === 1 ? '' : 's'}`;
+  const status = sc.done ? '<span class="sc-tag ok">🎉 Finished</span>'
+    : ahead > 0 ? `<span class="sc-tag ok">${rel(ahead)} ahead of target</span>` : ahead < 0 ? `<span class="sc-tag bad">${rel(ahead)} behind target</span>` : '<span class="sc-tag ok">on target</span>';
+  const moved = sc.moved > 0 ? `<span class="sc-move up">⬆ ${rel(sc.moved)} earlier than yesterday</span>` : sc.moved < 0 ? `<span class="sc-move down">⬇ ${rel(sc.moved)} later than yesterday</span>` : '';
+  const max = Math.max(30, ...sc.days.map((d) => d.min));
+  return `<div class="sched">
+    <div class="sc-h"><b>📅 Schedule</b><span class="muted">Day ${sc.dayN}</span></div>
+    <div class="sc-grid">
+      <label><span>Started</span><input type="date" id="scStart" value="${sc.start}" max="${sc.today}"></label>
+      <label><span>Target finish${sc.customTarget ? '' : ' <i>(at your daily budget)</i>'}</span><input type="date" id="scTarget" value="${sc.target}" min="${sc.start}"></label>
+      <div class="sc-eta"><span>Expected finish</span><b>${fmtDate(sc.eta)}</b>${status}${moved}</div>
+    </div>
+    <p class="sc-note">${sc.done ? 'Every lesson is learned. Keep the daily reviews, drills and quiz going.' : `${sc.usingActual ? `Your pace: <b>~${Math.round(sc.pace)} min</b> of new lessons a day over ${sc.dayN} days` : `Planned pace: <b>~${Math.round(sc.plannedPace)} min</b> of new lessons a day (your real pace takes over from day 3)`}. ${Math.round(sc.leftMin / 60)} h of lessons left.${sc.needPace ? ` To finish by ${fmtDate(sc.target)}: <b>~${sc.needPace} min/day</b>.` : sc.leftMin ? ' The target date has passed: pick a new one.' : ''} The expected date moves each time you mark lessons done.`}</p>
+    ${sc.days.length > 1 ? `<div class="sc-bars" aria-label="Minutes of new lessons learned per day">${sc.days.map((d) => `<div class="${d.d === sc.today ? 'cur' : ''}" title="${fmtDate(d.d)}: ${d.min} min"><i style="height:${Math.max(3, (d.min / max) * 100)}%" class="${d.min ? '' : 'zero'}"></i><span>${d.d.slice(8)}</span></div>`).join('')}</div>` : ''}
+    ${sc.customTarget ? '<button class="td-more sc-reset" id="scReset">Reset target to my daily budget</button>' : ''}
+  </div>`;
 }
 
 function renderHome(opts = {}) {
@@ -47,7 +68,7 @@ function renderHome(opts = {}) {
   const total = PLAN_LESSONS.length, learned = PLAN_LESSONS.filter((l) => done.has(l.key)).length;
   const core = PLAN_LESSONS.filter((l) => l.w === 3), coreDone = core.filter((l) => done.has(l.key)).length;
   const leftMin = PLAN_LESSONS.filter((l) => !done.has(l.key)).reduce((a, l) => a + l.min, 0);
-  const daysLeft = leftMin ? Math.ceil(leftMin / Math.max(30, st.budget * 0.65)) : 0;
+  const sc = getSchedule(PLAN_LESSONS, done, st.budget);
   const tomorrow = todayStr(new Date(Date.now() + 864e5));
   const dueTomorrow = PLAN_LESSONS.filter((l) => done.has(l.key) && isDue(st.reviews[l.key], tomorrow)).length;
   const row = (i) => {
@@ -91,7 +112,8 @@ function renderHome(opts = {}) {
       <div class="td-bar slim"><i style="width:${(learned / total) * 100}%"></i></div>
       <div class="ov-row"><b>Interview-critical lessons</b><span>${coreDone} / ${core.length}</span></div>
       <div class="td-bar slim core"><i style="width:${(coreDone / core.length) * 100}%"></i></div>
-      <div class="ov-notes">${learned < total ? `≈ ${daysLeft} more day${daysLeft === 1 ? '' : 's'} at ${fmtMin(st.budget)}/day to cover everything` : '✅ Everything covered. Daily plans now keep it fresh with reviews and drills'} · ${dueTomorrow} review${dueTomorrow === 1 ? '' : 's'} due tomorrow</div>
+      <div class="ov-notes">${learned < total ? '' : '✅ Everything covered. Daily plans now keep it fresh with reviews and drills · '}${dueTomorrow} review${dueTomorrow === 1 ? '' : 's'} due tomorrow</div>
+      ${scheduleCard(sc)}
     </section>
     ${(() => {
       const ps = pracState(), pDone = PRACS.filter((x) => ps[x.id]?.status === 'done').length, nx = suggestPractical();
@@ -111,6 +133,10 @@ function renderHome(opts = {}) {
 
   $('#budget').onchange = (e) => renderHome({ budget: +e.target.value });
   $('#addMore').onclick = () => { addOneMore(PLAN_LESSONS, store.get()); renderHome(); };
+  const scS = $('#scStart'), scT = $('#scTarget');
+  if (scS) scS.onchange = () => { if (scS.value && scS.value <= todayStr()) { setStart(scS.value); renderHome(); } };
+  if (scT) scT.onchange = () => { setTarget(scT.value); renderHome(); };
+  $('#scReset')?.addEventListener('click', () => { setTarget(null); renderHome(); });
   document.querySelectorAll('button.td-check').forEach((b) => {
     b.onclick = () => {
       const { key, kind } = b.dataset;
