@@ -19,11 +19,11 @@ const WEIGHT = {
   ai: { llm: 3, rag: 3, prompting: 3, agents: 3, embeddings: 3, llmops: 1 },
   devops: { cicd: 3, deploy: 3, docker: 3, iac: 1 },
   design: { framework: 3, estimation: 3, urlshortener: 3, ratelimiter: 3, notifications: 3, chat: 3, feed: 3, fooddelivery: 3, payments: 3, docpipeline: 3 },
-  behavioral: { star: 3, intro: 3, impact: 3, failure: 3, conflict: 3 },
+  behavioral: { star: 3, intro: 3, impact: 3, failure: 3, conflict: 3, projects: 3 },
 };
 
 const words = (x) => String(x ?? '').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
-const round5 = (m) => Math.max(10, Math.round(m / 5) * 5);
+const round5 = (m) => Math.min(45, Math.max(10, Math.round(m / 5) * 5)); // a very long lesson is spread over its spaced reviews
 
 const lessons = [];
 for (const t of topics) {

@@ -19,7 +19,7 @@ header.top {
   backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
 }
 header.top .wrap { padding: 10px 16px; display: flex; align-items: center; gap: 10px; }
-.brand { font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+.brand { white-space: nowrap; flex: none; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 8px; }
 .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
 .crumbs { color: var(--muted); font-size: 14px; margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 h1 { font-size: 1.7rem; line-height: 1.25; margin: 8px 0 4px; }

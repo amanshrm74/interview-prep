@@ -41,7 +41,7 @@ function generators(L, pool, r) {
     [...(L.c.failures || []).filter((x) => x !== f).map((x) => x.fix), ...sameTopic.flatMap((p) => (p.c.failures || []).map((x) => x.fix)), ...others.flatMap((p) => (p.c.failures || []).map((x) => x.fix))],
     r, { type: 'Fix it', key: L.key, explain: `<b>Fix:</b> ${f.fix}` }) }));
   // key number
-  (L.c.limits || []).filter(([k, v]) => plain(v).length < 140).forEach(([k, v]) => gens.push({ type: 'Key number', fn: () => makeMcq(
+  (L.c.limits || []).filter(([k, v]) => plain(v).length < 140 && !/^\[[^\]]*\]$/.test(plain(v).trim()) && !plain(v).startsWith("[")).forEach(([k, v]) => gens.push({ type: 'Key number', fn: () => makeMcq(
     `<b>${k}</b>: which is right?`, v,
     [...(L.c.limits || []).filter((x) => x[0] !== k).map((x) => x[1]), ...sameTopic.flatMap((p) => (p.c.limits || []).map((x) => x[1]))].filter((x) => plain(x).length < 140),
     r, { type: 'Key number', key: L.key, explain: `<b>${k}:</b> ${v}` }) }));

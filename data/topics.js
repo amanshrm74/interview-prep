@@ -212,7 +212,7 @@ export const topics = [
     id: 'behavioral',
     title: 'Behavioral & Project Stories',
     icon: 'r-user',
-    blurb: 'STAR answers built from your own projects: introduction, impact, conflict, failure, ambiguity, mentoring and "why us".',
+    blurb: 'STAR answers and project deep dives built from your own resume: introduction, impact, conflict, failure, ambiguity, mentoring, "why us" and the counter-questions on each project.',
     subtopics: [
       { id: 'star', title: 'STAR method & story bank', icon: 'r-documents', group: 'Foundations', tagline: 'One story, many questions' },
       { id: 'intro', title: 'Tell me about yourself', icon: 'r-user', group: 'Foundations', tagline: 'Present → past → future in 90 seconds' },
@@ -221,6 +221,7 @@ export const topics = [
       { id: 'conflict', title: 'Disagreement & conflict', icon: 'r-users', group: 'Core stories', tagline: 'Disagree with data, commit as a team' },
       { id: 'ambiguity', title: 'Ambiguity & prioritisation', icon: 'r-traces', group: 'Core stories', tagline: 'Unclear asks, tight deadlines, trade-offs' },
       { id: 'leadership', title: 'Mentoring & influence', icon: 'r-users', group: 'Core stories', tagline: 'Leading without the title' },
+      { id: 'projects', title: 'My project deep dives', icon: 'r-documents', group: 'My projects', tagline: '6 resume projects: architecture, challenges, counter-questions' },
       { id: 'whyus', title: 'Why us, and your questions', icon: 'r-internet', group: 'Closing', tagline: 'Motivation, salary talk, questions to ask' },
     ],
   },
