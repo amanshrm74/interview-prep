@@ -19,8 +19,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - name: Refresh lesson time estimates (data/plan.js)
         run: node tools/build_plan.mjs
+      - name: Verify practicals (every reference solution passes, every starter fails)
+        run: node tools/check_practicals.mjs
       - name: Stamp version for cache-busting
         run: |
           V=${GITHUB_SHA::8}

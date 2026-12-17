@@ -3,6 +3,8 @@ import { Narrator, speakable } from './narrator.js?v=__V__';
 import { lessons as PLAN_LESSONS } from '../../data/plan.js?v=__V__';
 import { getTodayPlan, completeItem, addOneMore, isDue, todayStr, markWeak } from './plan.js?v=__V__';
 import { buildQuiz, quizHistory, saveResult, streak } from './quiz.js?v=__V__';
+import { renderPracticals, renderPractical, suggestPractical, pracCard, practicalsFor, pracState } from './practicals.js?v=__V__';
+import { practicals as PRACS } from '../../data/practicals/index.js?v=__V__';
 
 const ICON = (n) => `assets/icons/${n}.svg`;
 const params = new URLSearchParams(location.search);
@@ -91,6 +93,12 @@ function renderHome(opts = {}) {
       <div class="td-bar slim core"><i style="width:${(coreDone / core.length) * 100}%"></i></div>
       <div class="ov-notes">${learned < total ? `≈ ${daysLeft} more day${daysLeft === 1 ? '' : 's'} at ${fmtMin(st.budget)}/day to cover everything` : '✅ Everything covered. Daily plans now keep it fresh with reviews and drills'} · ${dueTomorrow} review${dueTomorrow === 1 ? '' : 's'} due tomorrow</div>
     </section>
+    ${(() => {
+      const ps = pracState(), pDone = PRACS.filter((x) => ps[x.id]?.status === 'done').length, nx = suggestPractical();
+      return `<section class="home-prac"><div class="ov-row"><h2>🧪 Practicals</h2><a href="practicals.html">All ${PRACS.length} ›</a></div>
+        <p class="muted">Hands-on, the way the job is: fix bugs against failing tests, implement building blocks, design and self-score, build &amp; deploy, debug incidents. ${pDone} / ${PRACS.length} done.</p>
+        ${nx ? `<div class="pr-grid one">${pracCard(nx, ' · suggested next')}</div>` : '<p>✅ All practicals done. Redo the designs from memory to keep them sharp.</p>'}</section>`;
+    })()}
     <h2 class="all-h">All topics</h2>
     <div class="grid">${topics.map((t) => {
       const n = t.subtopics.length, d = t.subtopics.filter((s) => done.has(`${t.id}/${s.id}`)).length;
@@ -154,6 +162,8 @@ function renderTopic() {
       <div><div class="t">${esc(s.title)} ${done.has(`${t.id}/${s.id}`) ? '<span class="pill done">✓ done</span>' : ''}</div>
       <div class="s">${esc(s.tagline)}</div></div></div></a>
       <button class="card-audio" data-s="${s.id}" aria-label="Listen to ${esc(s.title)}">🎧</button></div>`).join('')}</div>`).join('')}`;
+  const tp = practicalsFor((x) => x.topic === t.id || x.related.some((k) => k.startsWith(t.id + '/')));
+  if (tp.length) $('#main').insertAdjacentHTML('beforeend', `<div class="group-title">🧪 Practicals for this topic</div><div class="pr-grid">${tp.map((x) => pracCard(x)).join('')}</div>`);
   $('#listenAll').onclick = () => startPlaylist(t, t.subtopics, 0);
   document.querySelectorAll('.card-audio').forEach((b) => {
     b.onclick = (e) => { e.preventDefault(); startPlaylist(t, [t.subtopics.find((q) => q.id === b.dataset.s)], 0); };
@@ -213,6 +223,7 @@ async function renderLearn(tid = params.get('t'), sid = params.get('s')) {
     return { ...k, name: k.name || s?.title || k.s, icon: k.icon || s?.icon, link: s ? `learn.html?t=${ctid}&s=${s.id}` : null };
   });
   const related = (c.related || []).map((r) => { const [rt, rs] = r.includes('/') ? r.split('/') : [t.id, r]; const s = getTopic(rt)?.subtopics.find((q) => q.id === rs); return s ? { s, rt } : null; }).filter(Boolean);
+  const practice = practicalsFor((x) => x.related.includes(`${t.id}/${sid}`));
   const done = store.get();
   const prev = t.subtopics[idx - 1], next = t.subtopics[idx + 1];
   const DIR = { in: 'sends to', out: 'called by', both: 'both ways' };
@@ -230,9 +241,10 @@ async function renderLearn(tid = params.get('t'), sid = params.get('s')) {
     conn: `${conn.length ? `<div class="conns">${conn.map((k) => `<div class="conn"><img src="${ICON(k.icon)}" alt="">
         <div><div class="ct">${k.link ? `<a href="${k.link}">${esc(k.name)}</a>` : esc(k.name)} <span class="dir d-${k.dir}" title="${DIR[k.dir] || ''}">${esc(DIRT[k.dir] || '')}</span></div>
         <div class="how">${esc(k.how)}</div><div class="why">${k.why}</div></div></div>`).join('')}</div>` : ''}
-      ${related.length ? `<div class="chips">${related.map(({ s, rt }) => `<a href="learn.html?t=${rt}&s=${s.id}"><img src="${ICON(s.icon)}" alt="">${esc(s.title)}</a>`).join('')}</div>` : ''}`,
+      ${related.length ? `<div class="chips">${related.map(({ s, rt }) => `<a href="learn.html?t=${rt}&s=${s.id}"><img src="${ICON(s.icon)}" alt="">${esc(s.title)}</a>`).join('')}</div>` : ''}
+      ${practice.length ? `<h3 class="pr-h3">🧪 Practice it</h3><div class="pr-grid">${practice.map((x) => pracCard(x)).join('')}</div>` : ''}`,
   };
-  const avail = PANELS.filter(([id]) => id !== 'conn' || conn.length || related.length);
+  const avail = PANELS.filter(([id]) => id !== 'conn' || conn.length || related.length || practice.length);
   if (!avail.some(([id]) => id === lastPanel)) lastPanel = 'qa';
 
   $('#main').innerHTML = `
@@ -557,7 +569,7 @@ async function renderQuiz() {
 }
 
 const page = document.body.dataset.page;
-({ home: renderHome, topic: renderTopic, learn: renderLearn, quiz: renderQuiz })[page]?.();
+({ home: renderHome, topic: renderTopic, learn: renderLearn, quiz: renderQuiz, practicals: renderPracticals, practical: renderPractical })[page]?.();
 
 // coming back with the Back button shows a cached page: refresh the plan so ticks made on a lesson appear
 window.addEventListener('pageshow', (e) => { if (e.persisted && page === 'home') renderHome(); });

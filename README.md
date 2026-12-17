@@ -50,6 +50,20 @@ the lesson content (the deploy workflow regenerates it). Importance weights are 
 
 Results are kept in `localStorage` `ip-quiz` (`{date: {pct, best, attempts, weak}}`) and drive the streak and history. Lessons scoring under 60% restart their review cycle, so they are due again tomorrow.
 
+## Practicals
+
+`practicals.html` (list, filters) and `practical.html?id=…` (`assets/js/practicals.js`). 41 hands-on exercises in `data/practicals/`:
+
+| Type | What you do | Files |
+|---|---|---|
+| 🐞 fix | Make failing tests pass by fixing a real-world bug | `code/<id>/starter.js`, `solution.js`, `tests.js` |
+| 🛠️ build | Implement a building block from a skeleton | same |
+| 📐 design | Write your design per section, tick the rubric, compare with the reference | `<id>.js`: `sections`, `rubric`, `reference` |
+| 🚀 lab | Build & deploy locally or on AWS, milestone by milestone | `<id>.js`: `milestones`, `files`, `pitfalls` |
+| 🔍 debug | Read metrics/logs/code, diagnose, pick the root cause, see the fix plan | `<id>.js`: `evidence`, `question`, `fix` |
+
+Catalog (title, type, difficulty, minutes, related lessons) is `data/practicals/index.js`. Code runs in a Web Worker (`assets/js/runner-worker.js` → `harness.js`; tests get `test`, `assert`, `sleep`, `console`). `node tools/check_practicals.mjs` verifies every solution passes and every starter fails; the deploy workflow runs it as a gate. Progress is kept in `localStorage` `ip-prac`. Practicals are linked from the home page (suggested next), topic pages and each lesson's "Connects to" tab.
+
 ## Lesson page
 
 Header → **Remember it** card (hook, 3 facts, interview trap, the full analogy folded inside) → **See it work** (the
