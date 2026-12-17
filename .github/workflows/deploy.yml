@@ -19,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Refresh lesson time estimates (data/plan.js)
+        run: node tools/build_plan.mjs
       - name: Stamp version for cache-busting
         run: |
           V=${GITHUB_SHA::8}

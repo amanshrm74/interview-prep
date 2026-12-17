@@ -1,5 +1,7 @@
 import { topics, getTopic } from '../../data/topics.js?v=__V__';
 import { Narrator, speakable } from './narrator.js?v=__V__';
+import { lessons as PLAN_LESSONS } from '../../data/plan.js?v=__V__';
+import { getTodayPlan, completeItem, addOneMore, isDue, todayStr } from './plan.js?v=__V__';
 
 const ICON = (n) => `assets/icons/${n}.svg`;
 const params = new URLSearchParams(location.search);
@@ -15,12 +17,68 @@ const store = {
 
 function crumbs(html) { $('#crumbs').innerHTML = html; }
 
-function renderHome() {
+// ---------- home: today's plan + syllabus progress ----------
+const META = Object.fromEntries(topics.flatMap((t) => t.subtopics.map((s) => [`${t.id}/${s.id}`, { t, s }])));
+const KIND = {
+  review: { label: 'Quick review', icon: '🔁', how: 'Read the card, replay one scenario, then answer 2–3 interview questions aloud before opening them.' },
+  new: { label: 'Learn', icon: '📘', how: 'Read the card, play every scenario, answer each interview question aloud before peeking, then say the 30-second answer. Tick “Revised” when done.' },
+  drill: { label: 'Interview drill', icon: '🎤', how: 'Say the 30-second answer aloud (time it), then answer every interview question as if the interviewer just asked. No reading.' },
+};
+const BUDGETS = [[60, '1 h'], [90, '1.5 h'], [120, '2 h'], [180, '3 h'], [240, '4 h']];
+const fmtMin = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`);
+const planLink = (i) => { const [t, sid] = i.key.split('/'); return `learn.html?t=${t}&s=${sid}&plan=${i.kind}`; };
+
+function markLearned(key, on) {
+  const d = store.get();
+  on ? d.add(key) : d.delete(key);
+  store.set(d);
+}
+
+function renderHome(opts = {}) {
   const done = store.get();
-  const main = $('#main');
-  main.innerHTML = `
+  const st = getTodayPlan(PLAN_LESSONS, done, opts);
+  const items = st.plan.items;
+  const planned = items.reduce((a, i) => a + i.min, 0), finished = items.filter((i) => i.done).reduce((a, i) => a + i.min, 0);
+  const pct = planned ? Math.round((finished / planned) * 100) : 100;
+  const total = PLAN_LESSONS.length, learned = PLAN_LESSONS.filter((l) => done.has(l.key)).length;
+  const core = PLAN_LESSONS.filter((l) => l.w === 3), coreDone = core.filter((l) => done.has(l.key)).length;
+  const leftMin = PLAN_LESSONS.filter((l) => !done.has(l.key)).reduce((a, l) => a + l.min, 0);
+  const daysLeft = leftMin ? Math.ceil(leftMin / Math.max(30, st.budget * 0.65)) : 0;
+  const tomorrow = todayStr(new Date(Date.now() + 864e5));
+  const dueTomorrow = PLAN_LESSONS.filter((l) => done.has(l.key) && isDue(st.reviews[l.key], tomorrow)).length;
+  const row = (i) => {
+    const m = META[i.key]; if (!m) return '';
+    return `<div class="td-item k-${i.kind}${i.done ? ' done' : ''}">
+      <a href="${planLink(i)}"><img src="${ICON(m.s.icon)}" alt=""><div><b>${esc(m.s.title)}</b>
+      <span>${esc(m.t.title)} · ${KIND[i.kind].label} · ~${i.min} min</span></div></a>
+      <button class="td-check" data-key="${i.key}" data-kind="${i.kind}" aria-pressed="${i.done}" aria-label="${i.done ? 'Done' : 'Mark done'}: ${esc(m.s.title)}">${i.done ? '✓' : ''}</button></div>`;
+  };
+  const group = (kind, title, sub) => { const g = items.filter((i) => i.kind === kind); return g.length ? `<div class="td-group"><div class="td-gh">${KIND[kind].icon} ${title} <span>${sub}</span></div>${g.map(row).join('')}</div>` : ''; };
+  const date = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
+
+  $('#main').innerHTML = `
     <h1>Interview Prep</h1>
     <p class="lead">Senior Backend / Full-stack · Node.js · TypeScript · AWS · AI integration. Every concept: a picture to remember, an interactive visual, then the interview answer.</p>
+    <section class="today">
+      <div class="td-head"><div><h2>Today's plan</h2><div class="muted">${date} · a mix from different topics, fixed for today</div></div>
+        <label class="td-budget">Time today <select id="budget">${BUDGETS.map(([v, l]) => `<option value="${v}"${v === st.budget ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
+      <div class="td-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i><span>${pct}%</span></div>
+      <div class="td-stats">${fmtMin(finished)} of ${fmtMin(planned)} · ${items.filter((i) => i.done).length} of ${items.length} done</div>
+      ${pct === 100 && items.length ? '<div class="td-win">🎉 Done for today. Tomorrow\'s plan brings back what\'s due and adds new topics.</div>' : ''}
+      ${group('review', 'Warm-up: quick reviews', 'spaced repetition, due today')}
+      ${group('new', 'Learn', 'new lessons from different topics')}
+      ${group('drill', 'Speak it', 'interview drill, out loud')}
+      ${items.length ? '' : '<p class="muted">Nothing planned. Pick any topic below.</p>'}
+      <button class="td-more" id="addMore">+ Add one more lesson</button>
+    </section>
+    <section class="overall">
+      <div class="ov-row"><b>Syllabus covered</b><span>${learned} / ${total} lessons · ${Math.round((learned / total) * 100)}%</span></div>
+      <div class="td-bar slim"><i style="width:${(learned / total) * 100}%"></i></div>
+      <div class="ov-row"><b>Interview-critical lessons</b><span>${coreDone} / ${core.length}</span></div>
+      <div class="td-bar slim core"><i style="width:${(coreDone / core.length) * 100}%"></i></div>
+      <div class="ov-notes">${learned < total ? `≈ ${daysLeft} more day${daysLeft === 1 ? '' : 's'} at ${fmtMin(st.budget)}/day to cover everything` : '✅ Everything covered. Daily plans now keep it fresh with reviews and drills'} · ${dueTomorrow} review${dueTomorrow === 1 ? '' : 's'} due tomorrow</div>
+    </section>
+    <h2 class="all-h">All topics</h2>
     <div class="grid">${topics.map((t) => {
       const n = t.subtopics.length, d = t.subtopics.filter((s) => done.has(`${t.id}/${s.id}`)).length;
       const inner = `<div class="row"><img class="ic" src="${ICON(t.icon)}" alt=""><div>
@@ -29,6 +87,42 @@ function renderHome() {
           : `<div class="progress"><i style="width:${n ? (d / n) * 100 : 0}%"></i></div><div class="s" style="margin-top:4px">${d} / ${n} done</div>`}`;
       return t.soon ? `<div class="card soon">${inner}</div>` : `<a class="card" href="topic.html?t=${t.id}">${inner}</a>`;
     }).join('')}</div>`;
+
+  $('#budget').onchange = (e) => renderHome({ budget: +e.target.value });
+  $('#addMore').onclick = () => { addOneMore(PLAN_LESSONS, store.get()); renderHome(); };
+  document.querySelectorAll('.td-check').forEach((b) => {
+    b.onclick = () => {
+      const { key, kind } = b.dataset;
+      if (kind === 'new') markLearned(key, !store.get().has(key));
+      else if (b.getAttribute('aria-pressed') !== 'true') completeItem(key, kind, store.get());
+      renderHome();
+    };
+  });
+}
+
+// banner on a lesson page that is part of today's plan
+function planBanner(key) {
+  const st = getTodayPlan(PLAN_LESSONS, store.get());
+  const items = st.plan.items;
+  const idx = items.findIndex((i) => i.key === key && (params.get('plan') ? i.kind === params.get('plan') : true));
+  if (idx < 0) return '';
+  const it = items[idx];
+  const next = items.find((i, j) => j !== idx && !i.done);
+  const m = next && META[next.key];
+  return `<div class="planbar k-${it.kind}${it.done ? ' done' : ''}" id="planbar">
+    <div class="pb-top"><span class="pb-tag">${KIND[it.kind].icon} Today's plan · ${idx + 1} of ${items.length} · ${KIND[it.kind].label} · ~${it.min} min</span>
+      <a href="index.html" class="pb-home">Plan ›</a></div>
+    <div class="pb-how">${KIND[it.kind].how}</div>
+    <div class="pb-actions"><button class="pb-done" id="pbDone" data-kind="${it.kind}" ${it.done ? 'disabled' : ''}>${it.done ? '✓ Done' : it.kind === 'new' ? '✓ Mark learned' : '✓ Mark done'}</button>
+      ${m ? `<a class="pb-next" href="${planLink(next)}">Next: ${esc(m.s.title)} ›</a>` : '<span class="pb-fin">Last item. 🎉</span>'}</div></div>`;
+}
+function wirePlanBanner(key) {
+  const b = $('#pbDone'); if (!b) return;
+  b.onclick = () => {
+    if (b.dataset.kind === 'new') { markLearned(key, true); const cb = $('#done'); if (cb) cb.checked = true; }
+    else completeItem(key, b.dataset.kind, store.get());
+    $('#planbar').outerHTML = planBanner(key); wirePlanBanner(key);
+  };
 }
 
 function renderTopic() {
@@ -136,6 +230,7 @@ async function renderLearn(tid = params.get('t'), sid = params.get('s')) {
       ${next ? `<button class="btn-audio ghost" id="listenRest" title="Listen from here to the end of ${esc(t.title)}">🎧 Play the rest of the topic</button>` : ''}
       <label class="done-toggle"><input type="checkbox" id="done" ${done.has(key) ? 'checked' : ''}> Revised</label>
     </div>
+    ${planBanner(key)}
     ${memoryCard(card, c.brain)}
     ${visual ? `<div class="viewer v2viewer">
       <div class="tabs" id="tabs"></div>
@@ -160,10 +255,10 @@ async function renderLearn(tid = params.get('t'), sid = params.get('s')) {
   document.querySelectorAll('.dtabs button').forEach((b) => { b.onclick = () => openPanel(b.dataset.p); });
   openPanel(lastPanel);
   $('#done').onchange = (e) => {
-    const s = store.get();
-    e.target.checked ? s.add(key) : s.delete(key);
-    store.set(s);
+    markLearned(key, e.target.checked);
+    const pb = $('#planbar'); if (pb) { pb.outerHTML = planBanner(key); wirePlanBanner(key); }
   };
+  wirePlanBanner(key);
 
   if (visual) {
     try {
@@ -336,3 +431,6 @@ window.addEventListener('popstate', () => location.reload());
 
 const page = document.body.dataset.page;
 ({ home: renderHome, topic: renderTopic, learn: renderLearn })[page]?.();
+
+// coming back with the Back button shows a cached page: refresh the plan so ticks made on a lesson appear
+window.addEventListener('pageshow', (e) => { if (e.persisted && page === 'home') renderHome(); });
