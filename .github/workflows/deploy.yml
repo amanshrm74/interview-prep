@@ -1,11 +1,12 @@
-# The site itself is built and deployed by Cloudflare (see README). This only keeps the old address
-# (amanshrm74.github.io/interview-prep) forwarding to devinterview3d.brewithaman.in.
-name: Old address forwarder
+# main = public site, built and deployed by Cloudflare (devinterview3d.brewithaman.in, see README).
+# This workflow publishes Aman's personal version (branch `personal`) to amanshrm74.github.io/interview-prep.
+# After changing the personal branch, run it from the Actions tab.
+name: Personal version (GitHub Pages)
 
 on:
   push:
     branches: [main]
-    paths: ['tools/moved/**', '.github/workflows/deploy.yml']
+    paths: ['.github/workflows/deploy.yml']
   workflow_dispatch:
 
 permissions:
@@ -25,12 +26,16 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Put the forwarding page at every old URL
+        with: { ref: personal }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/build_plan.mjs
+      - name: Stamp version for cache-busting
         run: |
-          mkdir _old
-          for f in index learn topic practicals practical quiz 404; do cp tools/moved/page.html "_old/$f.html"; done
+          V=$(git rev-parse --short=8 HEAD)
+          sed -i "s/__V__/$V/g" *.html assets/js/*.js assets/js/viz/*.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
-        with: { path: _old }
+        with: { path: . }
       - id: deployment
         uses: actions/deploy-pages@v4

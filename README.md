@@ -7,8 +7,8 @@ deploy `npx wrangler deploy`.
 
 Live: https://devinterview3d.brewithaman.in
 
-The old address (amanshrm74.github.io/interview-prep) serves `tools/moved/page.html`, which forwards visitors and hands
-their saved progress to `assets/js/move.js`.
+Aman's personal version (his own resume angles and stories) lives on the `personal` branch and is published to
+https://amanshrm74.github.io/interview-prep/ by `.github/workflows/deploy.yml`.
 
 ## Structure
 
