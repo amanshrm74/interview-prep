@@ -38,7 +38,7 @@ ${lesson.id === 'intro' ? 'For this lesson write one story where s = present, t 
     user: `${about}\n
 JSON shape: {"match":"strong|partial|none","angle":"2-3 sentences to the candidate (you): which specific experience in the resume to bring up for this topic, and why it fits","say":"1-2 sentences the candidate can say out loud, first person","expect":["2 follow-up questions the interviewer will probably ask because of that experience"]}
 match: strong = the resume shows direct use of this topic; partial = something closely related; none = nothing related.
-If match is none, say so honestly in "angle" and suggest the nearest real experience to bridge from; "say" must not claim experience they don't have.
+If match is none, say so honestly in "angle" and suggest the nearest real experience to bridge from; "say" must state plainly that they have not used this topic at work yet, then name the closest real experience. Do not write "I am familiar with".
 \nRESUME:\n<<<\n${resume}\n>>>`,
     max: 500,
   };

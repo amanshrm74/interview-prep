@@ -44,7 +44,7 @@ AFTER:   producer ──► SQS queue ──(batch [10])──► Lambda (idempo
     id: 'ai',
     name: 'AI document pipeline',
     where: 'example',
-    oneLiner: 'Classifies uploaded loan documents and extracts structured fields with an LLM, validates them, and sends only uncertain cases to human reviewers.',
+    oneLiner: 'Classifies uploaded documents and extracts structured fields with an LLM, validates them, and sends only uncertain cases to human reviewers.',
     stack: 'Node.js · TypeScript · AWS (S3, Lambda/SQS) · OpenAI API · [OCR: Textract / other]',
     arch: `upload ──► S3 ──event──► queue ──► OCR / text extraction ([Textract])
                                         │
@@ -53,10 +53,10 @@ AFTER:   producer ──► SQS queue ──(batch [10])──► Lambda (idempo
                      validate (rules: dates, amounts, cross-document checks) + confidence
                           │ confident                      │ uncertain / invalid
                           ▼                                ▼
-                   auto-accept → loan system        human review queue ──► corrections ──► eval set`,
+                   auto-accept → core system        human review queue ──► corrections ──► eval set`,
     role: 'I [designed and built] the pipeline: [the processing stages, prompts and schemas, validation rules and the evaluation set]. Team of [N].',
     star: {
-      s: 'Loan applications came with many documents ([pay slips, bank statements, IDs]) that reviewers checked and keyed in by hand, which was slow and error-prone.',
+      s: 'Customer applications came with many documents ([pay slips, bank statements, IDs]) that reviewers checked and keyed in by hand, which was slow and error-prone.',
       t: 'Automate classification and extraction safely, so reviewers only touch documents that really need a human.',
       a: 'An event-driven pipeline: OCR, then LLM classification and schema-constrained extraction, then rule validation and confidence scores, with humans in the loop for uncertain cases. A labelled golden set measured field-level accuracy, and every prompt change ran against it.',
       r: '[X%] less manual review effort; [field accuracy X%]; [processing time per application from N to N].',
@@ -66,14 +66,14 @@ AFTER:   producer ──► SQS queue ──(batch [10])──► Lambda (idempo
       { w: 'Wrong or invented field values', why: 'LLMs hallucinate when text is unclear or a field is missing.', fix: 'Structured output against a JSON schema, "null if not present" instructions, rule validation (date formats, totals, cross-document checks), confidence thresholds, and human review below the threshold.' },
       { w: 'Proving it actually works', why: '"Looks good on 5 samples" isn\'t evidence.', fix: 'A labelled golden set of [N] documents, field-level precision/recall per document type, run on every prompt or model change as a regression gate; reviewer corrections added over time.' },
       { w: 'Cost and latency per document', why: 'Long multi-page documents mean many tokens.', fix: 'Classify with a cheaper model first, send only the relevant pages, cap tokens, cache repeated documents, and batch/parallelise with concurrency limits.' },
-      { w: 'Sensitive financial data', why: 'Loan documents contain PII and financial details.', fix: 'Encryption, redaction in logs, provider settings with no training on our data, access control on the review UI, and retention rules.' },
+      { w: 'Sensitive financial data', why: 'These documents contain PII and financial details.', fix: 'Encryption, redaction in logs, provider settings with no training on our data, access control on the review UI, and retention rules.' },
       { w: 'Poor scans and new document types', why: 'Low OCR quality and formats the prompts never saw.', fix: 'Use OCR confidence as a signal to route to review; an "unknown type" class goes to humans; new types are added via schema + prompt + eval cases.' },
     ],
     numbers: [['AI pipeline: manual review saved', '[X%]'], ['AI pipeline: field accuracy', '[X%] on [N] labelled docs'], ['AI pipeline: cost per document', '[₹/$ X]']],
     qa: [
       { q: 'How did you measure that percentage?', a: '[Explain the real method, e.g. "share of documents auto-accepted without edits × average review time, compared with the month before launch", or "reviewer time logged per application"]. Know the baseline, the period and who reported it.' },
       { q: 'Why an LLM rather than template-based OCR?', a: 'Formats varied too much between [banks/employers] for templates to scale; an LLM handles layout variation and can classify too. Deterministic rules still validate the output, so we got flexibility without trusting it blindly.' },
-      { q: 'How do you stop hallucinated values reaching the loan system?', a: 'A schema-constrained output, "return null when absent", validation rules and cross-document checks, confidence thresholds, and human review for anything uncertain. Nothing reaches the loan system without passing validation.' },
+      { q: 'How do you stop hallucinated values reaching the core system?', a: 'A schema-constrained output, "return null when absent", validation rules and cross-document checks, confidence thresholds, and human review for anything uncertain. Nothing reaches the core system without passing validation.' },
       { q: 'How do you change a prompt safely?', a: 'Prompts are versioned; every change runs against the golden set and must not lower field-level accuracy; then it is rolled out gradually with monitoring of the review-queue rate.' },
       { q: 'What if the LLM provider is down or slow?', a: 'Work is queued, so it waits and retries with backoff; timeouts per call; documents can fall back to the human queue; [a fallback model]. Nothing is lost because the queue is the buffer.' },
       { q: 'How would you add a new document type?', a: 'Add the class to the classifier, a schema and prompt for its fields, validation rules, and labelled examples to the eval set; ship when its accuracy meets the threshold.' },

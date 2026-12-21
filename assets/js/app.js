@@ -260,9 +260,9 @@ async function renderLearn(tid = params.get('t'), sid = params.get('s')) {
   const DIRT = { in: `→ ${meta.title}`, out: `${meta.title} →`, both: '⇄' };
 
   const panels = {
-    qa: `<div class="pitch"><b>Your 30-second answer</b>${c.pitch}</div>
+    qa: `${t.id === 'behavioral' ? '<div class="resume" id="angle"></div>' : ''}<div class="pitch"><b>Your 30-second answer</b>${c.pitch}</div>
       ${c.qa.map((x) => `<details class="qa"><summary>${x.q}</summary><div class="a">${x.a}</div></details>`).join('')}
-      <div class="resume" id="angle"></div>`,
+      ${t.id === 'behavioral' ? '' : '<div class="resume" id="angle"></div>'}`,
     how: `<div class="concepts">${c.concepts.map((x) => `<div class="card concept"><h3>${x.h}</h3>${x.html}</div>`).join('')}</div>
       <div class="two"><div class="card use"><h3>Use it when</h3><ul>${c.use.map((x) => `<li>${x}</li>`).join('')}</ul></div>
       <div class="card avoid"><h3>Think twice when</h3><ul>${c.avoid.map((x) => `<li>${x}</li>`).join('')}</ul></div></div>`,
