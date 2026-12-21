@@ -1,8 +1,11 @@
-name: Deploy to GitHub Pages
+# The site itself is built and deployed by Cloudflare (see README). This only keeps the old address
+# (amanshrm74.github.io/interview-prep) forwarding to devinterview3d.brewithaman.in.
+name: Old address forwarder
 
 on:
   push:
     branches: [main]
+    paths: ['tools/moved/**', '.github/workflows/deploy.yml']
   workflow_dispatch:
 
 permissions:
@@ -15,31 +18,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - name: Refresh lesson time estimates (data/plan.js)
-        run: node tools/build_plan.mjs
-      - name: Verify practicals (every reference solution passes, every starter fails)
-        run: node tools/check_practicals.mjs
-      - name: Stamp version for cache-busting
-        run: |
-          V=${GITHUB_SHA::8}
-          sed -i "s/__V__/$V/g" *.html assets/js/*.js assets/js/viz/*.js
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: .
-
   deploy:
-    needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+      - name: Put the forwarding page at every old URL
+        run: |
+          mkdir _old
+          for f in index learn topic practicals practical quiz 404; do cp tools/moved/page.html "_old/$f.html"; done
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _old }
       - id: deployment
         uses: actions/deploy-pages@v4
