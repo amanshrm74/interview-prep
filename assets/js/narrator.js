@@ -203,7 +203,7 @@ export class Narrator {
     this.ui.title.textContent = title;
     this.ui.sec.textContent = '';
     if ('mediaSession' in navigator && 'MediaMetadata' in window) {
-      navigator.mediaSession.metadata = new MediaMetadata({ title, artist: 'Interview Prep', album });
+      navigator.mediaSession.metadata = new MediaMetadata({ title, artist: 'Dev Interview Prep', album });
     }
   }
 

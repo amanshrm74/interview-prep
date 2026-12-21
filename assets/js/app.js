@@ -92,7 +92,7 @@ function renderHome(opts = {}) {
   const date = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
 
   $('#main').innerHTML = `
-    <h1>Interview Prep</h1>
+    <h1>Dev Interview Prep</h1>
     <p class="lead">Senior Backend / Full-stack · Node.js · TypeScript · AWS · AI integration. Every concept: a picture to remember, an interactive visual, then the interview answer.</p>
     <section class="today">
       <div class="td-head"><div><h2>Today's plan</h2><div class="muted">${date} · a mix from different topics, fixed for today</div></div>
@@ -175,7 +175,7 @@ function wirePlanBanner(key) {
 function renderTopic() {
   const t = getTopic(params.get('t'));
   if (!t) return (location.href = 'index.html');
-  document.title = `${t.title} · Interview Prep`;
+  document.title = `${t.title} · Dev Interview Prep`;
   crumbs(`<a href="index.html">Home</a>`);
   const done = store.get();
   const groups = [...new Set(t.subtopics.map((s) => s.group))];
@@ -229,7 +229,7 @@ async function renderLearn(tid = params.get('t'), sid = params.get('s')) {
   if (idx < 0) return (location.href = 'index.html');
   const meta = t.subtopics[idx];
   const key = `${t.id}/${meta.id}`;
-  document.title = `${meta.title} · Interview Prep`;
+  document.title = `${meta.title} · Dev Interview Prep`;
   crumbs(`<a href="index.html">Home</a> › <a href="topic.html?t=${t.id}">${esc(t.title)}</a>`);
 
   const { default: c } = await import(`../../data/${t.id}/${meta.id}.js?v=__V__`);

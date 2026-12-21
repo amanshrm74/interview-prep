@@ -2,9 +2,13 @@
 
 Personal interview preparation site. Every concept is a picture to remember, an interactive visual in that topic's own
 language, then the interview answer.
-Deployed to GitHub Pages on every push to `main`.
+Deployed to Cloudflare (Worker `devinterview3d`, static assets) on every push to `main`: build `./tools/build_site.sh`,
+deploy `npx wrangler deploy`.
 
-Live: https://amanshrm74.github.io/interview-prep/
+Live: https://devinterview3d.brewithaman.in
+
+The old address (amanshrm74.github.io/interview-prep) will serve `tools/moved/page.html`, which forwards visitors and hands
+their saved progress to `assets/js/move.js`.
 
 ## Structure
 

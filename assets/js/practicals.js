@@ -44,7 +44,7 @@ export function pracCard(p, extra = '') {
 
 // ---------- list page ----------
 export function renderPracticals() {
-  document.title = 'Practicals · Interview Prep';
+  document.title = 'Practicals · Dev Interview Prep';
   $('#crumbs').innerHTML = '<a href="index.html">Home</a> › Practicals';
   const st = pracState();
   const doneN = practicals.filter((p) => st[p.id]?.status === 'done').length;
