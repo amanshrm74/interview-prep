@@ -8,5 +8,9 @@
   // per visitor: resume angles per minute
   "ratelimits": [{ "name": "LIMIT", "namespace_id": "7401", "simple": { "limit": 8, "period": 60 } }],
   "observability": { "enabled": true },
-  "routes": [{ "pattern": "devinterview3d.brewithaman.in", "custom_domain": true }]
+  "routes": [
+    { "pattern": "devinterview3d.brewithaman.in", "custom_domain": true },
+    // same site, second address
+    { "pattern": "dev-interview3d.brewithaman.in", "custom_domain": true }
+  ]
 }
