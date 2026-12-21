@@ -1,5 +1,7 @@
 # Interview Prep
 
+This branch (`personal`) is Aman's own version, served at https://amanshrm74.github.io/interview-prep/. The public site is on `main`.
+
 Personal interview preparation site. Every concept is a picture to remember, an interactive visual in that topic's own
 language, then the interview answer.
 Deployed to GitHub Pages on every push to `main`.
