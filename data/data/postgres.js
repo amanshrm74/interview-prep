@@ -1,7 +1,6 @@
 export default {
   title: 'PostgreSQL internals & MVCC',
   brain: `Picture a <b>library that never erases a page</b>. When someone corrects a book, the librarian writes a <b>new copy of the page</b> and stamps the old one "replaced by transaction 205" (MVCC). Readers who started earlier keep reading the old page undisturbed, so readers never wait for writers. Every change is first written in a <b>logbook</b> (WAL) before the shelves are tidied. At night a cleaner removes pages nobody can see any more (<b>VACUUM</b>).`,
-  resume: `PostgreSQL is listed in your core stack, and your notification-engine project used it alongside Redis. Interviewers for senior backend roles often go one level below the ORM: "why do long transactions hurt?", "what is table bloat?", "why can a reader see old data?". The MVCC scenario below answers all three.`,
   limits: [
     ['Connection model', 'One OS process per connection (several MB each) — why pooling matters'],
     ['max_connections', 'Default 100'],

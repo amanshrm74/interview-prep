@@ -1,7 +1,6 @@
 export default {
   title: 'Single Responsibility Principle',
   brain: `A <b>Swiss-army knife</b> is handy until one blade breaks and the whole tool goes back for repair. SRP says a module should have <b>one reason to change</b>, meaning it answers to <b>one actor</b>: finance, ops or compliance. It doesn't mean "one function". It means "one job, one boss". When the tax rules change, only the tax module should be edited and redeployed, and the email template designer should never break invoices.`,
-  resume: `Express handlers that validate, query the DB, call payment APIs, build emails and log, all in 200 lines, are the classic violation you've probably refactored. Interviewers show a "god class" and ask "what's wrong and how would you split it?"`,
   limits: [
     ['Definition', '"A module should be responsible to one, and only one, actor" (Robert C. Martin)'],
     ['Smell', 'Class name with "And"/"Manager"/"Utils", many unrelated imports, many reasons for edits'],

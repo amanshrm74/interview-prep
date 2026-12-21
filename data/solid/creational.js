@@ -1,7 +1,6 @@
 export default {
   title: 'Creational patterns',
   brain: `Creational patterns answer one question: <b>who builds the object, and how?</b><br>A <b>Factory</b> is an order counter. You say "a payment provider for UPI" and get the right object back without knowing how it's assembled.<br>A <b>Builder</b> is a sandwich line. You add ingredients step by step, then call <code>build()</code> and get a valid sandwich, with no 12-argument constructor.<br>A <b>Singleton</b> is the one coffee machine shared by the office. In Node, that's usually just a module-level instance. It's handy for a DB pool, and dangerous when it hides global state.`,
-  resume: `Creating the right provider per tenant/region, building complex LLM requests or SQL queries, and sharing one DB connection pool or SDK client across Lambda invocations are all creational decisions you've made. Expect "Factory vs Abstract Factory?", "when is Singleton an anti-pattern?" and "how do you implement Singleton in Node?"`,
   limits: [
     ['Factory Method / simple factory', 'Encapsulate which concrete class to create'],
     ['Abstract Factory', 'Create families of related objects (e.g. AWS vs GCP adapters, light vs dark UI kit)'],

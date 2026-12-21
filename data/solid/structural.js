@@ -1,7 +1,6 @@
 export default {
   title: 'Structural patterns',
   brain: `Structural patterns are <b>plugs and wrappers</b>.<br>An <b>Adapter</b> is a travel plug converter. A vendor's odd API is made to fit your interface.<br>A <b>Facade</b> is a hotel concierge. One simple desk hides ten departments.<br>A <b>Decorator</b> is gift wrapping. Same box, extra behaviour around it (logging, retry, caching), and you can wrap again.<br>A <b>Proxy</b> is a receptionist standing in for the boss. Same interface, but it controls access: caching, auth, lazy loading, rate limits, or a circuit breaker.`,
-  resume: `You've wrapped third-party SDKs (payment, OCR, LLM providers) with adapters, built service layers that act as facades over several AWS calls, and added retry/caching/logging around clients, which is decorators and proxies. Interviewers often ask "Adapter vs Facade vs Decorator vs Proxy, what's the difference?"`,
   limits: [
     ['Adapter', 'Converts one interface into another the client expects'],
     ['Facade', 'Simplified interface over a subsystem (new, simpler API)'],
@@ -43,7 +42,7 @@ export default {
   ],
   qa: [
     { q: 'Adapter vs Facade vs Decorator vs Proxy?', a: '<p>Adapter changes an interface to match what the client expects. Facade provides a new simpler interface over a complex subsystem. Decorator keeps the same interface and adds behaviour. Proxy keeps the same interface and controls access (caching, auth, laziness, remote calls, circuit breaking).</p>' },
-    { q: 'Where have you used the Adapter pattern?', a: '<p>Wrapping vendor SDKs — OCR, LLM and payment providers — behind our own interfaces, translating their data shapes into domain types, so switching providers or faking them in tests doesn\'t touch business logic.</p>' },
+    { q: 'Where would you use the Adapter pattern?', a: '<p>Wrapping vendor SDKs — OCR, LLM and payment providers — behind our own interfaces, translating their data shapes into domain types, so switching providers or faking them in tests doesn\'t touch business logic.</p>' },
     { q: 'When would you use a Facade?', a: '<p>When callers need a simple, task-oriented entry point into a complex subsystem — e.g. a DocumentService.upload() that hides S3, workflow start, DB writes and events — so controllers stay thin and the subsystem can change behind it.</p>' },
   ],
   pitch: `Structural patterns are plugs and wrappers. Every vendor SDK, whether OCR, LLM or payments, sits behind an adapter that implements our interface and translates shapes, so vendor types never leak into business code. Cross-cutting concerns like retry, caching and metrics are decorators with the same interface, stacked at the composition root. Access control, like a circuit breaker or an auth check, is a proxy. Multi-step subsystems such as "upload a document" get a facade with a small task-focused API.`,

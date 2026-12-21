@@ -1,7 +1,6 @@
 export default {
   title: 'Component patterns',
   brain: `Good React components are <b>LEGO bricks</b>. Small pieces with clear studs (props) snap together into anything. You don't build a special brick for every model. You <b>compose</b>: put bricks inside bricks (children), reuse <b>behaviour kits</b> (custom hooks), and offer <b>sets that work together</b> (compound components like <code>&lt;Tabs&gt;</code>, <code>&lt;Tabs.List&gt;</code>, <code>&lt;Tabs.Panel&gt;</code>). A brick with 25 configuration switches (props) is a smell that it should be split.`,
-  resume: `On dashboards you've built reusable tables, filters, modals and charts across screens. Pivot Smartflow likely needed a consistent design system for many CSSD screens. Expect "how do you design reusable components?", "custom hooks vs HOCs vs render props" and "how would you structure a large React codebase?"`,
   limits: [
     ['Composition', 'children and slot props instead of configuration flags'],
     ['Custom hooks', 'Reuse stateful logic; name starts with use; each call has its own state'],

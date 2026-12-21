@@ -1,7 +1,6 @@
 export default {
   title: 'Notification system',
   brain: `A notification system is a <b>post office for a whole company</b>. Departments drop off messages ("order shipped"), the post office checks each person's <b>preferences</b> (SMS? email? quiet hours?), puts each message in the right <b>delivery van</b> (push, SMS, email, in-app), and tracks delivery. Vans break down (providers fail), so letters wait in a depot (queues) and are retried, never sent twice, and urgent mail (OTP) never waits behind marketing.`,
-  resume: `Your Socket.io + Redis real-time notification engine is the in-app channel of this design. Expect follow-ups on priorities, deduplication, provider failover and user preferences.`,
   limits: [
     ['Channels', 'In-app/WebSocket, mobile push (APNs/FCM), SMS, email, WhatsApp'],
     ['Priorities', 'Transactional/OTP (seconds) > order updates > marketing (can wait, rate-limited)'],

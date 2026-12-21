@@ -1,7 +1,6 @@
 export default {
   title: 'Interface Segregation Principle',
   brain: `A <b>TV remote with 80 buttons</b> confuses everyone, and if the "record" button's wiring changes, every remote gets recalled. ISP says <b>clients shouldn't depend on methods they don't use</b>. Give each client a <b>small remote</b> with just its buttons. A reporting job needs <code>findByDate</code>, not <code>delete</code>. A notifier needs <code>send</code>, not <code>configureSmtp</code>. Small, role-based interfaces make code easier to fake, test, secure and change.`,
-  resume: `Fat repository interfaces and "UserService" classes with 30 methods passed everywhere are common in Node codebases. In React, components receiving a whole store or giant props objects are the same smell. Expect "what's ISP and how does it relate to TypeScript interfaces?"`,
   limits: [
     ['Definition', 'No client should be forced to depend on methods it does not use'],
     ['TypeScript tools', 'Small interfaces, Pick&lt;T, K&gt;, intersection types; a class can implement several interfaces'],

@@ -28,7 +28,7 @@ export default {
       ['flow', `In the animation, typing in the search box stays local. The theme and user come from context. The cart lives in a store, so adding an item updates the cart badge through a selector. And orders come from the server, through the query cache. In the second scenario, fast changing values go into one big context, and every consumer re-renders constantly. Splitting the context or using a store with selectors fixes it.`],
       ['hub', `State connects to data fetching for server state, to performance through colocation and selectors, to rendering, to composition patterns that avoid prop drilling, and to forms, where keystrokes should stay local.`],
       ['failures', `Watch for the whole app re-rendering from a broad context, stale data after a mutation because server data was copied into client state, UI not updating after mutating state in place, and duplicated data drifting out of sync.`],
-      ['pitch', `Your pitch: I classify state first. Server data goes in a query cache, shareable view state in the URL, derived values are computed, client state is colocated, low frequency globals go in split contexts, and complex shared client state goes in a store with selectors, Redux Toolkit like on my EPAM dashboards, or Zustand for lighter apps.`],
+      ['pitch', `Your pitch: I classify state first. Server data goes in a query cache, shareable view state in the URL, derived values are computed, client state is colocated, low frequency globals go in split contexts, and complex shared client state goes in a store with selectors, like Redux Toolkit for big teams, or Zustand for lighter apps.`],
     ],
     data: [
       ['intro', `Next, data fetching and server state.`],

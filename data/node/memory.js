@@ -1,7 +1,6 @@
 export default {
   title: 'Memory, GC & leaks',
   brain: `The V8 heap is a <b>desk</b>. New papers land in a small <b>inbox tray</b> (the young generation), which is cleaned very often and quickly: most papers are thrown away. Papers still needed after a couple of cleanings move to the <b>filing cabinet</b> (the old generation), which is cleaned rarely and slowly. A <b>leak</b> is a sticky note saying "keep this forever" (a global map, a listener, a closure), so the cabinet only grows until the desk collapses (out of memory).`,
-  resume: `Long-running Express and Socket.io services, like your notification engine, are where leaks show up: per-connection listeners that never get removed, or caches without limits. Lambda hides leaks until warm environments slowly grow. Interviewers ask "memory grows over days and the pod restarts. How do you find it?"`,
   limits: [
     ['Heap limit', 'Default depends on Node version & available memory; set with <code>--max-old-space-size=MB</code>; in containers leave headroom (~75% of the limit)'],
     ['Young generation', 'Small semi-spaces, scavenged frequently (ms)'],

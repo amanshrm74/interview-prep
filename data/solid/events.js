@@ -1,7 +1,6 @@
 export default {
   title: 'Event patterns',
   brain: `These patterns are about <b>how parts talk without knowing each other</b>.<br><b>Observer</b> is a newsletter. Subscribers sign up, and the publisher just announces.<br><b>Pub/Sub</b> is the same through a post office (a broker), so publishers and subscribers never meet and can even live in different services.<br><b>Mediator</b> is an air-traffic controller. Planes don't talk to each other, only to the tower.<br><b>Chain of Responsibility</b> is a complaint passed up the desks (agent, supervisor, manager). Each one handles it or passes it on, which is exactly how <b>Express middleware</b> works.`,
-  resume: `Your Socket.io notification engine (observers per connection), Node EventEmitter, SNS/EventBridge fan-out (pub/sub), Redux store subscriptions, and the Express middleware chain you built at Publicis Sapient (chain of responsibility). Expect "Observer vs Pub/Sub?" and "what pattern is Express middleware?"`,
   limits: [
     ['Observer', 'Subject keeps a list of observers and notifies them (EventEmitter, RxJS, store.subscribe)'],
     ['Pub/Sub', 'Broker decouples publishers/subscribers by topic (SNS, EventBridge, Redis pub/sub, Kafka)'],
@@ -40,7 +39,7 @@ app.post('/orders', placeOrder)</code></pre>` },
     { q: 'Which pattern is Express middleware?', a: '<p>Chain of Responsibility: each middleware can handle the request (respond and stop) or pass it on with next(). Handlers are independent and composable; order matters.</p>' },
     { q: 'When would you use a Mediator?', a: '<p>When many components interact in complex ways — a form with dependent fields, a chat room, or several services in a workflow — routing communication through one coordinator keeps components decoupled.</p>' },
   ],
-  pitch: `Event patterns decouple who acts from who reacts. Inside a process I use observers, like EventEmitter or store subscriptions, with listeners always cleaned up. Across services I use pub/sub through SNS or EventBridge with past-tense domain events published via an outbox, idempotent subscribers and DLQs, which is how my Socket.io notification engine fanned out. Express middleware is Chain of Responsibility: each link handles the request or calls next. Complex UIs or workflows get a mediator so components don't talk to each other directly. I document events and trace them, because indirect flows are harder to follow.`,
+  pitch: `Event patterns decouple who acts from who reacts. Inside a process I use observers, like EventEmitter or store subscriptions, with listeners always cleaned up. Across services I use pub/sub through SNS or EventBridge with past-tense domain events published via an outbox, idempotent subscribers and DLQs, which is how a notification engine fans out. Express middleware is Chain of Responsibility: each link handles the request or calls next. Complex UIs or workflows get a mediator so components don't talk to each other directly. I document events and trace them, because indirect flows are harder to follow.`,
   related: ['behavioral', 'ocp', 'architecture', 'reliability/outbox'],
   connects: [
     { s: 'aws/eventbridge', dir: 'out', how: 'Pub/Sub across services', why: 'Managed fan-out with rules.' },

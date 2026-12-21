@@ -1,7 +1,6 @@
 export default {
   title: 'Amazon CloudFront',
   brain: `Picture a <b>chain of convenience stores in every neighbourhood</b>, all stocked from one central warehouse (your origin). The first customer in Gurgaon who asks for something waits while the local store fetches it from the warehouse (<b>MISS</b>). After that, everyone nearby gets it <b>off the local shelf</b> instantly (<b>HIT</b>) until it expires (<b>TTL</b>). The store's guard (WAF) also stops troublemakers before they ever reach the warehouse.`,
-  resume: `Useful for your own projects: brewithaman.in, this interview site, and the food-delivery example all fit <b>CloudFront in front of S3 for static files and in front of API Gateway for <code>/api/*</code></b>. That one-domain, two-origin setup comes up a lot in system design rounds.`,
   scene: {
     nodes: [
       { id: 'u1', icon: 'r-users', label: 'Users · Gurgaon', pos: [-6, -2] },

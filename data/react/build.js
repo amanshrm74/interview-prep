@@ -1,7 +1,6 @@
 export default {
   title: 'Build & deploy',
   brain: `The build is a <b>packing line</b>. Your TypeScript and JSX go in. Out comes a few small, minified, <b>fingerprinted</b> files (<code>app.3f9c2.js</code>) that browsers can cache <b>forever</b>, because any change gives a new name. Only <code>index.html</code> is "never cache, always ask". Then a <b>CDN</b> places copies near every user. Shipping a new version just means uploading the new boxes, swapping the index, and telling the CDN to refresh one file.`,
-  resume: `A React SPA on S3 + CloudFront with CI/CD fits your AWS background, and it's how this very interview-prep site works (with GitHub Pages and cache-busting). Expect "how do you deploy a React app on AWS?", "how do you handle caching and invalidation?" and "how do you reduce bundle size?"`,
   limits: [
     ['Vite (Dec 2026)', 'Vite 8 (Mar 2026) uses Rolldown, a Rust bundler, for both dev and prod; requires Node 20+'],
     ['React Compiler', 'Babel plugin / framework flag; Vite + plugin-react, Next.js 16 support'],

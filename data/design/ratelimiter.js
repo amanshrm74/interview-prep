@@ -1,7 +1,6 @@
 export default {
   title: 'Distributed rate limiter',
   brain: `A rate limiter is a <b>turnstile at a stadium</b>: everyone gets in, but only at a safe pace, and the count must be the same at every gate. So all gates share <b>one counter board</b> (Redis), each gate updates it in a single atomic move (a Lua script), and the rules (who gets how many per minute) live in one rulebook. If the board goes down, you decide in advance whether gates let people in (fail open) or stop them (fail closed).`,
-  resume: `You built a Redis token-bucket limiter at EPAM. This is the system-design version of it: where it runs, how rules are configured, what happens at scale and when Redis fails.`,
   limits: [
     ['Algorithms', 'Token bucket, leaky bucket, fixed window, sliding log, sliding window counter'],
     ['Where', 'Edge (WAF/CDN) · API gateway · service middleware · per downstream dependency'],

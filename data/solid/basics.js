@@ -1,7 +1,6 @@
 export default {
   title: 'DRY, KISS, YAGNI & composition',
   brain: `Four kitchen rules.<br><b>DRY</b>: keep one master recipe per dish, so the restaurant's copies can't drift apart. It's about <b>knowledge</b>, not just similar-looking code.<br><b>KISS</b>: a simple recipe that anyone can follow beats a clever one.<br><b>YAGNI</b>: don't buy a pizza oven for a restaurant that might serve pizza someday.<br><b>Composition over inheritance</b>: build dishes by <b>combining components</b> (sauce plus base plus topping), not by deep family trees of recipes where changing the grandparent ruins every grandchild.`,
-  resume: `Code review conversations in your teams. Should two similar handlers share a helper, or stay separate? Should we build a plugin system now? Interviewers use these to judge pragmatism: "when is duplication OK?", "why prefer composition over inheritance?"`,
   limits: [
     ['DRY', 'Every piece of knowledge has a single, authoritative representation (The Pragmatic Programmer)'],
     ['Rule of three', 'Tolerate duplication once; abstract on the third occurrence'],

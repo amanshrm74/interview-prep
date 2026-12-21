@@ -1,7 +1,6 @@
 export default {
   title: 'How to run a design interview',
   brain: `A design interview is <b>building a house with the client in the room</b>. You don't start laying bricks. First you ask what they need (<b>requirements</b>), how big the family is (<b>scale estimates</b>), and agree on the doors and rooms (<b>API and data model</b>). Then you sketch the floor plan (<b>high-level design</b>), and finally walk into the one or two rooms that matter most (<b>deep dives</b>: bottlenecks, failures, trade-offs), saying out loud why you chose each thing.`,
-  resume: `Use your own systems as anchors: the Lambda + SQS pipeline (Algoworks), the Socket.io + Redis notification engine, DynamoDB APIs at EPAM, and the loan-document AI pipeline. Interviewers love "we did X; at 10× scale I'd change Y".`,
   limits: [
     ['Typical length', '45–60 minutes'],
     ['Time budget', '~5 min requirements · ~5 estimates · ~5 API/data · ~15 high-level · ~15 deep dives · ~5 wrap-up'],

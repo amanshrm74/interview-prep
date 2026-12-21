@@ -1,7 +1,6 @@
 export default {
   title: 'Resilience patterns',
   brain: `Think of a <b>busy hospital</b>. Every test has a <b>deadline</b>; if the lab doesn't answer, the doctor doesn't wait forever (timeouts). A failed test is retried a couple of times, spaced out (backoff), but a broken machine is <b>taken out of service</b> for a while (circuit breaker). Each department has its <b>own staff</b>, so a crisis in radiology doesn't empty the ER (bulkheads). And when the hospital is full, <b>triage</b> turns away minor cases to save the critical ones (load shedding).`,
-  resume: `On-call with PagerDuty and Datadog is where you saw cascades. One slow dependency took down everything that called it. Your Redis rate limiter and the queue-based Lambda+SQS design are load-shedding and buffering tools. Expect "how do you stop one slow downstream from taking your service down?"`,
   limits: [
     ['Timeout budget', 'Downstream timeout < caller\'s timeout; propagate a deadline'],
     ['Retries', '2–3 attempts, exponential backoff + full jitter, only idempotent + transient errors; retry budget (e.g. ≤10% extra load)'],

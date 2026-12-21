@@ -1,7 +1,6 @@
 export default {
   title: 'Model Context Protocol',
   brain: `Before USB, every device needed its own special cable. <b>MCP is USB-C for AI apps</b>. A tool or data source is wrapped once as an <b>MCP server</b> that exposes <b>tools</b> (actions), <b>resources</b> (data to read) and <b>prompts</b> (templates). Any MCP-capable <b>client</b> (Claude, an IDE, your own agent) can plug in and use it without custom integration code. You build it once and use it everywhere. Like any cable into your systems, it needs proper <b>authentication</b> and limits.`,
-  resume: `Exposing internal systems (order lookup, document status from your pipeline) to AI assistants and agents is now often done through MCP servers. Your Node/TypeScript and AWS experience maps directly: an MCP server is just a well-designed API. Expect "what is MCP?", "MCP vs plain function calling?" and "how do you secure an MCP server?"`,
   limits: [
     ['Current spec', '2026-07-28 (fifth release): stateless core, multi round-trip requests, header-based routing, auth hardening, extensions'],
     ['Primitives', 'Server: tools, resources, prompts. Client: sampling, elicitation, roots'],

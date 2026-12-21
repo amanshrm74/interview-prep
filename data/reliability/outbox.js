@@ -1,7 +1,6 @@
 export default {
   title: 'Transactional outbox & CDC',
   brain: `The classic bug is the <b>dual write</b>: you save the order in the database, then publish "OrderCreated" to a queue. If you crash between the two, the database says yes and the world never hears about it. The outbox fix is a <b>notice board inside the same building</b>. In the <b>same transaction</b> as the order, you pin a note to an <code>outbox</code> table. A separate <b>courier</b> (a relay or CDC) reads new notes and delivers them, retrying until it's done. Database and events can't disagree any more.`,
-  resume: `Any service you built that writes to Postgres or DynamoDB and then notifies others (Socket.io notifications, emails, downstream syncs) has this race. On AWS, DynamoDB Streams is built-in CDC. Expect "how do you guarantee an event is published when the DB write succeeds?"`,
   limits: [
     ['Guarantee', 'Event published at-least-once iff the transaction commits'],
     ['Latency', 'Polling relay: interval-bound (100 ms–seconds); CDC: near real-time'],

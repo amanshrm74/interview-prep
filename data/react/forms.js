@@ -1,7 +1,6 @@
 export default {
   title: 'Forms & Actions',
   brain: `A form is a <b>conversation with a clerk</b>. You fill in fields (input state). The clerk checks them as you go (client validation, for <b>convenience</b>). You hand the form in (submit). The back office checks it <b>again</b> (server validation, for <b>security</b>), and you get a receipt or a list of corrections. React 19 <b>Actions</b> handle the hand-in for you: the "submitting…" state, the error list, and even a <b>stamped copy</b> showing your change immediately (optimistic UI) before the back office confirms.`,
-  resume: `Admin and dashboard forms (instrument registration, filters, settings) are everyday work. Validation with zod on both client and Node server matches the "Types at runtime" story. Expect "controlled vs uncontrolled?", "how do you handle validation and submission state?" and "what are React 19 Actions?"`,
   limits: [
     ['Controlled', 'value + onChange in React state — full control, re-render per keystroke'],
     ['Uncontrolled', 'DOM holds the value (defaultValue, refs, FormData) — less re-rendering'],

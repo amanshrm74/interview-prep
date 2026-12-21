@@ -1,7 +1,6 @@
 export default {
   title: 'Zero-downtime migrations',
   brain: `Picture <b>renovating a restaurant kitchen while it stays open</b>. You don't knock down the old stove first. You <b>install the new one next to it</b> (expand), let cooks use both while you move the ingredients over in small batches (<b>backfill</b>), switch everyone to the new stove, and only then <b>remove the old one</b> (contract). And you never block the kitchen door for more than a moment (<b>lock_timeout</b>).`,
-  resume: `Your <b>phased cutover</b> from a poller to Lambda + SQS used the same expand → migrate → switch → remove mindset. Schema changes on live tables with 100K+ users (EPAM) need it too. Interviewers love "rename a column without downtime" and "add an index to a 500M-row table".`,
   limits: [
     ['Instant operations', 'ADD COLUMN nullable; ADD COLUMN with constant default (PG 11+); DROP COLUMN (metadata only)'],
     ['Rewrites the table', 'Changing a column type (most cases), adding a volatile default, VACUUM FULL'],

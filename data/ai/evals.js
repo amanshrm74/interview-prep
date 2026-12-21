@@ -1,7 +1,6 @@
 export default {
   title: 'Evaluation',
   brain: `Evals are the <b>unit tests of AI features</b>, except the answers aren't exactly the same each time, so you <b>grade</b> instead of comparing strings. You keep an <b>exam paper</b> of realistic questions with model answers (a golden set). Each time you change the prompt, the model or the retrieval, you <b>sit the exam again</b> and compare scores. Some questions are marked by code (exact field match, valid JSON). Some are marked by a <b>strict examiner model</b> with a rubric (LLM-as-judge). Real users' complaints become <b>new questions</b>.`,
-  resume: `Measuring field-level accuracy against labelled loan documents is how you proved the ~40% review reduction. Interviewers increasingly ask "how do you know your AI feature works?", "how do you test LLM outputs?" and "what's LLM-as-a-judge, and can you trust it?"`,
   limits: [
     ['Golden set', 'Start with 50–100 real cases; grow to hundreds; version it like code'],
     ['Code graders', 'Exact/fuzzy match, JSON validity, field precision/recall, tool-call correctness'],

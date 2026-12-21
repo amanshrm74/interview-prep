@@ -1,7 +1,6 @@
 export default {
   title: 'Event sourcing & CQRS',
   brain: `A <b>bank statement</b> doesn't store your balance. It stores every deposit and withdrawal, and the balance is just the sum. That's <b>event sourcing</b>: the append-only list of facts is the truth, and the current state is calculated from it. <b>CQRS</b> separates the <b>cashier</b> (who accepts commands and records events) from the <b>information desk</b>, which keeps ready-made answers (read models) shaped for each question, updated from the events.`,
-  resume: `Order status timelines, audit trails for surgical instrument tracking (Pivot Smartflow logs every scan and sterilization cycle), and dashboards built from event streams are all close cousins. Interviewers ask "when would you use event sourcing?" and "what is CQRS? Is it the same thing?"`,
   limits: [
     ['Events', 'Immutable, past tense facts (OrderPlaced); never update or delete — correct with new events'],
     ['Concurrency', 'Append with expected version per stream'],

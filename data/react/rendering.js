@@ -1,7 +1,6 @@
 export default {
   title: 'Rendering & reconciliation',
   brain: `React is an <b>architect who redraws the blueprint</b>, not a builder who knocks down walls. When state changes, your components produce a <b>new blueprint</b> (the render phase: pure, no touching the house). React <b>compares</b> it with the last blueprint (reconciliation) and sends the builder a <b>short list of changes</b>: "move this window, repaint that door" (the commit phase, the only step that touches the real DOM). <b>Keys</b> are the name tags that let the architect recognise "this is the same window, it just moved".`,
-  resume: `Your React/Redux dashboards at EPAM and the Pivot Smartflow UI (instrument trays, scan lists, status tables) are exactly where render behaviour matters. Interviewers ask "what happens when you call setState?", "why do keys matter?" and "what triggers a re-render?"`,
   limits: [
     ['React version (Dec 2026)', 'React 19.3 (Sept 2026): View Transitions and Fragment refs stable; React 19.2 added &lt;Activity&gt; and useEffectEvent'],
     ['Re-render triggers', 'Own state change, parent re-render, context value change (props alone don\'t trigger — parents do)'],

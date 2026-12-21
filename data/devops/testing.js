@@ -1,7 +1,6 @@
 export default {
   title: 'Backend testing strategy',
   brain: `Testing a backend is a <b>layered inspection of a building</b>. Check each brick quickly and often (<b>unit tests</b> on pure logic). Check that pipes actually connect to real fittings (<b>integration tests</b> against a real Postgres in a container). Check that your building's doors match the neighbours' keys (<b>contract tests</b> between services). And walk through the finished building a few times (<b>E2E tests</b>). Most confidence per rupee comes from integration tests in the middle, so mock the outside world at the boundary, not your own code.`,
-  resume: `Jest and Supertest are on your resume. Interviewers ask "how do you test an Express/Lambda service?", "what do you mock?", "how do you test against a database?", "what are contract tests?" and "how do you deal with flaky tests?"`,
   limits: [
     ['Runners', 'Vitest or Jest (Node), node:test built-in; Supertest for HTTP'],
     ['Real dependencies', 'Testcontainers (Postgres, Redis), LocalStack (AWS services), DynamoDB Local'],

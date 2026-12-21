@@ -1,7 +1,6 @@
 export default {
   title: 'Rate limiting',
   brain: `A <b>token bucket</b> is a jar of tokens next to the door. Each request takes one token. Tokens are refilled at a steady rate, say 10 per second, up to the jar's size of 20. A quiet client can save up and <b>burst</b> 20 requests at once. A greedy client empties the jar and is turned away (429) until tokens drip back. Keep the jar in <b>Redis</b> so every server instance shares it, and update it <b>atomically</b> so two servers can't take the same token.`,
-  resume: `This is <b>your</b> project: the Redis-backed token-bucket rate limiter. Be ready to whiteboard it end to end: the algorithm, the Lua script, keys and TTLs, headers, distributed correctness, what happens if Redis is down, and the alternatives (sliding window, API Gateway throttling).`,
   limits: [
     ['Fixed window', 'Count per minute; simple, but allows 2× bursts at window edges'],
     ['Sliding window log', 'Exact; stores a timestamp per request (memory-heavy)'],

@@ -1,7 +1,6 @@
 export default {
   title: 'RAG pipelines',
   brain: `RAG (retrieval-augmented generation) is an <b>open-book exam</b>. Before answering, the model gets a few relevant pages from <b>your</b> library, and it must answer <b>from those pages</b> and cite them. Building it is librarian work. You cut books into sensible sections (chunking), index them (embeddings), find the best few pages for each question (retrieval and reranking), and hand them over with "answer only from these, and say if they're not enough" (grounded generation).`,
-  resume: `A food-delivery support assistant over refund and partner policies, or a lender-rules assistant next to your loan pipeline, are natural stories. Expect "design a RAG system", "how do you chunk documents?", "how do you evaluate RAG?" and "why does my RAG bot give wrong answers?"`,
   limits: [
     ['Chunk size', 'Common start ~300–800 tokens with 10–20% overlap; structure-aware splitting beats fixed size'],
     ['Retrieve then rerank', 'Retrieve 20–50 candidates, rerank to 3–8'],

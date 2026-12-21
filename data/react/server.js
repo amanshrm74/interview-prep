@@ -1,7 +1,6 @@
 export default {
   title: 'Server Components & SSR',
   brain: `Think of <b>where the meal is cooked</b>.<br><b>CSR</b> (client-side rendering) ships a box of raw ingredients plus a recipe, and the guest cooks: slow first meal, then fast.<br><b>SSR</b> cooks it fresh in the restaurant kitchen for every order. <b>SSG</b> pre-cooks it in the morning and keeps it warm (static).<br><b>Hydration</b> is the waiter "switching on" the served dish so it becomes interactive.<br><b>Server Components</b> say that some dishes never need to be interactive, so you never send their recipe to the guest at all. They're cooked in the kitchen, right next to the database.`,
-  resume: `Your stack (React + Node + AWS) is exactly where this choice comes up. An internal dashboard (EPAM, Pivot Smartflow) is usually a CSR SPA on S3 + CloudFront. Public, SEO-sensitive pages lean to Next.js with SSR, SSG or RSC. Expect "CSR vs SSR vs SSG?", "what is hydration?" and "what are React Server Components?"`,
   limits: [
     ['CSR', 'Static HTML shell + JS bundle; simple hosting (S3 + CloudFront); slower first load, weaker SEO'],
     ['SSR', 'HTML per request; fresh data, good SEO; needs a server, TTFB matters'],
@@ -38,7 +37,7 @@ export default {
     { q: 'What is hydration?', a: '<p>Making server-rendered HTML interactive: the client loads React and component code, renders the same tree, and attaches event handlers to the existing DOM instead of recreating it. The client render must match the server HTML.</p>' },
     { q: 'What are React Server Components?', a: '<p>Components that render only on the server (at build or request time). They can be async and access data sources directly, and their code isn\'t sent to the browser — only their rendered output. Interactive parts are Client Components marked with "use client", which hydrate as usual.</p>' },
   ],
-  pitch: `I choose rendering per route. Internal authenticated dashboards like the ones I built work well as a CSR SPA on S3 and CloudFront. Public, SEO-sensitive or content-heavy pages benefit from SSR, SSG or ISR in a framework like Next.js. With Server Components, data fetching and heavy rendering stay on the server next to the database, and only small "use client" islands ship JavaScript and hydrate. Suspense lets HTML stream. I avoid hydration mismatches by keeping render deterministic, and I treat every Server Function as a public endpoint that needs validation and auth.`,
+  pitch: `I choose rendering per route. Internal authenticated dashboards work well as a CSR SPA on S3 and CloudFront. Public, SEO-sensitive or content-heavy pages benefit from SSR, SSG or ISR in a framework like Next.js. With Server Components, data fetching and heavy rendering stay on the server next to the database, and only small "use client" islands ship JavaScript and hydrate. Suspense lets HTML stream. I avoid hydration mismatches by keeping render deterministic, and I treat every Server Function as a public endpoint that needs validation and auth.`,
   related: ['concurrent', 'data', 'build', 'forms'],
   connects: [
     { s: 'concurrent', dir: 'in', how: 'Suspense boundaries → streaming', why: 'Progressive HTML.' },

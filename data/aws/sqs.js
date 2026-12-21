@@ -1,7 +1,6 @@
 export default {
   title: 'Amazon SQS',
   brain: `Picture a <b>ticket rail in a restaurant kitchen</b>. Waiters clip orders on the rail and walk away (producers don't wait). Cooks grab a ticket, and while they cook it is <b>hidden from the other cooks</b> (visibility timeout). When the dish is done they <b>throw the ticket away</b> (DeleteMessage). If a cook faints, the ticket reappears on the rail after a while and someone else picks it up. A ticket that keeps failing gets moved to the <b>"problem orders" board</b> (DLQ).`,
-  resume: `This is your strongest story: <b>"Migrated a critical polling workflow to AWS Lambda and SQS through phased cutover; supported 10K+ messages per day."</b> Interviewers will dig into visibility timeout, DLQs, duplicates/idempotency, ordering, and how you <b>monitored the cutover</b> (queue depth, age of oldest message, DLQ count).`,
   scene: {
     nodes: [
       { id: 'app', icon: 'r-mobileclient', label: 'Customer app', pos: [-6.2, -1.5] },
@@ -96,6 +95,6 @@ export default {
     { q: 'SQS vs SNS vs EventBridge?', a: '<p><b>SQS</b>: a queue — one consumer group pulls and each message is processed once, with buffering and retries. <b>SNS</b>: push pub/sub fan-out to many subscribers, simple attribute filtering. <b>EventBridge</b>: an event bus with rich content-based routing, SaaS/AWS event sources, schedules, archive and replay. Common combo: SNS/EventBridge → SQS per consumer for durability.</p>' },
     { q: 'How did you monitor the poller → SQS cutover?', a: '<p>Dashboards and alarms on queue depth, age of oldest message, Lambda errors/throttles and duration, DLQ depth, and a business-level reconciliation (counts processed by old vs new path during dual-run). Rollback was a config switch back to the old poller until metrics stayed green.</p>' },
   ],
-  pitch: `SQS is a fully managed, durable queue that decouples producers from consumers and absorbs spikes. Consumers poll, get a message that's hidden for the <b>visibility timeout</b>, and delete it only after success. Failures reappear and retry, and after maxReceiveCount they go to a <b>DLQ</b>. Standard queues are at-least-once with best-effort ordering, so I build <b>idempotent consumers</b>. FIFO gives per-group ordering and dedup when order matters. I used this to replace a polling workflow with Lambda + SQS, rolled out in phases and monitored on queue age and DLQ depth, handling 10K+ messages a day.`,
+  pitch: `SQS is a fully managed, durable queue that decouples producers from consumers and absorbs spikes. Consumers poll, get a message that's hidden for the <b>visibility timeout</b>, and delete it only after success. Failures reappear and retry, and after maxReceiveCount they go to a <b>DLQ</b>. Standard queues are at-least-once with best-effort ordering, so I build <b>idempotent consumers</b>. FIFO gives per-group ordering and dedup when order matters. It is a natural replacement for polling workflows: Lambda + SQS, rolled out in phases and monitored on queue age and DLQ depth.`,
   related: ['lambda', 'sns', 'eventbridge', 'dynamodb', 'cloudwatch'],
 };

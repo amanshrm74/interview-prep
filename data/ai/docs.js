@@ -1,7 +1,6 @@
 export default {
   title: 'Document AI pipelines',
   brain: `Think of a <b>loan-processing office</b>. A <b>scanner clerk</b> turns paper into text and tables (OCR). A <b>sorter</b> labels each document (bank statement, salary slip, ID). A <b>data-entry expert</b> fills in the form fields (LLM extraction). A <b>checker</b> applies hard rules ("totals must add up", "dates valid"). Only <b>doubtful files</b> go to a senior officer (human review). Each step is a station on a <b>conveyor belt</b> (queue or workflow), so a jam at one station doesn't lose the paperwork.`,
-  resume: `This is <b>your</b> project: the AI loan-document pipeline that cut manual review by about 40%. Be ready to whiteboard the architecture, explain where the LLM sits and where it doesn't, how confidence routes work to humans, how you measured accuracy, and how failures and retries are handled.`,
   limits: [
     ['OCR', 'Amazon Textract: text, forms (key-value), tables, queries, confidence scores'],
     ['Orchestration', 'Step Functions (retries, Map for pages/docs) or SQS + Lambda workers'],
@@ -37,7 +36,7 @@ export default {
     { q: 'How do you decide what goes to human review?', a: '<p>A combined score: OCR confidence, whether each required field has evidence, rule and cross-check results, and model-reported uncertainty. Thresholds are tuned on labelled data to hit an accuracy target while maximising straight-through processing.</p>' },
     { q: 'How do you measure the pipeline\'s accuracy?', a: '<p>Field-level precision and recall against a labelled set (built from reviewer corrections), straight-through rate, review effort per document, downstream error escapes, plus cost and latency per document — tracked per prompt/model version.</p>' },
   ],
-  pitch: `My loan-document pipeline is a workflow, not one big prompt. An S3 upload starts a Step Functions execution per document. Textract extracts text and tables with confidence scores. An LLM classifies the document and extracts fields into a strict schema with evidence for each field. Then deterministic code checks the rules and cross-checks documents against each other. Confident results flow straight into the loan system, and uncertain ones go to reviewers with fields pre-filled and evidence highlighted. Their corrections become labelled data for our evals, and that loop cut manual review by about 40% while keeping accuracy measurable.`,
+  pitch: `I build a document pipeline as a workflow, not one big prompt. An S3 upload starts a Step Functions execution per document. Textract extracts text and tables with confidence scores. An LLM classifies the document and extracts fields into a strict schema with evidence for each field. Then deterministic code checks the rules and cross-checks documents against each other. Confident results flow straight into the core system, and uncertain ones go to reviewers with fields pre-filled and evidence highlighted. Their corrections become labelled data for our evals, and that loop steadily reduces manual review while keeping accuracy measurable.`,
   related: ['prompting', 'evals', 'guardrails', 'aws/stepfunctions'],
   connects: [
     { s: 'aws/stepfunctions', dir: 'in', how: 'Workflow per document, Map, retries', why: 'Reliable orchestration and audit.' },

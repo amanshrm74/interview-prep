@@ -1,7 +1,6 @@
 export default {
   title: 'Open/Closed Principle',
   brain: `A <b>power strip</b> is closed for modification (you don't rewire it) but open for extension (you plug in a new device). OCP says the same about code. Adding a new payment method, notification channel or document type should mean <b>plugging in a new class</b>, not editing a growing <code>switch</code> statement that every other feature depends on. The trick is to find the <b>socket</b>, the stable abstraction, where variation will happen.`,
-  resume: `Notification engines are the textbook case: email today, SMS and push tomorrow, WhatsApp next quarter. Your loan pipeline also kept adding new document types. Interviewers show a <code>switch(type)</code> that keeps growing and ask how to apply OCP.`,
   limits: [
     ['Definition', 'Open for extension, closed for modification (Meyer; popularised by Martin)'],
     ['Mechanisms', 'Interfaces + polymorphism, strategy maps, plugins, events, configuration'],

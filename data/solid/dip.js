@@ -1,7 +1,6 @@
 export default {
   title: 'Dependency Inversion & DI',
   brain: `A lamp doesn't care which <b>power station</b> makes its electricity. It depends on the <b>socket standard</b>, and the power company adapts to that standard. DIP says <b>high-level business logic shouldn't depend on low-level details</b> (Postgres, Stripe, SES). Both depend on an <b>abstraction owned by the business side</b>. <b>Dependency injection</b> is simply who plugs things in: the use case receives its collaborators from outside instead of <code>new</code>-ing them itself, so tests can plug in fakes and production can plug in real adapters.`,
-  resume: `Swapping OpenAI for Bedrock, SES for another email provider, or Postgres for DynamoDB without rewriting business logic, and unit-testing Lambdas without AWS, are all DIP plus DI. Interviewers ask "difference between DIP, DI and IoC?" and "how do you make a Lambda handler testable?"`,
   limits: [
     ['DIP', 'High-level modules shouldn\'t depend on low-level modules; both depend on abstractions; abstractions shouldn\'t depend on details'],
     ['DI', 'Technique: pass dependencies in (constructor/parameters) rather than creating them inside'],

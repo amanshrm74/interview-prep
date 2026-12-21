@@ -1,7 +1,6 @@
 export default {
   title: 'Error handling & resilience',
   brain: `Think of errors as <b>two kinds of trouble</b>.<br><b>Expected trouble</b> (operational errors) is the customer's card being declined or the supplier being late. You have a plan for those: retry, fall back, or tell the user politely.<br><b>Bugs</b> (programmer errors) are the kitchen being on fire. You don't keep cooking. You log, leave the building cleanly (crash), and let the manager (ECS, Kubernetes, Lambda) open a fresh kitchen.<br><b>Resilience</b> is the set of habits that stops one late supplier from closing the restaurant: timeouts, retries with backoff, circuit breakers and graceful shutdown.`,
-  resume: `Your Lambda+SQS migration, the GDPR idempotent deletion of 1M+ requests, and PagerDuty on-call all come down to this topic: retries need idempotency, poison messages need DLQs, and deploys need graceful shutdown. Expect "what happens to in-flight requests when your pod is replaced?"`,
   limits: [
     ['Unhandled rejection', 'Crashes the process by default (Node 15+)'],
     ['uncaughtException', 'Process state is unknown — log, flush, exit(1); never "continue"'],
@@ -40,7 +39,7 @@ export default {
     { q: 'What is a circuit breaker?', a: '<p>A wrapper around a dependency call that tracks failures. Closed: calls pass. Open (after a threshold): calls fail immediately, protecting resources and the dependency. Half-open after a cool-down: a trial request decides whether to close again. Pair it with a fallback.</p>' },
     { q: 'How do you implement graceful shutdown?', a: '<p>Handle SIGTERM: mark unready, stop accepting new connections (server.close), stop consumers, wait for in-flight requests and jobs, close DB/Redis pools, then exit; a timer force-exits before the orchestrator\'s SIGKILL. Configure LB deregistration delay to match.</p>' },
   ],
-  pitch: `I split errors into operational ones, which I handle, and bugs, which crash fast. Operational errors are typed and chained with cause, and one error middleware returns a consistent shape. Every outbound call has a timeout. Transient failures get capped retries with exponential backoff and jitter, but only for idempotent operations or with idempotency keys, like the GDPR deletion pipeline I built. Flaky dependencies go behind a circuit breaker with a fallback. Each service handles SIGTERM, so deploys never drop in-flight requests.`,
+  pitch: `I split errors into operational ones, which I handle, and bugs, which crash fast. Operational errors are typed and chained with cause, and one error middleware returns a consistent shape. Every outbound call has a timeout. Transient failures get capped retries with exponential backoff and jitter, but only for idempotent operations or with idempotency keys, like payments or bulk deletions. Flaky dependencies go behind a circuit breaker with a fallback. Each service handles SIGTERM, so deploys never drop in-flight requests.`,
   related: ['express', 'async', 'aws/sqs', 'performance'],
   connects: [
     { s: 'express', dir: 'in', how: 'Error middleware', why: 'One place to map errors to responses.' },

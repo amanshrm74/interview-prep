@@ -1,7 +1,6 @@
 export default {
   title: 'Docker & images',
   brain: `A container image is a <b>shipping container for your app</b>. Your code, the Node runtime, OS libraries and config defaults are packed once, so it runs the same on your laptop, in CI and on ECS. Images are built in <b>stacked layers</b>, like a cake. Unchanged layers are cached, so you put rarely changing things (OS, dependencies) at the bottom and your fast-changing code on top. A <b>multi-stage build</b> bakes in a full kitchen, then ships only the cake, not the oven.`,
-  resume: `Containerised Node services on ECS/Fargate, local dev with docker compose (Postgres, Redis, LocalStack), and Lambda container images for heavy dependencies like PDF/OCR tooling. Expect "write a production Dockerfile for a Node app", "how do you make images small and secure?" and "container vs VM?"`,
   limits: [
     ['Containers vs VMs', 'Containers share the host kernel (process isolation, fast start); VMs virtualise hardware with their own OS'],
     ['Layers', 'Each instruction = a cached layer; order from least to most frequently changing'],

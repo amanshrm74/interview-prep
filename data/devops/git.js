@@ -1,7 +1,6 @@
 export default {
   title: 'Git workflow & code review',
   brain: `A shared codebase is a <b>busy kitchen with one master recipe book</b>. If every cook takes the book home for weeks and rewrites chapters (long-lived branches), merging it back becomes a nightmare. Healthy teams make <b>small edits</b>, get a <b>quick second look</b> (code review), and put them back <b>several times a day</b> (trunk-based development). Unfinished dishes stay hidden behind a curtain (feature flags) instead of in a separate book.`,
-  resume: `Every team you've been on used Git with pull requests. Interviewers ask "what branching strategy do you use?", "how do you do code review well?", "merge vs rebase?" and "how do you handle a hotfix?" Good answers show small batches, fast reviews, protected main and automated checks.`,
   limits: [
     ['Trunk-based', 'Short-lived branches (hours–days), frequent merges to main, flags for unfinished work'],
     ['GitFlow', 'develop/release/hotfix branches — heavier; suits versioned/boxed releases'],

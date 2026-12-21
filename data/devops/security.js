@@ -1,7 +1,6 @@
 export default {
   title: 'DevSecOps & supply chain',
   brain: `Your app is a <b>restaurant</b>, and most of its ingredients come from <b>suppliers</b>: hundreds of npm packages, base images and GitHub Actions. DevSecOps means checking ingredients at the <b>delivery door</b> (dependency and image scanning), keeping an <b>ingredients list</b> (SBOM), giving each cook <b>only the keys they need</b> (least privilege), never leaving the safe code on a sticky note (secret scanning), and doing it on <b>every delivery</b>, automatically in the pipeline, not once a year.`,
-  resume: `npm-heavy Node and React projects, GitHub Actions deploying to AWS, and IAM for Lambdas. Expect "how do you secure a CI/CD pipeline?", "what's a supply-chain attack and how do you defend?", "SAST vs DAST vs SCA?" and "how do you apply least privilege on AWS?"`,
   limits: [
     ['SAST', 'Static analysis of source (CodeQL, Semgrep)'],
     ['SCA', 'Dependency vulnerabilities & licences (npm audit, Dependabot, Snyk)'],

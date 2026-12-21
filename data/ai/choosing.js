@@ -1,7 +1,6 @@
 export default {
   title: 'Prompt vs RAG vs fine-tune',
   brain: `You hire a smart generalist. There are three ways to make them useful.<br><b>Prompting</b> is a good briefing note. It's cheap and instant, and it fixes "how to do the task".<br><b>RAG</b> is giving them access to the <b>company library</b> to look things up. It fixes "what they need to <b>know</b>" and stays fresh as documents change.<br><b>Fine-tuning</b> is a training course that changes <b>habits</b>: style, format and narrow skills. It's slower and costly, and it doesn't reliably teach new facts.<br>Start with the briefing, add the library, and send them to training last.`,
-  resume: `For the loan pipeline you could choose between better prompts, retrieval of lender-specific rules, or fine-tuning on labelled documents. Interviewers love "when would you fine-tune instead of using RAG?" Answer with an escalation ladder and an eval set to prove each step.`,
   limits: [
     ['Prompting', 'Minutes to iterate; no training; limited by context and model ability'],
     ['RAG', 'Fresh, private, citable knowledge; needs retrieval infra and good chunking'],

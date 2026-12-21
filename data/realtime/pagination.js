@@ -1,7 +1,6 @@
 export default {
   title: 'Pagination, filtering & sorting',
   brain: `<b>Offset pagination</b> is "skip the first 10,000 pages, then read 20": the database still walks past all 10,000. <b>Cursor pagination</b> is a <b>bookmark</b>: "continue right after the order created at 10:02:01 with id 509". The database jumps straight to the bookmark using an index, so page 500 is as fast as page 1, and new rows arriving at the top don't shift what you see.`,
-  resume: `Dashboards at EPAM and Pivot Smartflow list orders, trays and incidents. "This list got slow at page 200" and "users see duplicates while scrolling" are classic questions, and keyset pagination with a matching composite index is the answer.`,
   limits: [
     ['Offset cost', 'O(offset + limit): OFFSET 100000 reads and discards 100k rows'],
     ['Cursor cost', 'O(limit) with an index on the sort columns'],

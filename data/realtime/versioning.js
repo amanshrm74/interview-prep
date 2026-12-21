@@ -1,7 +1,6 @@
 export default {
   title: 'Versioning & API evolution',
   brain: `An API is a <b>wall socket</b> that thousands of appliances are already plugged into. You can add a new socket next to it (<b>additive change</b>), but you can't change the shape of the old one without breaking every appliance. When you truly need a new shape, you install a <b>new socket type</b> (v2), keep the old one working, put up a sign saying when it will be removed (<b>deprecation</b>), and watch who is still plugged in before you pull it out.`,
-  resume: `Mobile apps can't be force-upgraded, and partner integrations (hospital systems at Digit88, mapping APIs at Sapient) move slowly. Expect "how do you change an API without breaking clients?" and "how do you retire v1?".`,
   limits: [
     ['Safe (additive) changes', 'New endpoints, new optional fields/params, new enum values only if clients tolerate unknowns'],
     ['Breaking changes', 'Removing/renaming fields, changing types or meaning, new required inputs, stricter validation'],

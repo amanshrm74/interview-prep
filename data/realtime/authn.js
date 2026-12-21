@@ -1,7 +1,6 @@
 export default {
   title: 'Sessions vs JWT',
   brain: `A <b>session</b> is a <b>coat-check ticket</b>: you get a meaningless number, and the cloakroom (server store) looks up what it means every time. Easy to cancel: tear up the record. A <b>JWT</b> is a <b>signed passport</b>: everything (who you are, when it expires) is written on it and stamped, so any border post can check it without calling home. That's fast and stateless, but you can't take a passport back before it expires, so you issue <b>short-lived</b> ones plus a <b>refresh token</b> that can be revoked.`,
-  resume: `Your Express auth middleware at Sapient and Cognito/JWT authorizers on API Gateway are the two sides of this. Expect "where do you store tokens in a SPA?", "how do you log someone out with JWTs?" and "how does refresh rotation work?".`,
   limits: [
     ['Access token lifetime', '5–15 minutes is typical'],
     ['Refresh token', 'Hours to days; rotate on every use; revocable server-side'],

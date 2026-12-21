@@ -91,7 +91,7 @@ export default {
       ['flow', `In the animation, the order service emits order paid to an event bus, and notifications, loyalty points and analytics react independently. Adding fraud checks is just another subscriber. In the second scenario, a request flows through the middleware chain, and auth stops it with a four oh one. In the third, a form acts as a mediator for its widgets.`],
       ['hub', `Event patterns connect to EventBridge and SNS, to the outbox, to Express middleware, to listener leaks in Node memory, and to store subscriptions in React.`],
       ['failures', `Watch for listener memory leaks, one failing subscriber blocking the others, and nobody knowing what happens when an event fires.`],
-      ['pitch', `Your pitch: observers in process with cleaned up listeners, publish subscribe across services with past tense events, an outbox, idempotent subscribers and DLQs, like my Socket.io notification engine. Express middleware is chain of responsibility, and complex UIs get a mediator.`],
+      ['pitch', `Your pitch: observers in process with cleaned up listeners, publish subscribe across services with past tense events, an outbox, idempotent subscribers and DLQs. Express middleware is chain of responsibility, and complex UIs get a mediator.`],
     ],
     architecture: [
       ['intro', `Let's move to architecture and code health, starting with clean architecture and the repository pattern.`],

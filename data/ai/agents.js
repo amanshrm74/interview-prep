@@ -1,7 +1,6 @@
 export default {
   title: 'Agentic workflows',
   brain: `A <b>workflow</b> is a recipe. Your code decides the steps and calls the LLM at fixed points. An <b>agent</b> is a cook <b>given a goal and a kitchen of tools</b>. It decides the next step itself: think, use a tool, look at the result, repeat, until done or out of budget. Agents are flexible but <b>less predictable</b>, slower and costlier. The engineering is in the <b>guard rails</b>: which tools, which permissions, how many steps, when to ask a human, and how to see what it did.`,
-  resume: `Agentic workflows with the OpenAI API are on your resume. Expect "what's an AI agent?", "agent or workflow, which would you use?", "how do you stop an agent going wrong?" and maybe "design a support agent for a food-delivery app that can issue refunds".`,
   limits: [
     ['Workflow vs agent', 'Workflow: code decides the path. Agent: model decides the next action'],
     ['Patterns', 'Prompt chaining, routing, parallelisation, orchestrator-workers, evaluator-optimizer, autonomous loop'],

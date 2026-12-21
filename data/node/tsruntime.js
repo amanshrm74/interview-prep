@@ -1,7 +1,6 @@
 export default {
   title: 'Types at runtime',
   brain: `TypeScript's types are a <b>blueprint that's thrown away</b> before the building opens. At runtime, nothing checks that the JSON arriving from a client, a queue, an LLM or an env file matches your types. So you put a <b>security guard at every door</b>: a runtime schema (zod, valibot) that parses unknown data into trusted, typed data, or rejects it. Write the schema once, and the type is <b>inferred from it</b>, so guard and blueprint never disagree.`,
-  resume: `Your AI loan-document pipeline is the perfect example: LLM output is untrusted JSON. You validate it against a schema before it touches the database, and a retry or human review on failure is what cut manual review by about 40% safely. The same goes for Express request bodies, SQS messages and env config. Also expect "how do you run TypeScript in Node today?"`,
   limits: [
     ['Type stripping', 'Added v22.6, on by default v23.6 / v22.18, stable v24.12 / v25.2; <code>--experimental-transform-types</code> removed in v26'],
     ['Not supported by stripping', 'enum, runtime namespaces, parameter properties, tsconfig paths; use <code>import type</code> for type-only imports'],
@@ -38,7 +37,7 @@ export default {
     { q: 'How do you run TypeScript in Node today?', a: '<p>Node runs .ts directly with built-in type stripping for erasable syntax — great for scripts and tools; type checking still happens with tsc in CI. For services I bundle with esbuild (or compile with tsc), and use tsx when I need full TS features.</p>' },
     { q: 'How do you safely use LLM output in a pipeline?', a: '<p>Request structured output, validate it with a schema, check business rules (sums, dates), retry with the validation error on failure, and route persistent failures or low confidence to human review — never write unvalidated output.</p>' },
   ],
-  pitch: `Types are erased at compile time, so I treat everything crossing a trust boundary as unknown: request bodies, queue messages, webhooks, env vars and especially LLM output. I parse it with a zod schema and infer the TypeScript type from that schema, so runtime checks and static types can't drift. Invalid input becomes a 400, goes to a DLQ, or gets a retry or human review. In the loan-document pipeline, that made automation safe enough to cut manual review by about 40%.`,
+  pitch: `Types are erased at compile time, so I treat everything crossing a trust boundary as unknown: request bodies, queue messages, webhooks, env vars and especially LLM output. I parse it with a zod schema and infer the TypeScript type from that schema, so runtime checks and static types can't drift. Invalid input becomes a 400, goes to a DLQ, or gets a retry or human review. For AI features, that is what makes automation safe enough to reduce manual review.`,
   related: ['tstypes', 'tsadvanced', 'express', 'modules'],
   connects: [
     { s: 'express', dir: 'out', how: 'Validation middleware', why: 'Handlers receive trusted, typed input.' },

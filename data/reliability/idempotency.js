@@ -1,7 +1,6 @@
 export default {
   title: 'Idempotency & delivery guarantees',
   brain: `An <b>idempotent</b> operation is a <b>lift call button</b>: press it once or ten times, the lift comes once. Distributed systems retry, because networks drop replies and queues redeliver. So every important operation must behave like that button. The trick is a <b>receipt book</b> (idempotency store). Before doing the work, check "have I already handled request <i>abc-123</i>?" If yes, hand back the same receipt. If no, do the work and write the receipt <b>in the same step</b>.`,
-  resume: `This is your GDPR pipeline: 1M+ deletion requests processed idempotently, so retries and redeliveries never double-process. It's also your Lambda+SQS migration, since SQS standard queues are at-least-once. Expect "how do you prevent double charging?" and "exactly-once: is it real?"`,
   limits: [
     ['HTTP methods', 'GET, PUT, DELETE are idempotent by definition; POST is not — add an Idempotency-Key header'],
     ['SQS standard', 'At-least-once, best-effort ordering'],
@@ -35,9 +34,9 @@ export default {
   qa: [
     { q: 'How do you make a payment API idempotent?', a: '<p>The client sends a unique Idempotency-Key per checkout. The server atomically inserts the key (conditional write / unique constraint) with IN_PROGRESS, performs the charge passing the key to the processor, then stores the final response. Retries with the same key return the stored response; concurrent duplicates get 409; keys expire with a TTL.</p>' },
     { q: 'Is exactly-once delivery possible?', a: '<p>Not over an unreliable network in general — you either risk loss or duplicates. Systems achieve exactly-once <i>processing</i>: at-least-once delivery plus idempotent consumers or transactional writes that commit the offset/dedupe record with the effect.</p>' },
-    { q: 'How did you make your GDPR deletion idempotent?', a: '<p>Each deletion request had a stable id; every step (delete from each store, notify downstream) was a naturally idempotent "delete if exists" or recorded per-step completion keyed by request id, so retries and SQS redeliveries simply skipped completed work. Progress was checkpointed so the job could resume after failures.</p>' },
+    { q: 'How would you make a GDPR deletion pipeline idempotent?', a: '<p>Each deletion request had a stable id; every step (delete from each store, notify downstream) was a naturally idempotent "delete if exists" or recorded per-step completion keyed by request id, so retries and SQS redeliveries simply skipped completed work. Progress was checkpointed so the job could resume after failures.</p>' },
   ],
-  pitch: `In distributed systems, retries and redeliveries are normal, so every important operation must be idempotent. For APIs, the client sends an idempotency key. I atomically insert it with a conditional write, do the work, store the response, and return that same response on retries. For consumers on at-least-once queues like SQS, I dedupe by event id in the same write as the effect. Exactly-once delivery isn't real, but exactly-once effects are. That's how my GDPR pipeline processed over a million deletion requests safely through retries.`,
+  pitch: `In distributed systems, retries and redeliveries are normal, so every important operation must be idempotent. For APIs, the client sends an idempotency key. I atomically insert it with a conditional write, do the work, store the response, and return that same response on retries. For consumers on at-least-once queues like SQS, I dedupe by event id in the same write as the effect. Exactly-once delivery isn't real, but exactly-once effects are. That's how bulk jobs and payments stay safe through retries.`,
   related: ['resilience', 'outbox', 'saga', 'aws/sqs'],
   connects: [
     { s: 'aws/sqs', dir: 'in', how: 'At-least-once delivery, redrive, FIFO dedupe', why: 'The reason consumers must be idempotent.' },

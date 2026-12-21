@@ -1,7 +1,6 @@
 export default {
   title: 'Structured logging',
   brain: `Logs are a <b>ship's logbook</b>. A useful entry is not "something went wrong at some point". It's a <b>structured entry</b>: time, ship, voyage number, event, position, who was on watch. In software that means <b>JSON logs</b> with a level, message, service, <b>request/trace id</b>, user or tenant, and the relevant fields. You can then search "all entries for voyage abc-123" across every service in seconds, without grepping prose.`,
-  resume: `You've used Splunk, Datadog and CloudWatch Logs to debug production. Expect "what makes a good log line?", "how do you trace one request across services in logs?", "what shouldn't you log?" and "logs are costing too much, what do you do?"`,
   limits: [
     ['Levels', 'error (action needed) · warn (unexpected, handled) · info (business events) · debug (dev detail, off in prod)'],
     ['Node loggers', 'pino (fast JSON), winston; Lambda Powertools for TypeScript logger'],

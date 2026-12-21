@@ -57,7 +57,7 @@ a.card:hover { border-color: var(--accent-2); }
   background: color-mix(in srgb, var(--accent-2) 10%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent-2) 30%, var(--line));
   border-radius: var(--radius); padding: 12px 14px; margin: 16px 0;
 }
-.resume b:first-child { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--accent-2); margin-bottom: 2px; }
+.resume > b:first-child { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--accent-2); margin-bottom: 2px; }
 
 /* 3D viewer */
 .viewer { background: #0b1020; border-radius: var(--radius); overflow: hidden; border: 1px solid #1d2747; margin: 14px 0; }
@@ -722,3 +722,24 @@ span.td-check { display: grid; place-items: center; pointer-events: none; }
 .sc-bars i.zero { background: var(--line); }
 .sc-bars .cur span { font-weight: 800; color: var(--ink); }
 .sc-reset { margin-top: 6px; }
+
+/* ---------- your resume ---------- */
+.resume p { margin: 6px 0; } .resume mark { background: color-mix(in srgb, var(--accent) 28%, transparent); color: inherit; border-radius: 4px; padding: 0 3px; }
+.rs-tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 99px; margin: 4px 0 2px; background: var(--chip); color: var(--muted); }
+.rs-tag.ok { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.rs-tag.mid { background: color-mix(in srgb, var(--accent) 20%, transparent); color: color-mix(in srgb, var(--accent) 60%, var(--ink)); }
+.rs-say { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+.rs-say > span, .rs-exp > span { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 2px; }
+.rs-exp { margin: 8px 0 0; } .rs-exp ul { margin: 2px 0 0; padding-left: 20px; }
+.rs-story { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin: 8px 0; padding: 9px 12px; } .rs-story summary { cursor: pointer; font-weight: 600; }
+.rs-foot { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.rs-foot button { border: 0; background: none; color: var(--accent-2); font: 600 13px system-ui, sans-serif; padding: 8px 0; cursor: pointer; }
+.rs-wait { color: var(--muted); }
+.rs-add summary, .rs-paste summary { cursor: pointer; color: var(--accent-2); font-weight: 600; padding: 6px 0; }
+.rs-drop { display: block; position: relative; text-align: center; border: 1.5px dashed color-mix(in srgb, var(--accent-2) 55%, var(--line)); border-radius: 12px; padding: 18px 14px; cursor: pointer; background: var(--bg); margin: 8px 0; }
+.rs-drop b { display: block; color: var(--accent-2); } .rs-drop span { font-size: 14px; color: var(--muted); } .rs-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.rs-drop.over, .rs-drop:focus-within { border-style: solid; border-color: var(--accent-2); }
+.resume .rs-drop b { font-size: 1rem; text-transform: none; letter-spacing: 0; }
+.rs-paste textarea { width: 100%; box-sizing: border-box; font: 14px/1.5 system-ui, sans-serif; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); margin-bottom: 8px; }
+.rs-msg { margin: 6px 0; min-height: 0; } .rs-msg:empty { display: none; } .rs-msg.bad { color: var(--bad); } .rs-priv { font-size: 13px; color: var(--muted); }
+.rs-card { margin: 12px 0; } .rs-card pre { white-space: pre-wrap; max-height: 320px; overflow: auto; font-size: 13px; } .rs-card details { margin: 10px 0; } .rs-card summary { cursor: pointer; color: var(--accent-2); }

@@ -1,7 +1,6 @@
 export default {
   title: 'Locking & concurrency',
   brain: `Picture a <b>tool crib in a hospital</b>. To take a surgical tray you sign it out: a <b>row lock</b>. The next technician who wants the same tray has to wait in line. If two technicians each hold one tray and wait for the other's, nobody moves: a <b>deadlock</b>, and the supervisor sends one of them back to start over. A smarter technician just takes the <b>next free tray</b> instead of queueing (SKIP LOCKED). Or they don't sign anything out, and only check at return time that nobody else changed the tray (<b>optimistic locking</b>).`,
-  resume: `Pivot Smartflow tracked surgical instruments with barcodes: check-out, sterilisation cycles, counts. Two scans of the same tray at once is a classic concurrency bug. Show how you'd prevent double-assignment with <code>FOR UPDATE</code> or a version column, and how background workers can share a job table safely with <code>SKIP LOCKED</code>.`,
   limits: [
     ['Row lock modes', 'FOR UPDATE, FOR NO KEY UPDATE, FOR SHARE, FOR KEY SHARE'],
     ['deadlock_timeout', '1 s default before the deadlock check runs'],

@@ -1,7 +1,6 @@
 export default {
   title: 'TypeScript type system',
   brain: `TypeScript types are <b>shapes, not name tags</b> (structural typing). If something has the right holes and pegs, it fits, whatever it's called. A union <code>A | B</code> is a <b>sealed envelope</b>: you can only use what A and B have in common until you <b>check which one it is</b> (narrowing). After that, the compiler knows exactly what's inside. Remember that all of this <b>disappears at runtime</b>. Types are the architect's blueprint, not a security guard at the door.`,
-  resume: `All your recent work is TypeScript across Node and React. Interviewers probe whether you <i>model</i> with types: discriminated unions for states (order status, surgical instrument tracking states in Pivot Smartflow), unknown versus any, interface versus type, and generics.`,
   limits: [
     ['TypeScript version', 'TS 7.0 (July 2026) is the native Go port with ~8–12× faster builds; TS 6.0 was the last JS-based compiler'],
     ['any vs unknown', 'any disables checking; unknown forces you to narrow before use'],

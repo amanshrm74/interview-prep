@@ -1,7 +1,6 @@
 export default {
   title: 'STAR method & story bank',
   brain: `A behavioral answer is a <b>short film with four scenes</b>: where we were (<b>Situation</b>), what I had to achieve (<b>Task</b>), what <i>I</i> did (<b>Action</b>, the longest scene), and how it ended in numbers (<b>Result</b>), plus a closing line on what you'd do again or differently (<b>Learning</b>). You don't need fifty films. You need <b>six good ones</b> you can re-cut for any question: impact, failure, conflict, ambiguity, mentoring, learning something fast.`,
-  resume: `Your strongest raw material: the Lambda + SQS migration (Algoworks, 10K+ messages/day, phased cutover), the AI loan-document pipeline (~40% less manual review), the idempotent GDPR deletion pipeline (EPAM, 1M+ requests), the Redis rate limiter, the Socket.io + Redis notification engine, and on-call with DataDog/Splunk/PagerDuty. These lessons draft stories from them; replace anything in [brackets] with what really happened.`,
   limits: [
     ['Answer length', '~2 minutes spoken (S+T ≈ 20%, A ≈ 60%, R+L ≈ 20%)'],
     ['Story bank size', '6–8 stories, each mapped to several question types'],

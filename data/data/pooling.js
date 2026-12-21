@@ -1,7 +1,6 @@
 export default {
   title: 'Connection pooling',
   brain: `Every PostgreSQL connection is like <b>hiring a dedicated clerk</b> (a whole OS process) who sits at a desk even while you're idle. If every Lambda and every pod hires its own clerks, the office runs out of desks (<b>max_connections</b>) and memory. A <b>pooler</b> is a receptionist with a few clerks who serves many customers by handing a clerk to whoever is <b>in the middle of a transaction</b>, then taking them back.`,
-  resume: `Serverless + PostgreSQL is a classic interview trap, and it touches your AWS Lambda work directly. A traffic spike scales Lambda to hundreds of environments, each opens a connection, and Postgres falls over with "too many clients". The answer is RDS Proxy (or PgBouncer) plus a pool of 1–2 connections per function, created outside the handler.`,
   limits: [
     ['PostgreSQL max_connections', 'Default 100; RDS sets it from instance memory'],
     ['Cost per connection', 'One backend process, several MB+ each; idle ones still count'],

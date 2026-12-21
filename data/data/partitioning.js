@@ -1,7 +1,6 @@
 export default {
   title: 'Partitioning & sharding',
   brain: `<b>Partitioning</b> is putting one huge filing cabinet's papers into <b>one drawer per month</b>, all in the same room. Searching December only opens December's drawer, and throwing away 2023 means removing a whole drawer instead of shredding page by page. <b>Sharding</b> is opening <b>separate offices</b> (databases) and sending each customer's files to one office by a rule. Each office is smaller and faster, but any question that spans offices means calling all of them.`,
-  resume: `High-volume workflows like order history, audit logs, sterilisation cycle events and GDPR request logs grow forever. Interviewers like "the orders table has 2 billion rows, what now?". Partitioning by time plus retention policies is usually the first answer. Sharding comes in only when one primary can't handle the writes.`,
   limits: [
     ['Partitioning methods', 'RANGE (time), LIST (region/tenant), HASH (spread evenly)'],
     ['Primary keys / unique', 'Must include the partition key'],

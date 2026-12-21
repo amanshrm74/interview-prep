@@ -1,7 +1,6 @@
 export default {
   title: 'SSE, polling & choosing a push method',
   brain: `Four ways to hear news from a server. <b>Short polling</b>: phoning every 10 seconds to ask "anything new?" (wasteful). <b>Long polling</b>: phoning and staying on hold until there is news, then calling again. <b>Server-Sent Events</b>: tuning into a <b>radio station</b> over normal HTTP; the server talks, you listen, and the radio re-tunes itself after static (auto-reconnect with the last event id). <b>WebSockets</b>: a two-way phone call. And for phones that are asleep: <b>push notifications</b> through Apple/Google.`,
-  resume: `Streaming LLM answers in your AI work is SSE, and order tracking in the food-delivery example fits SSE or WebSockets. Interviewers ask you to justify the choice.`,
   limits: [
     ['SSE format', '<code>text/event-stream</code>; lines <code>id:</code>, <code>event:</code>, <code>data:</code>; blank line ends an event'],
     ['Auto-reconnect', 'Browser EventSource reconnects and sends <code>Last-Event-ID</code>'],

@@ -1,7 +1,6 @@
 export default {
   title: 'Metrics & alerting',
   brain: `Metrics are a car's <b>dashboard gauges</b>: speed, fuel, engine temperature. They're cheap to read at a glance and perfect for warning lights. For every service you want the same few gauges. <b>RED</b> covers requests: Rate, Errors, Duration. <b>USE</b> covers resources: Utilisation, Saturation, Errors. A good warning light comes on <b>only when you must act</b>, says what's wrong, and points to the runbook. A light that flashes all day gets ignored, and then the engine dies.`,
-  resume: `Datadog dashboards and monitors, CloudWatch alarms and PagerDuty routing from your on-call work. Expect "what would you monitor for this service?", "why percentiles instead of averages?", "how do you avoid alert fatigue?" and "what's metric cardinality?"`,
   limits: [
     ['RED (services)', 'Rate, Errors, Duration — per endpoint/operation'],
     ['USE (resources)', 'Utilisation, Saturation, Errors — CPU, memory, pools, queues'],
@@ -47,6 +46,6 @@ metrics.addDimension('paymentMethod', 'upi')   // bounded values only</code></pr
     { s: 'logging', dir: 'in', how: 'EMF / metric filters', why: 'Metrics from logs.' },
     { s: 'aws/cloudwatch', dir: 'out', how: 'Metrics, alarms, dashboards', why: 'AWS-native monitoring.' },
     { s: 'node/eventloop', dir: 'in', how: 'Event-loop delay metric', why: 'Node saturation signal.' },
-    { icon: 'r-gear', name: 'Datadog / PagerDuty', dir: 'out', how: 'Monitors and paging', why: 'Your production tooling.' },
+    { icon: 'r-gear', name: 'Datadog / PagerDuty', dir: 'out', how: 'Monitors and paging', why: 'The usual production tooling.' },
   ],
 };

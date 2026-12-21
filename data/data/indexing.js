@@ -1,7 +1,6 @@
 export default {
   title: 'Indexes & query plans',
   brain: `Picture a <b>phone directory</b>. Without one, finding "Sharma, Gurgaon" means reading every page (<b>sequential scan</b>). A B-tree index is the directory: open the middle, go left or right a few times, and you land on the right line, which tells you the <b>page and slot</b> of the real record. A directory sorted by <i>(city, name)</i> is useless if you only know the name: that's the <b>leftmost-prefix rule</b>. And every directory has to be updated whenever someone moves house (<b>write cost</b>).`,
-  resume: `For dashboards like Pivot Smartflow's analytics (sterilisation status, cycle counts, incidents), and for the React/Redux dashboards at EPAM, the classic interview question is "this list page got slow — what do you do?". The answer is <code>EXPLAIN (ANALYZE, BUFFERS)</code>, find the seq scan or bad estimate, then add the right composite or partial index.`,
   limits: [
     ['Default index type', 'B-tree (equality, ranges, sorting, prefix LIKE \'abc%\')'],
     ['Other types', 'GIN (JSONB, arrays, full-text), GiST (geo, ranges), BRIN (huge append-only, time-ordered), Hash'],

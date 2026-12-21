@@ -1,7 +1,6 @@
 export default {
   title: 'Hooks & effects',
   brain: `Each component render is a <b>photograph</b>. In a given snapshot, props and state are frozen values. Hooks are <b>numbered drawers</b> React keeps next to your component. The first <code>useState</code> is drawer 1, the second is drawer 2, and so on. That's why hooks must be called in the <b>same order every time</b>: no ifs, no loops. <b>Effects</b> are "after the photo is taken, go sync with the outside world" (subscribe, connect, fetch). Every effect that connects must also <b>disconnect</b> (cleanup).`,
-  resume: `Real-time dashboards (WebSocket subscriptions in useEffect), polling, chart libraries, and the classic stale-closure bug in an interval that always logs the old count. Interviewers ask "useEffect vs useLayoutEffect", "why did my effect run twice?" and "what's a stale closure?"`,
   limits: [
     ['Rules of hooks', 'Only at the top level of components/custom hooks; same order every render (lint: eslint-plugin-react-hooks)'],
     ['useEffect', 'After paint; for syncing with external systems'],

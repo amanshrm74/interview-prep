@@ -1,7 +1,6 @@
 export default {
   title: 'Webhooks',
   brain: `A webhook is the shop <b>calling you</b> when your parcel arrives, instead of you calling every hour. But anyone could phone you pretending to be the shop, so the shop <b>signs</b> each call (HMAC with a shared secret) and you check the signature and timestamp. The shop also calls again if you don't pick up (<b>retries</b>), sometimes twice for the same news (<b>duplicates</b>), and not always in order, so you note each call's id and answer quickly, doing the real work later.`,
-  resume: `Payment providers (Razorpay/Stripe), hospital-system integrations at Digit88 and document vendors all deliver via webhooks. Expect "how do you verify and process webhooks reliably?" and "how would you design sending them?".`,
   limits: [
     ['Respond fast', 'Return 2xx within a few seconds; providers time out (often 5–30 s)'],
     ['Retries', 'Providers retry with backoff for hours to days; expect duplicates'],

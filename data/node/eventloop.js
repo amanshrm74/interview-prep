@@ -1,7 +1,6 @@
 export default {
   title: 'Event loop & libuv',
   brain: `Picture a <b>single chef</b> (the JavaScript thread) with an <b>order rail</b>. The chef never waits at the oven. They put dishes in (start I/O), then take the next ticket. When the oven beeps, a note goes on the rail (a callback in a queue). Before picking a new ticket, the chef always clears the <b>urgent sticky notes</b> first (microtasks: promise callbacks). A few slow chores, like grinding spices (file reads, crypto, zlib), are handed to <b>four kitchen helpers</b> (the libuv thread pool). If the chef spends 2 seconds chopping one onion (CPU work), <b>every order waits</b>.`,
-  resume: `Every Node.js API you've built (Express at Sapient, serverless handlers at EPAM, Algoworks and Digit88) runs on this loop. A favourite senior question: "an API suddenly takes 3 seconds for everyone, CPU is high, nothing is slow in the database. What happened?" The answer is a blocked event loop.`,
   limits: [
     ['JS execution', 'One main thread per process (plus optional worker threads)'],
     ['libuv thread pool', '4 threads by default, <code>UV_THREADPOOL_SIZE</code> up to 1024; used by fs, dns.lookup, some crypto, zlib'],

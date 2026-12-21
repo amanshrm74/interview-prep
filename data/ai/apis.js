@@ -1,7 +1,6 @@
 export default {
   title: 'LLM APIs: streaming & tool calling',
   brain: `Calling an LLM API is like <b>phoning an expert</b>. You can wait for the full answer (a normal request), or listen as they talk (<b>streaming</b>), which feels much faster. <b>Tool calling</b> is the expert saying "I need the order status. Please look up order 42 and tell me." The model never touches your systems itself. It <b>asks</b>, your code <b>runs the function</b> (with your permissions and checks) and reports back, and then the model finishes the answer.`,
-  resume: `Your Node services called the OpenAI API for document extraction and agentic workflows. On AWS, Bedrock offers the same through the Converse API. Expect "how do you stream LLM output to a React UI?", "how does function calling work?" and "how do you handle rate limits and timeouts with LLM APIs?"`,
   limits: [
     ['OpenAI', 'Responses API is the recommended interface; the Assistants API was shut down on Aug 26, 2026'],
     ['Amazon Bedrock', 'Converse / ConverseStream API: one interface across models, tool use, guardrails, IAM auth'],

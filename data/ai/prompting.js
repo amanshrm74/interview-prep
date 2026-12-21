@@ -1,7 +1,6 @@
 export default {
   title: 'Prompting & structured output',
   brain: `Prompting is <b>briefing a brilliant new contractor</b> who knows nothing about your company. Tell them who they are and what "good" looks like (the system prompt). Show <b>two or three solved examples</b>, not a page of rules. Give them the material in <b>clearly labelled folders</b> (delimiters). Hand them a <b>form to fill in</b> instead of asking for an essay (a JSON schema). Then <b>check the form</b> before it goes into your systems.`,
-  resume: `Your loan pipeline extracted fields like borrower name, amounts, dates and PAN references from documents into JSON validated by schema. That's prompting plus structured output. Expect "how do you get reliable JSON from an LLM?", "few-shot vs zero-shot?" and "how do you version prompts?"`,
   limits: [
     ['Structured outputs', 'JSON-schema-constrained output supported by major APIs (OpenAI, Bedrock Converse tool schemas, others)'],
     ['Few-shot', '2–5 representative examples beat long rule lists'],

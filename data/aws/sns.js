@@ -1,7 +1,6 @@
 export default {
   title: 'Amazon SNS',
   brain: `Picture a <b>loudspeaker announcement</b>. The order service shouts once: "Order 123 placed!" Everyone who <b>subscribed</b> hears their own copy at the same moment: the restaurant tablet, the analytics team, the customer's phone. The speaker doesn't know or care who's listening, and nobody waits for anyone else. A filter is like headphones that only let through announcements you care about (<b>filter policy</b>).`,
-  resume: `Your real-time notification engine (Socket.io + Redis pub/sub) is the same <b>pub/sub idea</b> at application level. SNS is the managed, cross-service version, so you can contrast the two: Redis pub/sub is fire-and-forget in memory, while SNS adds retries, DLQs and durable fan-out into SQS.`,
   scene: {
     nodes: [
       { id: 'pub', icon: 'lambda', label: 'Order service', pos: [-5.8, 0] },

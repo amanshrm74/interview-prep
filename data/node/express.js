@@ -1,7 +1,6 @@
 export default {
   title: 'Express & middleware',
   brain: `An Express app is an <b>airport security line</b>. Every passenger (request) walks through checkpoints in the order they were set up: ID check (auth), bag scan (validation), counter (rate limit), then the gate (route handler). Any checkpoint can send the passenger back (respond early) or wave them on (<code>next()</code>). If something goes wrong anywhere, the passenger is taken to <b>one special office</b> (the error middleware, with 4 arguments) that handles every problem the same way.`,
-  resume: `At Publicis Sapient you built Express middleware for authentication, validation and consistent error responses, and Express APIs run through all your roles. Expect "walk me through the middleware chain", "how does error handling work in Express 5?" and "where do you put rate limiting?".`,
   limits: [
     ['Express 5', 'Stable since Oct 2024; requires Node 18+; rejected promises in handlers/middleware go to error middleware'],
     ['Path syntax (v5)', 'path-to-regexp v8: wildcards must be named (<code>/*splat</code>), no inline regex in strings'],

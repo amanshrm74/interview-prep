@@ -1,7 +1,6 @@
 export default {
   title: 'Config, secrets & feature flags',
   brain: `Your app is a <b>travelling performer</b> with one act (the same build) and a different <b>venue sheet</b> in each city (config). The sheet lists the stage size, lighting and contact numbers. The keys to the venue (<b>secrets</b>) are never written on the sheet. They're handed over at the door from a <b>locked safe</b> and changed regularly. <b>Feature flags</b> are switches on the stage manager's panel that change parts of the show <b>live</b>, without rebuilding the act.`,
-  resume: `Multi-environment Node/Lambda services with DB credentials, API keys for LLM and payment providers, and gradual rollouts. Expect "how do you manage secrets?", "env vars vs Parameter Store vs Secrets Manager?", "how do you rotate a database password without downtime?" and "how do feature flags work?"`,
   scene: {
     nodes: [
       { id: 'img', text: 'same build / image\n(no secrets inside)', tone: 'purple', w: 2.1, pos: [-5, 0], size: 1.05, mpos: [0, -8] },

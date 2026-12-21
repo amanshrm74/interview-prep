@@ -1,7 +1,6 @@
 export default {
   title: 'AWS X-Ray',
   brain: `Picture a <b>parcel with a tracking number</b>. Every hub it passes through (API Gateway, Lambda, DynamoDB, a payment API) scans the same number and notes when it arrived and left. Later you type in the tracking number and see the whole journey on one timeline, including <b>which hub sat on it for 900 ms</b>. That tracking number is the <b>trace ID</b>, and each hub's scan is a <b>segment</b>.`,
-  resume: `In DataDog you'd use APM traces for the same thing. On AWS the current direction is <b>OpenTelemetry</b>: the X-Ray SDKs entered maintenance mode in Feb 2026 (end of support Feb 2027), so for new instrumentation say "OpenTelemetry/ADOT sending to X-Ray". That shows you're up to date.`,
   scene: {
     nodes: [
       { id: 'cli', icon: 'r-users', label: 'Client', pos: [-6.2, 0] },

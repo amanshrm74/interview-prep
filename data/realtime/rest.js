@@ -1,7 +1,6 @@
 export default {
   title: 'REST API design',
   brain: `Think of a well-run <b>library</b>. Every book has a fixed shelf address (<b>a resource URL</b>: <code>/orders/42</code>). You don't shout "do the thing"; you use a small set of standard verbs: look at it (<b>GET</b>), add a new one (<b>POST</b>), replace it (<b>PUT</b>), change part of it (<b>PATCH</b>), remove it (<b>DELETE</b>). The librarian answers with a standard slip: found (200), created (201), not here (404), not allowed (403), "you sent nonsense" (400), "we're overloaded, come back later" (429/503). Because everyone knows the verbs and slips, any client can use any library.`,
-  resume: `You've built Express and serverless APIs at Publicis Sapient, EPAM and Algoworks. Expect "design the endpoints for orders", "PUT vs PATCH", "which status code when…?", and "how do you make POST safe to retry?" (idempotency keys, which you used for the GDPR deletion pipeline).`,
   limits: [
     ['Safe methods (no side effects)', 'GET, HEAD, OPTIONS'],
     ['Idempotent methods', 'GET, PUT, DELETE (+ safe ones). POST and PATCH are not by default'],

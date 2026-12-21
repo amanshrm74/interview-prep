@@ -1,7 +1,6 @@
 export default {
   title: 'Load testing & chaos engineering',
   brain: `<b>Load testing</b> is a <b>fire drill with a crowd</b>: you invite ten times the usual visitors and watch where the corridors jam. <b>Chaos engineering</b> is <b>pulling a fire alarm on purpose</b>, in a controlled way: unplug one generator and check that the spare kicks in, the alarms ring and people know the drill. Both share one idea. Find the weakness on <b>your schedule</b>, with a small blast radius and a big red stop button, instead of at 2 a.m. on sale day.`,
-  resume: `Before launches at your companies, a load test (k6 or Artillery) against the Lambda/API Gateway stack shows the real limits: concurrency, DB connections, downstream quotas. A chaos experiment proves the retries, DLQs and alerts you built actually work. Expect "how would you prepare a system for 10× traffic?"`,
   limits: [
     ['Test types', 'Load (expected peak), stress (beyond, find break point), soak (hours, leaks), spike (sudden burst)'],
     ['Tools', 'k6, Artillery, Gatling, Locust, distributed load testing on AWS'],

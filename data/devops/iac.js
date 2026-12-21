@@ -1,7 +1,6 @@
 export default {
   title: 'Infrastructure as Code',
   brain: `Clicking around the AWS console is like <b>building a house from memory</b>. Nobody can rebuild it exactly, and nobody knows who moved a wall. Infrastructure as Code is the <b>architect's blueprint in Git</b>. Every queue, table, bucket and permission is described in code, reviewed in pull requests, and applied by a tool that works out the <b>difference</b> between the blueprint and reality. A new environment is one command, and a drifted wall shows up as a diff.`,
-  resume: `Your serverless stacks used IaC (CDK/SAM/CloudFormation) to define Lambdas, SQS queues, DynamoDB tables and API Gateway. Expect "CDK vs Terraform?", "how do you manage multiple environments?", "what is drift?" and "how do you avoid deleting a production database by accident?"`,
   scene: {
     nodes: [
       { id: 'code', text: 'cdk app (TypeScript)\nnew Queue · new Table · new Function', tone: 'purple', w: 2.6, pos: [-4.6, 0], size: 1.05, mpos: [0, -7.6] },

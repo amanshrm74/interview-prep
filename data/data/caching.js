@@ -1,7 +1,6 @@
 export default {
   title: 'Caching strategies',
   brain: `Picture a <b>waiter with a notepad</b>. When asked "what's today's special?", they check the notepad first (<b>cache hit</b>). If it's not there, they ask the kitchen (database), answer, and jot it down with "valid until 2 pm" (<b>TTL</b>). When the chef changes the special, the old note has to be <b>crossed out</b> (invalidation), or customers get wrong answers. And if the note expires at 1 pm sharp while 200 customers ask at once, all 200 run to the kitchen (<b>stampede</b>).`,
-  resume: `At Publicis Sapient you <b>integrated Redis caching</b> around mapping APIs and REST endpoints. Expect follow-ups like "what did you cache, for how long, how did you invalidate, and what happened when the cache was cold or down?". The scenarios below give you a crisp answer to each.`,
   limits: [
     ['Cache-aside', 'App reads cache → on miss reads DB → writes cache. Most common; cache failure ≠ outage'],
     ['Read-through', 'Cache library/service loads from DB itself on miss (e.g. DAX)'],

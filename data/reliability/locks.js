@@ -1,7 +1,6 @@
 export default {
   title: 'Distributed locks & leader election',
   brain: `A distributed lock is a <b>meeting-room booking with an expiry</b>. You book the room for 30 seconds and must keep renewing. If you faint (crash), the booking lapses and someone else gets the room. That's a <b>lease</b>. The danger is that you might only be <b>sleeping</b> (a GC pause or network stall), wake up after your booking expired, and walk back in while someone else is presenting. The fix is a <b>numbered ticket</b> (fencing token). The room only accepts the <b>highest number</b> it has seen.`,
-  resume: `Cron jobs and pollers on multiple instances (your SQS poller before the Lambda migration), and the "only one worker sends the daily digest" problem. Interviewers like "implement a distributed lock with Redis. What can go wrong?" and "how do you make sure only one instance runs a scheduled job?"`,
   limits: [
     ['Redis lock', 'SET key value NX PX ttl; release with compare-and-delete in Lua'],
     ['Redlock', 'Multi-node Redis algorithm; debated for correctness — no fencing tokens'],

@@ -1,7 +1,6 @@
 export default {
   title: 'Sharding & consistent hashing',
   brain: `When one library gets too crowded, you open <b>several branches</b> and decide which books live where. The rule that decides is the <b>partition key</b>. A good key spreads readers evenly. A bad one, like "all books by the most famous author", sends everyone to one branch (a <b>hot shard</b>). <b>Consistent hashing</b> is a smart way to place branches on a circle, so that opening a new branch only moves the books from <b>one neighbour</b>, not from the whole city.`,
-  resume: `DynamoDB partition-key design is the sharding you've done most: GSIs, hot keys, write sharding. Redis Cluster hash slots sit behind your rate limiter and caches. Expect "how would you shard orders for a food-delivery app?" and "what's a hot partition and how do you fix it?"`,
   limits: [
     ['hash % N', 'Adding a node remaps most keys'],
     ['Consistent hashing', 'Adding/removing a node moves ~1/N of keys; use virtual nodes'],

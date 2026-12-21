@@ -1,7 +1,6 @@
 export default {
   title: 'Advanced TypeScript',
   brain: `Advanced types are <b>functions that run on types</b>. You feed in a type and get a new type out. A <b>mapped type</b> is a loop over keys ("for every field, make it optional"). A <b>conditional type</b> is an if/else ("if T is an array, give me its element"). <code>infer</code> lets you <b>pull a piece out</b> of a type, like the resolved value of a Promise. You write the shape <b>once</b> and derive the variations (create DTO, update DTO, API response) so they can never drift apart.`,
-  resume: `Shared types between your React dashboards and Node APIs, typed API clients, and typed event payloads for SQS/EventBridge consumers all use these patterns. Interviewers ask "implement Partial or Pick yourself", "what does infer do?" and "how do you type a generic repository?"`,
   limits: [
     ['Built-in utilities', 'Partial, Required, Readonly, Pick, Omit, Record, Exclude, Extract, NonNullable, ReturnType, Parameters, Awaited, NoInfer'],
     ['Mapped type', '<code>{ [K in keyof T]?: T[K] }</code>; modifiers <code>+/-readonly</code>, <code>+/-?</code>; remap with <code>as</code>'],

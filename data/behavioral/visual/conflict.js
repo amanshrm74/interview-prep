@@ -15,13 +15,13 @@ export default {
       "name": "Design disagreement (template)",
       "steps": [
         {
-          "text": "<b>S</b>: \"For [rate limiting public APIs at EPAM], the team leaned towards [gateway throttling only].\"",
+          "text": "<b>S</b>: \"For [rate limiting public APIs], the team leaned towards [gateway throttling only].\"",
           "+rows": {
             "s": [
               {
                 "c": [
                   "Situation",
-                  "\"For [rate limiting public APIs at EPAM], the team leaned towards [gateway throttling only].\""
+                  "\"For [rate limiting public APIs], the team leaned towards [gateway throttling only].\""
                 ],
                 "id": "r0",
                 "hl": false

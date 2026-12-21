@@ -1,7 +1,6 @@
 export default {
   title: 'API security',
   brain: `An API is a <b>building with many doors</b>. Authentication is the guard checking your badge at the entrance. But the most common break-in is not at the entrance: it's an employee with a valid badge walking into <b>someone else's office</b> because nobody checks which rooms their badge opens (<b>broken object-level authorization</b>). Good security checks the badge at every door, limits how fast anyone can try doors (rate limits), inspects every parcel (input validation), and never shouts secrets in the corridor (errors and logs).`,
-  resume: `Healthcare data (Pivot Smartflow) and loan documents (Algoworks) are exactly where interviewers probe security: "how do you stop user A reading user B's order?", "what is CORS really for?", and "how do you handle secrets?".`,
   limits: [
     ['#1 API risk (OWASP API Top 10)', 'Broken Object Level Authorization (BOLA / IDOR)'],
     ['CORS', 'A browser rule that relaxes same-origin reads; not an authorization mechanism'],

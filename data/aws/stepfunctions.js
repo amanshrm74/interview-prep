@@ -1,7 +1,6 @@
 export default {
   title: 'AWS Step Functions',
   brain: `Picture a <b>project manager holding a flowchart</b>. They don't cook, pay or deliver anything themselves. They call the right specialist at each box, wait for the answer, <b>retry</b> when someone is busy, take a different path when something fails, and <b>undo earlier steps</b> if the whole job can't finish (a saga). They also write down every step, so you can see exactly where an order got stuck.`,
-  resume: `Your loan-document workflow had <b>classification → extraction → routing</b> stages. That's a natural state machine, with a retry per stage, a Choice on document type, human review when confidence is low (wait for a callback), and clear visibility of which documents are stuck where.`,
   scene: {
     nodes: [
       { id: 'api', icon: 'apigw', label: 'POST /orders', pos: [-6, 0] },

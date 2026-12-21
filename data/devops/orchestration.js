@@ -1,7 +1,6 @@
 export default {
   title: 'Container orchestration',
   brain: `An orchestrator is a <b>restaurant floor manager</b> for containers. You say "I want 4 healthy waiters for the orders service". The manager <b>places</b> them where there's room, <b>replaces</b> any who collapse (failed health checks), <b>adds more</b> when it gets busy (autoscaling), and <b>introduces new staff gradually</b> during shift changes (rolling deploys). You declare the <b>desired state</b>, and the orchestrator constantly works to make reality match it.`,
-  resume: `ECS/Fargate services behind ALBs for long-running Node APIs and Socket.io servers, versus Lambda for event-driven work. Interviewers ask "ECS vs EKS vs Lambda?", "what are pods, deployments and services in Kubernetes?" and "how does autoscaling work?"`,
   scene: {
     nodes: [
       { id: 'want', text: 'desired state\norders-api: 4 tasks · 0.5 vCPU · 1 GB', tone: 'purple', w: 2.7, pos: [-4.6, -2.4], size: 1, mpos: [0, -8] },

@@ -1,7 +1,6 @@
 export default {
   title: 'State management',
   brain: `State is like <b>stuff in a house</b>. Your toothbrush stays in your room (local state). The TV remote sits in the living room because two people need it (state lifted to a common parent). The house address goes on a <b>board by the door</b> that every room can read (Context). Shared household accounts go to a <b>proper ledger</b> with clear rules for every change (a store like Redux or Zustand). And the fridge contents belong to the <b>shop's inventory</b>. That's <b>server state</b>, a cache of somebody else's data, not your state at all.`,
-  resume: `At EPAM you built React/Redux dashboards. Expect "would you still use Redux today?", "Context vs Redux?" and "how do you avoid prop drilling without re-rendering everything?" A modern answer separates server state (TanStack Query) from client state (local/Zustand/Redux Toolkit).`,
   limits: [
     ['Local', 'useState / useReducer inside the component that uses it'],
     ['Lifted', 'Closest common parent passes props down'],
@@ -39,7 +38,7 @@ export default {
     { q: 'Would you still use Redux today?', a: '<p>For server data, no — a query library (TanStack Query or RTK Query) handles caching, refetching and invalidation. For complex client state shared across many screens with large teams, Redux Toolkit is still a solid, well-tooled choice; for smaller needs, local state, Context or Zustand.</p>' },
     { q: 'How do you avoid prop drilling?', a: '<p>Composition first (pass components as children), then Context for stable cross-cutting values, then a store with selectors for frequently changing shared state.</p>' },
   ],
-  pitch: `I classify state before choosing a tool. Server data lives in a query cache like TanStack Query, never copied into Redux. View state worth sharing goes in the URL. Derived values are computed, not stored. Remaining client state is colocated as low as possible, rarely changing globals like theme and auth go in split, memoised contexts, and complex shared client state goes in a store with selectors. That's Redux Toolkit for big teams, which is what I used on the EPAM dashboards, or Zustand for lighter apps.`,
+  pitch: `I classify state before choosing a tool. Server data lives in a query cache like TanStack Query, never copied into Redux. View state worth sharing goes in the URL. Derived values are computed, not stored. Remaining client state is colocated as low as possible, rarely changing globals like theme and auth go in split, memoised contexts, and complex shared client state goes in a store with selectors. That's Redux Toolkit for big teams, or Zustand for lighter apps.`,
   related: ['data', 'perf', 'patterns', 'rendering'],
   connects: [
     { s: 'data', dir: 'out', how: 'Server state → query cache', why: 'Not a client-state problem.' },

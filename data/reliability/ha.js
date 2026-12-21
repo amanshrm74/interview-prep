@@ -1,7 +1,6 @@
 export default {
   title: 'High availability & disaster recovery',
   brain: `<b>High availability</b> is a building with <b>spare generators on every floor</b>: when one fails, the lights stay on, automatically and within seconds. That's multi-AZ. <b>Disaster recovery</b> is having a <b>second building in another city</b> for when the whole first building floods. That's multi-region. Two numbers decide how much you spend. <b>RPO</b> is how much data you can afford to lose. <b>RTO</b> is how long you can afford to be down.`,
-  resume: `Your serverless stacks (Lambda, DynamoDB, SQS) are multi-AZ by default, which is a strong talking point. Pivot Smartflow serves hospitals, where downtime matters. Expect "how would you design for 99.99%?", "what's your RTO/RPO?" and "active-active or active-passive?"`,
   scene: {
     nodes: [
       { id: 'u', icon: 'r-users', label: 'Users', pos: [-6.4, 0], mpos: [0, -8.8] },

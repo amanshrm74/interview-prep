@@ -1,7 +1,6 @@
 export default {
   title: 'Sagas & distributed transactions',
   brain: `Booking a <b>holiday</b> means a flight, a hotel and a car from three different companies. No single "commit" covers all three. So you book them <b>one by one</b>. If the car rental fails, you <b>cancel the hotel, then cancel the flight</b>: compensations, run in reverse. That's a saga. It's a sequence of local transactions, each with an <b>undo</b>. It's never perfectly atomic, but it's always driven to a clean end state.`,
-  resume: `Food-delivery ordering (your running interview example) spans order, payment, restaurant and delivery services. Your serverless work with Step Functions orchestration and SQS/EventBridge choreography are the two saga styles. Expect "how do you keep data consistent across microservices without 2PC?"`,
   limits: [
     ['2PC', 'Atomic across participants but blocking, slow, coordinator SPOF; rarely supported by cloud services'],
     ['Saga', 'Sequence of local transactions + compensations; eventual consistency, no isolation'],

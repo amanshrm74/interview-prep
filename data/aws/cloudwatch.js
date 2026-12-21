@@ -1,7 +1,6 @@
 export default {
   title: 'Amazon CloudWatch',
   brain: `Picture a <b>hospital monitoring room</b>. Every patient (service) is wired to monitors that stream vital signs (<b>metrics</b>: heart rate = requests, temperature = errors, BP = latency). Nurses write notes in each patient's file (<b>logs</b>). When a vital sign crosses a threshold for long enough, an alarm goes off at the nurses' station and the doctor on call gets paged (<b>alarm → SNS → on-call</b>). The wall screens show everyone's charts at a glance (<b>dashboards</b>).`,
-  resume: `You've supported monitoring with <b>DataDog, Splunk and PagerDuty</b>. Map them to CloudWatch: DataDog metrics/dashboards ↔ CloudWatch metrics/dashboards, Splunk searches ↔ Logs Insights, PagerDuty paging ↔ alarm → SNS → PagerDuty. Interviewers like hearing that you know <b>what</b> to alert on (symptoms like error rate, latency and queue age), not only the tools.`,
   scene: {
     nodes: [
       { id: 'api', icon: 'apigw', label: 'API Gateway', pos: [-6, -2.4] },

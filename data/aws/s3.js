@@ -1,7 +1,6 @@
 export default {
   title: 'Amazon S3',
   brain: `Picture an <b>infinite warehouse of labelled boxes</b>. Each box (object) has a unique label (key) like <code>restaurants/42/menu.jpg</code>, sits in a named warehouse (bucket), and you fetch it by label over HTTPS. There are no real folders — the "/" is just part of the label. You never ship the box through your own office (API); you hand the customer a <b>time-limited pass</b> (presigned URL) to drop it off directly.`,
-  resume: `At Algoworks the loan-document pipeline started with documents landing in storage and being picked up for classification and extraction — the classic <b>S3 upload → event → processing</b> pattern shown in the "React to uploads" scenario. In your food-delivery example S3 holds dish images, invoices and documents, served to users through CloudFront.`,
   scene: {
     nodes: [
       { id: 'app', icon: 'r-mobileclient', label: 'Customer app', pos: [-6, 0] },

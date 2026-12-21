@@ -1,7 +1,6 @@
 export default {
   title: 'SQL vs NoSQL modelling',
   brain: `A relational database is a <b>well-indexed library</b>: store each fact once and ask any question later with JOINs, which the planner figures out. A key-value or document store is a <b>vending machine</b>: you decide up front which buttons exist (access patterns), each press is instantly answered at any scale, but you can't ask for anything that doesn't have a button. Choosing between them comes down to <b>known access patterns vs flexible questions</b>.`,
-  resume: `You've used both: <b>DynamoDB</b> on a 100K+ user platform (EPAM) and <b>PostgreSQL</b> across several projects. That puts you in a good position to answer "why DynamoDB there, Postgres here?" with real trade-offs instead of hype. Many real systems use both: Postgres for back-office and reporting, DynamoDB or Redis for hot key-based paths.`,
   limits: [
     ['Relational strengths', 'Joins, ad-hoc queries, constraints, multi-row ACID, mature tooling'],
     ['Relational limits', 'Writes scale vertically (one primary) until you shard; connection-heavy'],

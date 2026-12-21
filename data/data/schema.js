@@ -1,7 +1,6 @@
 export default {
   title: 'Schema design',
   brain: `Picture <b>well-labelled drawers that point at each other</b>. Each fact lives in exactly one drawer: a customer's phone number lives in <i>customers</i>, not copied into every order (<b>normalisation</b>). Orders hold a <b>reference card</b> to the customer (a foreign key), so the database itself refuses an order for a customer who doesn't exist. Rules written on the drawer, like "quantity must be &gt; 0" or "email unique", are enforced for <b>every</b> app that touches it, not only for well-behaved ones.`,
-  resume: `Domains you've worked on map cleanly to schemas: <b>loan documents</b> (application → documents → extracted fields → review decisions), <b>surgical instruments</b> (trays → instruments → sterilisation cycles → incidents), and <b>food delivery</b>. A common senior-round exercise is "design the tables for X, then tell me which indexes and constraints you'd add".`,
   limits: [
     ['Normal forms', '1NF atomic values · 2NF no partial key dependency · 3NF no transitive dependency'],
     ['Primary keys', '<code>bigint GENERATED ALWAYS AS IDENTITY</code> or UUID; PG 18 has <code>uuidv7()</code> (time-ordered, index-friendly)'],

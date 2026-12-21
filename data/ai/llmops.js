@@ -1,7 +1,6 @@
 export default {
   title: 'LLMOps: cost, latency, observability',
   brain: `Every LLM call is a <b>taxi ride paid by the kilometre</b>. Kilometres are tokens, in and out, and bigger models charge more per kilometre. To keep the bill sane you <b>share rides</b> (cache repeated prompt prefixes and answers), take the <b>auto-rickshaw for short trips</b> (route easy requests to small models), avoid detours (trim context, cap output length), and keep a <b>trip log</b> (tracing) so you know who spent what, how long it took and whether the passenger arrived happy.`,
-  resume: `Cost per processed loan document and latency per page were real constraints in your pipeline. Your Datadog/CloudWatch background maps onto LLM observability. Expect "how do you control LLM costs?", "how do you reduce latency?" and "what do you monitor for an LLM feature in production?"`,
   limits: [
     ['Cost drivers', 'Input tokens × price + output tokens × (usually higher) price; reasoning tokens billed as output'],
     ['Prompt caching', 'Discounted, faster reuse of identical prompt prefixes (OpenAI, Bedrock, others)'],
@@ -37,7 +36,7 @@ export default {
     { q: 'How do you reduce latency of LLM features?', a: '<p>Stream output, reduce prompt size, use faster/smaller models where possible, run independent calls in parallel, cache, keep prefixes cache-friendly, and move heavy work to async jobs with notifications.</p>' },
     { q: 'What do you monitor for an LLM feature?', a: '<p>Per call: model, prompt version, tokens, cost, TTFT and total latency, errors/429s, cache hits, guardrail interventions. Per feature: cost per unit, p95 latency, eval scores on sampled traffic, user feedback and business outcomes.</p>' },
   ],
-  pitch: `Every LLM call goes through a gateway that enforces budgets and rate limits and emits a trace: model, prompt version, tokens, cost, time to first token and whether the cache was hit. To control cost I trim context, cap output, cache stable prompt prefixes and repeated answers, route easy tasks to small models with escalation, and run bulk re-processing through batch APIs. For latency, I stream, parallelise and keep prompts cache-friendly. Cost always sits next to quality metrics, so I can show a cheaper setup didn't hurt outcomes, the way we tracked cost and accuracy per loan document.`,
+  pitch: `Every LLM call goes through a gateway that enforces budgets and rate limits and emits a trace: model, prompt version, tokens, cost, time to first token and whether the cache was hit. To control cost I trim context, cap output, cache stable prompt prefixes and repeated answers, route easy tasks to small models with escalation, and run bulk re-processing through batch APIs. For latency, I stream, parallelise and keep prompts cache-friendly. Cost always sits next to quality metrics, so I can show a cheaper setup didn't hurt outcomes, for example by tracking cost and accuracy per document.`,
   related: ['apis', 'evals', 'llm', 'aws/cloudwatch'],
   connects: [
     { s: 'apis', dir: 'in', how: 'Gateway in front of providers', why: 'Central control point.' },

@@ -1,7 +1,6 @@
 export default {
   title: 'Code smells & refactoring',
   brain: `Refactoring is <b>renovating a house while people live in it</b>. You don't knock down every wall at once. You put up <b>scaffolding</b> (tests), change <b>one room at a time</b> (small steps), and check after each step that the water still runs (tests stay green). <b>Code smells</b> are the creaks and damp patches that tell you where to look: long functions, giant classes, duplicated rules, endless parameters, and switch statements on type. The behaviour stays the same. Only the structure improves.`,
-  resume: `Legacy Node/Express services, migrating pollers to Lambda+SQS, and growing React dashboards are all places where you refactored incrementally. A common interview format hands you a messy function and says "refactor this and talk me through it". The method matters more than the end result.`,
   limits: [
     ['Common smells', 'Long function, large class, long parameter list, duplicated logic, switch on type, feature envy, shotgun surgery, primitive obsession, dead code'],
     ['Core refactorings', 'Extract Function/Class, Rename, Move, Introduce Parameter Object, Replace Conditional with Polymorphism, Inline'],

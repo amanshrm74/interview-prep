@@ -1,7 +1,6 @@
 export default {
   title: 'Testing React',
   brain: `Test the way a <b>user</b> would check your app, not the way a mechanic inspects the engine. A user doesn't know about state variables or which component renders what. They find a <b>button by its name</b>, type into a <b>field by its label</b>, and expect to <b>see a result</b>. React Testing Library makes you test exactly that. <b>MSW</b> plays a fake back office at the network level, so components behave as they would in real life. A few <b>Playwright</b> journeys check that the whole building works end to end.`,
-  resume: `Jest and Supertest are on your resume for the backend. For React, the same mindset applies with RTL and Vitest or Jest. Expect "what do you test in a component?", "how do you mock API calls?", "unit vs integration vs E2E?" and "how do you avoid flaky tests?"`,
   limits: [
     ['Runners', 'Vitest (Vite-native, fast) or Jest; jsdom/happy-dom environment'],
     ['React Testing Library', 'Query priority: getByRole → getByLabelText → getByText → getByTestId (last resort)'],

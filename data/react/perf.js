@@ -1,7 +1,6 @@
 export default {
   title: 'Performance & memoization',
   brain: `By default, when a parent re-renders, React <b>re-asks every child</b> "what do you look like now?", even if nothing changed for them. Usually that's cheap. Memoisation is a child keeping a <b>note on the fridge</b>: "if my inputs are the same as last time, reuse my last answer". The <b>React Compiler</b> writes those notes for you at build time. The real wins, though, come from <b>doing less</b>: render fewer rows (virtualisation), ship less JavaScript (code splitting), and measure what users actually feel (Web Vitals).`,
-  resume: `The EPAM dashboards with big tables and charts, and long instrument lists in Pivot Smartflow, are the classic places where virtualisation and render profiling pay off. Expect "useMemo vs useCallback vs React.memo", "do we still need them with the React Compiler?" and "how would you debug a slow page?"`,
   limits: [
     ['React Compiler', '1.0 stable since Oct 2025; build-time automatic memoisation; enabled in Next.js 16 / Vite / Expo setups'],
     ['React.memo', 'Skip re-render when props are shallow-equal'],

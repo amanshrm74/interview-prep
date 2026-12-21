@@ -1,7 +1,12 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "devinterview3d",
+  "main": "src/worker.js",
   "compatibility_date": "2026-06-01",
-  "assets": { "directory": "./dist" },
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "ai": { "binding": "AI" },
+  // per visitor: resume angles per minute
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "7401", "simple": { "limit": 8, "period": 60 } }],
+  "observability": { "enabled": true },
   "routes": [{ "pattern": "devinterview3d.brewithaman.in", "custom_domain": true }]
 }

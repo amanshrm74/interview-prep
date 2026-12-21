@@ -1,7 +1,6 @@
 export default {
   title: 'Replication, RDS & Aurora',
   brain: `Picture <b>one head chef and several apprentices</b> copying every step from the chef's notebook (the WAL). Only the chef takes new orders (<b>writes</b>). The apprentices can answer "what's on the menu?" (<b>reads</b>), but they're always a few seconds behind (<b>replication lag</b>). A twin chef standing next door copies every step <b>before</b> the chef says "done" (<b>synchronous standby</b>), so if the chef faints, the twin takes over with nothing lost (<b>failover</b>).`,
-  resume: `Most companies you'd apply to run PostgreSQL on <b>RDS or Aurora</b>. Expect "how do you scale reads?", "what happens when the primary dies?", and the read-after-write bug: a user saves something, the page refreshes, and the change is "gone" because it was read from a lagging replica.`,
   limits: [
     ['RDS read replicas', 'Up to 15 per source (async)'],
     ['Aurora replicas', 'Up to 15, sharing the cluster volume; usually ms lag'],

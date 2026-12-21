@@ -1,7 +1,6 @@
 export default {
   title: 'Async patterns',
   brain: `A promise is a <b>restaurant buzzer</b>: you order, get a buzzer immediately, and do other things until it buzzes with your food (fulfilled) or an apology (rejected). <code>await</code> means "I'll stand here until it buzzes", but only in <i>this</i> function, while the restaurant keeps serving others. The art is knowing when to wait for buzzers <b>one by one</b>, when to order <b>everything at once</b>, and when to say "no more than 5 orders in the kitchen at a time".`,
-  resume: `In your services you fan out to several backends (mapping APIs at Sapient, document AI calls at Algoworks, hospital integrations at Digit88). Interviewers ask "how do you call 3 services in parallel, handle one failing, and not overload a rate-limited API?". That's Promise.all versus allSettled, plus a concurrency limit and timeouts.`,
   limits: [
     ['Promise.all', 'Resolves when all fulfil; rejects on the first rejection'],
     ['Promise.allSettled', 'Always resolves with {status, value|reason} for each'],

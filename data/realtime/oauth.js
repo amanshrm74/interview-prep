@@ -1,7 +1,6 @@
 export default {
   title: 'OAuth 2.0 & OpenID Connect',
   brain: `OAuth is a <b>valet key</b>: instead of giving the valet your house keys (your password), the car owner (you) asks the key desk (authorization server) to issue a key that only starts the car and only for tonight (<b>scopes, expiry</b>). The valet (client app) never sees your password. <b>OpenID Connect</b> adds an <b>ID card</b> (the ID token) that says who you are, so the same flow also does "Sign in with Google".`,
-  resume: `Cognito and hospital-system integrations (Digit88) both rely on OAuth. Interviewers ask "walk me through the authorization code flow", "why PKCE?", "OAuth vs OIDC?" and "which flow for service-to-service?".`,
   limits: [
     ['Flows to know', 'Authorization Code + PKCE (users), Client Credentials (machines), Device Code (TVs/CLI)'],
     ['Deprecated', 'Implicit and Resource Owner Password flows (OAuth 2.1 drops them)'],

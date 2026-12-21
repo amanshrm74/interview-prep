@@ -1,7 +1,6 @@
 export default {
   title: 'Redis core & data structures',
   brain: `Picture a <b>single super-fast cashier</b> with everything in RAM: no disk lookups. Because there's only one cashier executing commands, <b>every command runs one at a time</b>, so <code>INCR</code> can never be "half done" and two clients can't interleave inside it. The cashier keeps several kinds of drawers: plain values (strings), forms (hashes), queues (lists), unique sets, <b>ranked boards</b> (sorted sets) and logs (streams). Pick the right drawer and most problems become one command.`,
-  resume: `You've used Redis three ways: <b>caching</b> (Publicis Sapient), a <b>token-bucket rate limiter</b> (EPAM), and <b>pub/sub for real-time notifications</b> (your Socket.io project). Be ready to explain why the rate limiter needs atomicity (Lua script or MULTI), which data type you used, and what happens if Redis restarts.`,
   limits: [
     ['Execution model', 'Single-threaded command execution (I/O threads optional) → each command is atomic'],
     ['Max value size', '512 MB per string (keep values far smaller in practice)'],

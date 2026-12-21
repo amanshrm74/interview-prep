@@ -1,7 +1,6 @@
 export default {
   title: 'Deployment strategies',
   brain: `Releasing software is like <b>changing a restaurant's menu during service</b>.<br><b>Rolling</b>: swap tables one by one.<br><b>Blue/green</b>: set up a second dining room with the new menu, then move everyone across at once. The old room stays ready if anything goes wrong.<br><b>Canary</b>: give the new dish to 5% of diners first and watch their faces (metrics) before serving everyone.<br><b>Feature flags</b>: the dish is already in the kitchen, but only some tables can order it.<br>Deploying (code is live) and releasing (users see it) become <b>two separate switches</b>.`,
-  resume: `Lambda alias traffic shifting with CodeDeploy, ECS rolling and blue/green deploys, and DB migrations that must stay backward compatible during the switch. Expect "how do you deploy with zero downtime?", "blue/green vs canary?" and "how do you roll back a release that included a DB migration?"`,
   limits: [
     ['Rolling', 'Replace instances in batches; simple; mixed versions during rollout'],
     ['Blue/green', 'Full parallel environment, switch traffic at once; fast rollback; double capacity briefly'],

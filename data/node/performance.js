@@ -1,7 +1,6 @@
 export default {
   title: 'Performance & profiling',
   brain: `Performance work is <b>being a doctor, not a mechanic who swaps parts</b>. First take the vitals: p95/p99 latency, throughput, event-loop delay, CPU, memory. Then find <b>where the time goes</b>: a trace shows which hop is slow, a flame graph shows which function is hot. Fix the biggest bar first. In most Node APIs the patient isn't JavaScript at all. It's waiting: <b>N+1 queries</b>, missing indexes, serial calls, no cache, or a cold start.`,
-  resume: `Real wins from your resume make great stories: the Lambda+SQS poller migration, the Redis-backed rate limiter, and the dashboards at EPAM. "Tell me about a time you improved performance" should follow this shape: measure → locate → fix → verify the number.`,
   limits: [
     ['Measure first', 'Percentiles (p50/p95/p99), not averages; load-test with k6/autocannon'],
     ['Event-loop signals', '<code>monitorEventLoopDelay()</code>, <code>performance.eventLoopUtilization()</code>'],

@@ -1,7 +1,6 @@
 export default {
   title: 'Payment system',
   brain: `A payment system is a <b>bank teller who writes everything in ink</b>. Every request has a <b>receipt number</b> (idempotency key), so pressing "pay" twice never charges twice. Money is never just "updated": every movement is written as <b>two matching ledger lines</b> (debit one account, credit another), and nothing is erased; mistakes are fixed with new lines. Every night the teller <b>reconciles</b> the book against the bank's statement, because the outside world (cards, UPI, webhooks) sometimes says yes late, twice, or not at all.`,
-  resume: `Food-delivery checkout, refunds in the agents lesson, and idempotent GDPR processing at EPAM all lead here. Expect "how do you avoid double charges?", "what if the provider times out?" and "why a ledger?".`,
   limits: [
     ['Money type', 'Integer minor units (paise/cents) + currency, never floats'],
     ['Idempotency key', 'Required on every money-moving request; stored with the result'],

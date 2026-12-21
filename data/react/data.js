@@ -1,7 +1,6 @@
 export default {
   title: 'Data fetching & server state',
   brain: `Server data in the browser is a <b>photocopy of a document</b> that lives elsewhere. It starts going <b>stale</b> the moment you make it. A query library is a <b>librarian</b> who keeps one shared copy per document (a cache keyed by query key). It hands it out instantly, quietly fetches a fresh copy when it's stale (stale-while-revalidate), and <b>throws the copy away</b> when someone edits the original (invalidation). Real-time updates are the original's author <b>calling the librarian directly</b> to say "it changed".`,
-  resume: `Dashboards that poll or refresh (EPAM), live instrument status (Pivot Smartflow), and Socket.io notifications from your Node backend. Expect "how do you fetch data in React?", "how do you avoid race conditions?" and "how do you keep a list in sync after a mutation or a WebSocket event?"`,
   limits: [
     ['Libraries', 'TanStack Query, RTK Query, SWR; framework loaders (Next.js, React Router)'],
     ['staleTime vs gcTime', 'staleTime: how long data counts as fresh; gcTime: how long unused cache is kept'],

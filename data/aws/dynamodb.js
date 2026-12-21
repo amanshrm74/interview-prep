@@ -1,7 +1,6 @@
 export default {
   title: 'Amazon DynamoDB',
   brain: `Picture a <b>giant hash map split across many drawers</b> (partitions). The <b>partition key</b> is run through a hash function that picks the drawer; the <b>sort key</b> keeps items inside that drawer in order. Asking for "everything in drawer CUSTOMER#7" is instant (<b>Query</b>). Asking for "every order over ₹500" means opening every drawer (<b>Scan</b>). So you design the keys around the <b>questions you'll ask</b>, not around the entities.`,
-  resume: `At EPAM you built Node.js/TypeScript APIs on DynamoDB for a platform serving <b>100K+ users</b>, and the GDPR deletion pipeline needed <b>idempotent, auditable</b> processing — conditional writes are exactly how you'd enforce "process each request once" (see the "Idempotent write" scenario).`,
   scene: {
     nodes: [
       { id: 'app', icon: 'r-mobileclient', label: 'Customer app', pos: [-6.2, 0] },

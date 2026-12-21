@@ -1,7 +1,6 @@
 export default {
   title: 'Behavioral patterns',
   brain: `Behavioral patterns are about <b>who decides what to do, and when</b>.<br><b>Strategy</b>: same goal, interchangeable methods. Get to the airport by cab, metro or bike, picked at runtime.<br><b>Command</b>: write the request on a ticket so it can be queued, retried, logged or undone.<br><b>State</b>: an order behaves differently when Placed, Paid, Shipped or Cancelled. Each state knows its own allowed moves.<br><b>Template Method</b>: a fixed recipe with blanks to fill in. "Process document: load → <i>extract (varies)</i> → validate → save."`,
-  resume: `Pricing and discount rules (Strategy), background jobs on SQS and undoable admin actions (Command), order and instrument-tray lifecycles in Pivot Smartflow (State), and per-document-type pipelines in the loan project (Template Method). Expect "Strategy vs State?" and "model an order lifecycle".`,
   limits: [
     ['Strategy', 'Interchangeable algorithms behind one interface, chosen at runtime'],
     ['State', 'Behaviour changes with internal state; explicit transitions'],

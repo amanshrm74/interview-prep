@@ -1,7 +1,6 @@
 export default {
   title: 'Modules & packaging',
   brain: `Node has <b>two plug standards</b>, like two electrical sockets. <b>CommonJS</b> (<code>require</code>) is the old plug: it loads synchronously, wherever it's called. <b>ES Modules</b> (<code>import</code>) is the new standard plug: static, analysable up front, async, and shared with browsers. A package says which plug it uses (<code>"type"</code> and <code>"exports"</code> in package.json). <b>Bundling</b> is packing a suitcase for a trip (Lambda): take only the clothes you'll wear (tree-shaking), fold them small (minify), and leave the wardrobe (<code>node_modules</code>) at home.`,
-  resume: `Serverless Lambdas at EPAM, Algoworks and Digit88 ship as bundles, and their cold start depends on bundle size. Monorepos and shared packages raise CJS/ESM interop issues. Expect "why does my import fail with ERR_REQUIRE_ESM?" and "how do you package a TypeScript Lambda?"`,
   limits: [
     ['Module type', '<code>"type": "module"</code> → .js is ESM; .mjs always ESM; .cjs always CommonJS'],
     ['ESM specifiers', 'Relative imports need file extensions (<code>./db.js</code>); no __dirname — use <code>import.meta.dirname</code> / <code>import.meta.url</code>'],

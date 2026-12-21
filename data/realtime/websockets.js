@@ -1,7 +1,6 @@
 export default {
   title: 'WebSockets & Socket.io at scale',
   brain: `HTTP is <b>sending letters</b>: every message needs a new envelope and the server can't write first. A WebSocket is a <b>phone call</b> that stays open: either side can talk at any time, with tiny overhead. The catch: each call is tied to <b>one switchboard operator</b> (server). When you have many operators, a message for "room order-42" must reach whichever operators hold those callers, so they share a <b>bulletin board</b> (Redis pub/sub adapter). And calls drop, so clients must redial and catch up on what they missed.`,
-  resume: `Your real-time notification engine (Socket.io + Redis pub/sub) is the reference story here. Be ready for "how does it scale to many servers?", "what happens on deploy?", "how do clients catch up after disconnecting?" and "why sticky sessions?".`,
   limits: [
     ['Connection cost', 'One TCP connection per client; ~10–50 KB memory each; tens of thousands per Node process is common'],
     ['ALB idle timeout', '60 s default: send heartbeats (ping/pong) more often'],

@@ -1,7 +1,6 @@
 export default {
   title: 'Accessibility & UX',
   brain: `Imagine using your app with your <b>eyes closed and only the Tab key</b>. A screen reader reads the page as a <b>table of contents</b> built from semantics: headings, landmarks, buttons with names, inputs with labels. If you built a "button" out of a <code>&lt;div&gt;</code>, it's invisible in that list, so you can't reach it or press it. Accessibility means making that list complete and honest, keeping <b>focus</b> where the user expects, and never using <b>colour alone</b> to carry meaning.`,
-  resume: `Hospital staff using Pivot Smartflow in CSSD rooms (gloves, touch screens, scanners, varied eyesight) make accessibility and robust UX very real. Enterprise clients often require WCAG compliance. Expect "how do you make a custom modal accessible?" and "what's ARIA and when should you use it?"`,
   limits: [
     ['Standard', 'WCAG 2.2 AA is the common target; European Accessibility Act applies since June 2025'],
     ['Contrast', '≥ 4.5:1 for normal text, 3:1 for large text and UI components'],

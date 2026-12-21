@@ -7,7 +7,7 @@ export default {
     ['Salary', 'Research the range; give a range anchored on total compensation; defer if early'],
   ],
   concepts: [
-    { h: 'Why this company', html: '<p>"You\'re [scaling real-time logistics / putting AI into document workflows], which is exactly the problem space I\'ve worked in at Algoworks and want to go deeper in. I also liked [your engineering blog post on X / how you run on-call]."</p>' },
+    { h: 'Why this company', html: '<p>"You\'re [scaling real-time logistics / putting AI into document workflows], which is exactly the problem space I\'ve worked in and want to go deeper in. I also liked [your engineering blog post on X / how you run on-call]."</p>' },
     { h: 'Why are you leaving?', html: '<p>Positive and forward-looking: growth, scope, technology, domain. Never criticise your current employer.</p>' },
     { h: 'Good questions to ask', html: '<ul><li>What does success look like in this role after 6 months?</li><li>What\'s the hardest technical problem the team faces right now?</li><li>How do you handle on-call, incidents and postmortems?</li><li>How are design decisions made and documented?</li><li>What would make someone struggle here?</li></ul>' },
   ],

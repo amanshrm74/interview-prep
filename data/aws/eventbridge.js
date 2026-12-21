@@ -1,7 +1,6 @@
 export default {
   title: 'Amazon EventBridge',
   brain: `Picture a <b>smart post office sorting room</b>. Letters (events) arrive from many senders: your services, AWS itself, SaaS apps like Stripe. Sorting <b>rules</b> read what's <i>inside</i> each letter ("source = orders AND status = DELIVERED AND amount > 1000") and drop copies into the matching mailboxes (<b>targets</b>). Senders never know who receives their letters. There is also an alarm-clock desk that posts letters on a schedule (<b>Scheduler</b>).`,
-  resume: `Pivot Smartflow integrated <b>hospital information systems</b> with instrument-tracking workflows. That's a typical case for an event bus: an external system emits events like "instrument sterilised" or "case scheduled", and rules route each one to the right handler without point-to-point coupling.`,
   scene: {
     nodes: [
       { id: 'ord', icon: 'lambda', label: 'Order service', pos: [-6, -2.2] },

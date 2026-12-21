@@ -30,13 +30,13 @@ export default {
       },
       "steps": [
         {
-          "text": "<b>S</b>: \"At Algoworks, a critical document workflow ran on a polling service that was hard to scale and failed under load.\"",
+          "text": "<b>S</b>: \"At [company], a critical document workflow ran on a polling service that was hard to scale and failed under load.\"",
           "+rows": {
             "s": [
               {
                 "c": [
                   "Situation",
-                  "\"At Algoworks, a critical document workflow ran on a polling service that was hard to scale and failed under load.\""
+                  "\"At [company], a critical document workflow ran on a polling service that was hard to scale and failed under load.\""
                 ],
                 "id": "r0",
                 "hl": false
@@ -75,13 +75,13 @@ export default {
           }
         },
         {
-          "text": "<b>R</b>: \"It now handles 10K+ messages a day with [no lost messages / fewer incidents / lower cost].\" <b>L</b>: \"Phased cutovers with parallel runs are now my default for risky migrations.\"",
+          "text": "<b>R</b>: \"It now handles [N] messages a day with [no lost messages / fewer incidents / lower cost].\" <b>L</b>: \"Phased cutovers with parallel runs are now my default for risky migrations.\"",
           "+rows": {
             "s": [
               {
                 "c": [
                   "Result + Learning",
-                  "\"It now handles 10K+ messages a day with [no lost messages / fewer incidents / lower cost].\" <br><b>Learning:</b> \"Phased cutovers with parallel runs are now my default for risky migrations.\""
+                  "\"It now handles [N] messages a day with [no lost messages / fewer incidents / lower cost].\" <br><b>Learning:</b> \"Phased cutovers with parallel runs are now my default for risky migrations.\""
                 ],
                 "id": "r3",
                 "tone": "green",
@@ -120,7 +120,7 @@ export default {
             "b": [
               {
                 "c": [
-                  "Lambda + SQS migration (Algoworks)",
+                  "Lambda + SQS migration ",
                   "✓",
                   "",
                   "✓",
@@ -131,7 +131,7 @@ export default {
               },
               {
                 "c": [
-                  "AI loan-document pipeline (−40% review)",
+                  "AI loan-document pipeline ",
                   "✓",
                   "",
                   "",
@@ -142,7 +142,7 @@ export default {
               },
               {
                 "c": [
-                  "GDPR deletion pipeline, 1M+ requests (EPAM)",
+                  "GDPR deletion pipeline ",
                   "✓",
                   "",
                   "",

@@ -1,7 +1,6 @@
 export default {
   title: 'Consistency models & CAP',
   brain: `Picture <b>three shop branches</b> sharing one stock list. A sale in Delhi must reach Mumbai and Pune. If the phone line between them is cut (a <b>network partition</b>), each branch has two choices. It can <b>stop selling until the line is back</b>, which is consistent but unavailable. Or it can <b>keep selling and reconcile later</b>, which is available, but two branches might sell the last item. Even on a normal day there's a trade-off: phoning the others before every sale is <b>slow</b>, and not phoning is <b>stale</b>. That's PACELC.`,
-  resume: `You've lived both sides: DynamoDB eventually consistent reads in serverless systems, Postgres primary and read replicas, and Redis caches that lag the database. Interviewers ask "a user updates their profile and sees the old one. Why?" and "where would you accept eventual consistency in a food-delivery app?"`,
   limits: [
     ['CAP', 'During a partition, choose consistency or availability — partitions aren\'t optional'],
     ['PACELC', 'Else (no partition), choose latency or consistency'],

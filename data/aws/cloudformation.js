@@ -1,7 +1,6 @@
 export default {
   title: 'AWS CloudFormation',
   brain: `Picture handing an <b>architect's blueprint</b> to a building contractor. You don't say "lay this brick, then that one". You describe <b>what the finished building looks like</b> (template), and the contractor works out the order: foundation before walls, walls before roof (dependency graph). They build it as one project (<b>stack</b>). If something fails halfway, they <b>tear down the half-built part</b> and restore what was there before (<b>rollback</b>). For changes, they first show you exactly what will be modified or demolished (<b>change set</b>).`,
-  resume: `You've worked on CI/CD with Jenkins and Docker. In serverless teams the deploy usually goes <b>CI → SAM/CDK synth → CloudFormation change set → deploy</b>. Be ready to explain how a Lambda, API, queue and table get created reproducibly per environment (dev/stage/prod), and how you avoid replacing a production table by accident.`,
   scene: {
     nodes: [
       { id: 'dev', icon: 'r-user', label: 'You (git push)', pos: [-6.2, 0], size: 1.1 },

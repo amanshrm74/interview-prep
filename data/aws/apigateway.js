@@ -1,7 +1,6 @@
 export default {
   title: 'Amazon API Gateway',
   brain: `Picture the <b>reception desk of an office building</b>. Every visitor stops there first. The receptionist checks their badge (<b>authorizer</b>), makes sure the form is filled in correctly (<b>request validation</b>), turns people away when the lobby is full (<b>throttling</b>), then sends them to the right floor (<b>integration</b>: Lambda, HTTP service, or straight to SQS/DynamoDB). Your backend never deals with strangers, floods or malformed requests.`,
-  resume: `Your <b>Redis token-bucket rate limiter</b> at EPAM is the same algorithm API Gateway uses for throttling (rate = refill speed, burst = bucket size), so you can compare the two in the "Throttling" scenario. At Publicis Sapient you wrote Express middleware for auth, validation and consistent errors; API Gateway can do much of that <b>before your code even runs</b>.`,
   scene: {
     nodes: [
       { id: 'cli', icon: 'r-users', label: 'Clients', pos: [-6, 0] },

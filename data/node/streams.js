@@ -1,7 +1,6 @@
 export default {
   title: 'Streams & backpressure',
   brain: `Picture filling a bucket from a fire hose and carrying it to a slow drain. If you keep the hose fully open, the bucket overflows (<b>memory blows up</b>). Streams move data in <b>small chunks</b> through a pipe of stages (read → transform → write). When the slow end is full it shouts "stop!" (<code>write()</code> returns false), and the hose pauses until "drain". That's <b>backpressure</b>.`,
-  resume: `Document pipelines like your loan-processing work move big files: PDFs from S3, CSV exports, report generation. Streaming a 2 GB S3 object through a transform into another S3 object with constant ~50 MB memory is a great answer to "how would you process a file bigger than your Lambda's memory?".`,
   limits: [
     ['Stream types', 'Readable, Writable, Duplex (both), Transform (modify while passing through)'],
     ['highWaterMark', 'Buffer threshold for backpressure (bytes, or object count in objectMode); write() returns false above it'],

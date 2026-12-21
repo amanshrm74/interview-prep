@@ -1,7 +1,6 @@
 export default {
   title: 'Distributed tracing (OpenTelemetry)',
   brain: `A distributed trace is a <b>courier parcel's tracking history</b>. One tracking number (the <b>trace id</b>) follows the parcel through every hub, and each hub records when it arrived and left (a <b>span</b>). Lined up as a timeline (the waterfall), you instantly see where it sat for two days. <b>OpenTelemetry</b> is the universal barcode standard. Every service, library and vendor reads and writes the same labels, so you can switch tracking companies without re-labelling everything.`,
-  resume: `Debugging slow requests across API Gateway → Lambda → SQS → worker → DB, using X-Ray and Datadog APM. Expect "what is distributed tracing?", "how does context propagate across services and queues?", "head vs tail sampling?" and "what is OpenTelemetry?"`,
   limits: [
     ['Concepts', 'Trace = tree of spans; span = operation with start/end, attributes, status, events'],
     ['Propagation', 'W3C Trace Context (traceparent/tracestate headers); message attributes for queues'],

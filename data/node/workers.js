@@ -1,7 +1,6 @@
 export default {
   title: 'Worker threads & scaling',
   brain: `One Node process is <b>one chef</b>. There are three ways to grow the kitchen:<br>1. Hire <b>prep cooks inside the kitchen</b> (worker threads) for heavy chopping. They share the building and pass plates through a hatch (messages).<br>2. Open <b>more kitchens</b> on the same machine (cluster or PM2: one process per CPU core).<br>3. Open <b>more restaurants</b> (containers or Lambdas behind a load balancer).<br>The question is always: is the bottleneck <b>CPU</b>, or <b>I/O and the number of requests</b>?`,
-  resume: `Your PDF and document work (loan pipelines, report generation) is CPU-heavy: parsing, hashing, image resizing. On AWS you scale horizontally with Lambda concurrency or ECS tasks. Interviewers like "how would you use all 8 cores?" and "worker threads vs cluster vs more pods?".`,
   limits: [
     ['worker_threads', 'Separate V8 isolate + event loop per worker; communicate via postMessage, MessageChannel, SharedArrayBuffer + Atomics'],
     ['Startup cost', 'Tens of ms and several MB per worker — use a pool (piscina), don\'t spawn per request'],

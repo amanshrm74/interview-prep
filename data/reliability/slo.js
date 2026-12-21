@@ -1,7 +1,6 @@
 export default {
   title: 'SLOs, error budgets & incidents',
   brain: `An <b>SLO</b> is a promise with a little slack built in. "99.9% of checkouts succeed in under 500 ms over 30 days" means you're <b>allowed</b> 0.1% bad requests. That allowance is your <b>error budget</b>, a monthly spending allowance for risk. Shipping features spends it, and outages spend it. When it's running out, you <b>slow down and fix reliability</b>. You only wake people up (page) when the budget is <b>burning fast</b>, not for every blip.`,
-  resume: `You've been on call with PagerDuty, Datadog and Splunk. Interviewers like "how do you decide what to alert on?", "walk me through an incident you handled" and "how do you run a postmortem?" Have one incident story ready in the shape detect → mitigate → root cause → follow-ups.`,
   limits: [
     ['SLI', 'Measured ratio of good events / valid events'],
     ['SLO', 'Target for an SLI over a window (e.g. 99.9% / 30 d)'],
@@ -42,7 +41,7 @@ export default {
   connects: [
     { s: 'aws/cloudwatch', dir: 'in', how: 'Metrics, SLO dashboards, alarms (Application Signals SLOs)', why: 'Where SLIs are computed.' },
     { s: 'aws/xray', dir: 'in', how: 'Traces for diagnosis', why: 'Find the slow hop fast.' },
-    { icon: 'r-gear', name: 'Datadog / PagerDuty', dir: 'out', how: 'SLO monitors → on-call paging', why: 'Your production toolchain.' },
+    { icon: 'r-gear', name: 'Datadog / PagerDuty', dir: 'out', how: 'SLO monitors → on-call paging', why: 'The usual production toolchain.' },
     { s: 'ha', dir: 'in', how: 'Architecture sized to the SLO', why: '99.99% needs more redundancy than 99.9%.' },
     { s: 'chaos', dir: 'out', how: 'Test alerts and runbooks', why: 'Practise before the real page.' },
     { s: 'node/performance', dir: 'out', how: 'Latency SLIs', why: 'Performance work targets percentiles.' },

@@ -1,7 +1,6 @@
 export default {
   title: 'Liskov Substitution Principle',
   brain: `If a recipe says "use any <b>milk</b>", then oat milk, cow's milk or almond milk should all work without the cook checking the carton. LSP says a <b>subtype must keep the promises of its parent</b>: it accepts the same inputs, returns what callers expect and doesn't throw surprises. If callers start writing <code>if (x instanceof Special)</code>, the substitution is broken. The classic trap is <b>"is-a" in English but not in behaviour</b>, like a Square extending Rectangle.`,
-  resume: `Payment providers that "implement" refund but throw "not supported", and read-only repositories inheriting a save method, are real-world LSP breaks in Node/TS codebases. Expect the Rectangle/Square question, or "a subclass throws NotImplemented. What principle is violated?"`,
   limits: [
     ['Definition', 'Objects of a subtype must be usable wherever the base type is expected without altering correctness (Barbara Liskov, 1987)'],
     ['Rules', 'Preconditions no stronger; postconditions no weaker; invariants preserved; no new unexpected exceptions'],

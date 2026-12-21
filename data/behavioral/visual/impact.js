@@ -15,13 +15,13 @@ export default {
       "name": "Lambda + SQS migration",
       "steps": [
         {
-          "text": "<b>S</b>: \"A critical document workflow at Algoworks ran on a polling service that [struggled under load]. The business depended on it daily.\"",
+          "text": "<b>S</b>: \"A critical document workflow ran on a polling service that [struggled under load]. The business depended on it daily.\"",
           "+rows": {
             "s": [
               {
                 "c": [
                   "Situation",
-                  "\"A critical document workflow at Algoworks ran on a polling service that [struggled under load]. The business depended on it daily.\""
+                  "\"A critical document workflow ran on a polling service that [struggled under load]. The business depended on it daily.\""
                 ],
                 "id": "r0",
                 "hl": false
@@ -60,13 +60,13 @@ export default {
           }
         },
         {
-          "text": "<b>R</b>: \"10K+ messages/day, [no lost messages, X% faster].\" <b>L</b>: \"Parallel runs + phased cutovers are now my default for risky migrations.\"",
+          "text": "<b>R</b>: \"[N] messages/day, [no lost messages, X% faster].\" <b>L</b>: \"Parallel runs + phased cutovers are now my default for risky migrations.\"",
           "+rows": {
             "s": [
               {
                 "c": [
                   "Result + Learning",
-                  "\"10K+ messages/day, [no lost messages, X% faster].\" <br><b>Learning:</b> \"Parallel runs + phased cutovers are now my default for risky migrations.\""
+                  "\"[N] messages/day, [no lost messages, X% faster].\" <br><b>Learning:</b> \"Parallel runs + phased cutovers are now my default for risky migrations.\""
                 ],
                 "id": "r3",
                 "tone": "green",

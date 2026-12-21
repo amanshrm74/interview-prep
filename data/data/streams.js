@@ -1,7 +1,6 @@
 export default {
   title: 'Redis Pub/Sub & Streams',
   brain: `<b>Pub/Sub is a radio broadcast</b>: whoever is tuned in right now hears the announcement, and anyone who wasn't listening misses it forever. <b>Streams are a logbook</b>: every message is written down with an ID, so a reader can come back later and continue from where they stopped. Readers in a <b>consumer group</b> share the work and tick off ("ack") each entry they finish.`,
-  resume: `Your <b>real-time notification engine</b> (Node.js, Socket.io, Redis pub/sub, PostgreSQL) is exactly this topic. Expect "how do multiple Socket.io servers deliver to a user connected elsewhere?" (Redis adapter / pub/sub), "what if a server was down when the message was published?" (pub/sub drops it, so persist to Postgres or use Streams), and "how would you scale it?".`,
   limits: [
     ['Pub/Sub delivery', 'At-most-once, fire-and-forget, no history; slow subscribers can be disconnected (output buffer limits)'],
     ['Sharded Pub/Sub', '<code>SPUBLISH</code>/<code>SSUBSCRIBE</code> (Redis 7+) to scale channels in Cluster'],
@@ -33,11 +32,11 @@ export default {
     { w: 'Slow subscriber disconnected', why: 'Client output buffer limit exceeded.', fix: 'Fast consumers, offload work to a queue, sharded channels.' },
   ],
   qa: [
-    { q: 'How did your real-time notification engine work?', a: '<p>Clients connect to Socket.io servers behind a load balancer. Events (e.g. order status) are saved to PostgreSQL, then published to Redis. Every Socket.io server is subscribed (Redis adapter) and emits to the user\'s room if that user is connected to it. On reconnect, clients fetch missed notifications from the DB by last-seen ID, because pub/sub alone is at-most-once.</p>' },
+    { q: 'How would you build a real-time notification engine?', a: '<p>Clients connect to Socket.io servers behind a load balancer. Events (e.g. order status) are saved to PostgreSQL, then published to Redis. Every Socket.io server is subscribed (Redis adapter) and emits to the user\'s room if that user is connected to it. On reconnect, clients fetch missed notifications from the DB by last-seen ID, because pub/sub alone is at-most-once.</p>' },
     { q: 'Redis Pub/Sub vs Redis Streams?', a: '<p>Pub/Sub is fire-and-forget broadcast to connected subscribers — no storage, no acks. Streams persist entries with IDs, support consumer groups, acknowledgements, pending lists and reclaiming, giving at-least-once processing and replay within retention.</p>' },
     { q: 'When would you choose SQS or Kafka over Redis Streams?', a: '<p>SQS when you want fully managed durability and scaling without memory concerns. Kafka/Kinesis for high-throughput event logs with long retention, many independent consumers and replay. Redis Streams fit when Redis is already there and volumes/retention are modest.</p>' },
   ],
-  pitch: `Redis offers two messaging styles. <b>Pub/Sub</b> is a low-latency, fire-and-forget broadcast to currently connected subscribers. It's perfect for scaling Socket.io across servers, but it's at-most-once, so in my notification engine I persisted events in PostgreSQL and let clients catch up on reconnect. <b>Streams</b> are a persisted log with consumer groups, acks and claiming of stuck messages, which gives at-least-once processing with idempotent handlers. For long retention or very high volume I'd move to SQS, Kinesis or Kafka.`,
+  pitch: `Redis offers two messaging styles. <b>Pub/Sub</b> is a low-latency, fire-and-forget broadcast to currently connected subscribers. It's perfect for scaling Socket.io across servers, but it's at-most-once, so for notifications I also persist events in PostgreSQL and let clients catch up on reconnect. <b>Streams</b> are a persisted log with consumer groups, acks and claiming of stuck messages, which gives at-least-once processing with idempotent handlers. For long retention or very high volume I'd move to SQS, Kinesis or Kafka.`,
   related: ['redis', 'aws/sqs', 'aws/sns', 'caching'],
   connects: [
     { s: 'redis', dir: 'both', how: 'Same server, different commands', why: 'Messaging alongside caching and rate limiting.' },

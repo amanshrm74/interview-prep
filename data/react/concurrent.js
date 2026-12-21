@@ -1,7 +1,6 @@
 export default {
   title: 'Concurrent features',
   brain: `Old React was a <b>cook who couldn't stop mid-recipe</b>. Once a big render started, a new urgent order (a keystroke) had to wait. Concurrent React can <b>pause</b> a low-priority dish, serve the urgent one, then resume or throw away the stale work. You label the work. A <b>transition</b> means "this can wait". <b>Suspense</b> means "show this placeholder while that part isn't ready". A <b>View Transition</b> means "animate between the old and new screen instead of jumping".`,
-  resume: `Search-as-you-type over big lists, switching tabs on dashboards, and showing skeletons while sections load are concurrent features. Expect "what does startTransition do?", "useTransition vs useDeferredValue?" and "how does Suspense work?"`,
   limits: [
     ['startTransition / useTransition', 'Mark updates as non-urgent; isPending flag'],
     ['useDeferredValue', 'Render with a lagging copy of a value; same effect when you don\'t own the setter'],

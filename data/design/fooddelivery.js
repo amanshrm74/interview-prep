@@ -1,7 +1,6 @@
 export default {
   title: 'Food delivery platform',
   brain: `Picture a <b>city-wide restaurant dispatcher</b>. Customers browse menus (read-heavy, cached). An order is a <b>journey with stages</b> (placed → paid → accepted → picked up → delivered), coordinated like a relay race (a saga) so every hand-off is tracked and reversible. Riders are <b>moving dots on a map</b> that report every few seconds; matching finds the best nearby dot, and customers watch their dot move live.`,
-  resume: `This is your running example across the site: Lambda + SQS from Algoworks, Socket.io + Redis for live tracking, idempotent payments, DynamoDB/Postgres choices. Expect the full design and deep dives on rider matching, location ingestion and payment consistency.`,
   limits: [
     ['Scale (example)', '10M daily users · ~1k orders/s peak · 200k active riders'],
     ['Location updates', '200k riders ÷ 4 s ≈ 50k writes/s, short-lived data'],

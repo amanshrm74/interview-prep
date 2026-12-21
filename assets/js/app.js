@@ -5,6 +5,7 @@ import { getTodayPlan, completeItem, addOneMore, isDue, todayStr, markWeak } fro
 import { getSchedule, recordLearned, setStart, setTarget, fmtDate, daysBetween } from './schedule.js?v=__V__';
 import { buildQuiz, quizHistory, saveResult, streak } from './quiz.js?v=__V__';
 import { renderPracticals, renderPractical, suggestPractical, pracCard, practicalsFor, pracState } from './practicals.js?v=__V__';
+import { mountAngle, mountHomeCard, renderResumePage, withPack } from './resume.js?v=__V__';
 import { practicals as PRACS } from '../../data/practicals/index.js?v=__V__';
 
 const ICON = (n) => `assets/icons/${n}.svg`;
@@ -93,7 +94,7 @@ function renderHome(opts = {}) {
 
   $('#main').innerHTML = `
     <h1>Dev Interview Prep</h1>
-    <p class="lead">Senior Backend / Full-stack · Node.js · TypeScript · AWS · AI integration. Every concept: a picture to remember, an interactive visual, then the interview answer.</p>
+    <p class="lead">Backend and full-stack: Node.js, TypeScript, AWS, databases, system design and AI. Every concept: a picture to remember, an interactive visual, then the interview answer.</p>
     <section class="today">
       <div class="td-head"><div><h2>Today's plan</h2><div class="muted">${date} · a mix from different topics, fixed for today</div></div>
         <label class="td-budget">Time today <select id="budget">${BUDGETS.map(([v, l]) => `<option value="${v}"${v === st.budget ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
@@ -115,6 +116,7 @@ function renderHome(opts = {}) {
       <div class="ov-notes">${learned < total ? '' : '✅ Everything covered. Daily plans now keep it fresh with reviews and drills · '}${dueTomorrow} review${dueTomorrow === 1 ? '' : 's'} due tomorrow</div>
       ${scheduleCard(sc)}
     </section>
+    <section class="home-prac" id="resumeCard"></section>
     ${(() => {
       const ps = pracState(), pDone = PRACS.filter((x) => ps[x.id]?.status === 'done').length, nx = suggestPractical();
       return `<section class="home-prac"><div class="ov-row"><h2>🧪 Practicals</h2><a href="practicals.html">All ${PRACS.length} ›</a></div>
@@ -131,6 +133,7 @@ function renderHome(opts = {}) {
       return t.soon ? `<div class="card soon">${inner}</div>` : `<a class="card" href="topic.html?t=${t.id}">${inner}</a>`;
     }).join('')}</div>`;
 
+  mountHomeCard($('#resumeCard'));
   $('#budget').onchange = (e) => renderHome({ budget: +e.target.value });
   $('#addMore').onclick = () => { addOneMore(PLAN_LESSONS, store.get()); renderHome(); };
   const scS = $('#scStart'), scT = $('#scTarget');
@@ -232,10 +235,11 @@ async function renderLearn(tid = params.get('t'), sid = params.get('s')) {
   document.title = `${meta.title} · Dev Interview Prep`;
   crumbs(`<a href="index.html">Home</a> › <a href="topic.html?t=${t.id}">${esc(t.title)}</a>`);
 
-  const { default: c } = await import(`../../data/${t.id}/${meta.id}.js?v=__V__`);
+  let { default: c } = await import(`../../data/${t.id}/${meta.id}.js?v=__V__`);
   // the lesson's own visual (data/<topic>/visual/<id>.js); lessons without scenarios there use their architecture scene
   let vis = null;
   try { vis = (await import(`../../data/${t.id}/visual/${meta.id}.js?v=__V__`)).default; } catch (e) { /* none */ }
+  ({ c, vis } = withPack(key, c, vis));
   let connects = c.connects;
   if (!connects && t.id === 'aws') { try { connects = (await import(`../../data/${t.id}/extra/${meta.id}.js?v=__V__`)).default.connects; } catch (e) { /* none */ } }
   const { fromScene } = await import('./viz/arch.js?v=__V__');
@@ -258,7 +262,7 @@ async function renderLearn(tid = params.get('t'), sid = params.get('s')) {
   const panels = {
     qa: `<div class="pitch"><b>Your 30-second answer</b>${c.pitch}</div>
       ${c.qa.map((x) => `<details class="qa"><summary>${x.q}</summary><div class="a">${x.a}</div></details>`).join('')}
-      ${c.resume ? `<div class="resume"><b>Your resume angle</b>${c.resume}</div>` : ''}`,
+      <div class="resume" id="angle"></div>`,
     how: `<div class="concepts">${c.concepts.map((x) => `<div class="card concept"><h3>${x.h}</h3>${x.html}</div>`).join('')}</div>
       <div class="two"><div class="card use"><h3>Use it when</h3><ul>${c.use.map((x) => `<li>${x}</li>`).join('')}</ul></div>
       <div class="card avoid"><h3>Think twice when</h3><ul>${c.avoid.map((x) => `<li>${x}</li>`).join('')}</ul></div></div>`,
@@ -305,6 +309,7 @@ async function renderLearn(tid = params.get('t'), sid = params.get('s')) {
 
   document.querySelectorAll('.dtabs button').forEach((b) => { b.onclick = () => openPanel(b.dataset.p); });
   openPanel(lastPanel);
+  mountAngle($('#angle'), key, meta);
   $('#done').onchange = (e) => {
     markLearned(key, e.target.checked);
     const pb = $('#planbar'); if (pb) { pb.outerHTML = planBanner(key); wirePlanBanner(key); }
@@ -595,7 +600,7 @@ async function renderQuiz() {
 }
 
 const page = document.body.dataset.page;
-({ home: renderHome, topic: renderTopic, learn: renderLearn, quiz: renderQuiz, practicals: renderPracticals, practical: renderPractical })[page]?.();
+({ home: renderHome, topic: renderTopic, learn: renderLearn, quiz: renderQuiz, practicals: renderPracticals, practical: renderPractical, resume: renderResumePage })[page]?.();
 
 // coming back with the Back button shows a cached page: refresh the plan so ticks made on a lesson appear
 window.addEventListener('pageshow', (e) => { if (e.persisted && page === 'home') renderHome(); });

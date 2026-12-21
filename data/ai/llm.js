@@ -1,7 +1,6 @@
 export default {
   title: 'How LLMs work (for engineers)',
   brain: `An LLM is a <b>very well-read autocomplete</b>. It reads your text as <b>tokens</b> (word pieces) and predicts the next token, then the next, one at a time, each choice depending on everything before it. Everything it can "see" right now must fit on one <b>desk</b>, the <b>context window</b>. That desk holds your instructions, the conversation, any documents you paste and the answer it's writing. It has <b>no memory</b> between calls and no live knowledge beyond its training, unless you put it on the desk. <b>Temperature</b> is how adventurous it is when choosing between likely next words.`,
-  resume: `In your AI loan-document pipeline and agentic workflows (OpenAI API), you made exactly these trade-offs: what fits in context, token cost per document, deterministic extraction vs creative text. Interviewers ask "explain how an LLM generates text", "why does it hallucinate?" and "what's a context window and why does it matter?"`,
   limits: [
     ['Tokens', '~4 characters / ~0.75 English words per token; billed separately for input and output'],
     ['Context window', 'Hundreds of thousands of tokens on modern models — but cost, latency and "lost in the middle" grow with size'],
@@ -37,7 +36,7 @@ export default {
     { q: 'What is a context window?', a: '<p>The maximum number of tokens the model can consider in one call — system prompt, history, documents and its own output together. It bounds what the model can "see"; larger contexts cost more and can dilute attention.</p>' },
     { q: 'Why do LLMs hallucinate and how do you reduce it?', a: '<p>They optimise for plausible continuations, not truth, so missing or ambiguous information produces fluent guesses. Reduce it by grounding (RAG, tools), asking for citations, allowing "unknown", using structured outputs validated by code, lower temperature, evals, and human review for high-stakes outputs.</p>' },
   ],
-  pitch: `I treat an LLM as a stateless next-token predictor with a bounded context window. Everything it needs, from instructions and examples to retrieved documents and tool results, has to be in context, and I pay for every token in and out. It optimises for plausible text, not truth, so in my loan-document pipeline I grounded it in the OCR text, allowed explicit "not found" answers, validated outputs with code, and routed low-confidence cases to humans. Low temperature for extraction, and reasoning models only where multi-step thinking pays for its latency.`,
+  pitch: `I treat an LLM as a stateless next-token predictor with a bounded context window. Everything it needs, from instructions and examples to retrieved documents and tool results, has to be in context, and I pay for every token in and out. It optimises for plausible text, not truth, so for something like document extraction I ground it in the source text, allow explicit "not found" answers, validate outputs with code, and route low-confidence cases to humans. Low temperature for extraction, and reasoning models only where multi-step thinking pays for its latency.`,
   related: ['prompting', 'apis', 'rag', 'llmops'],
   connects: [
     { s: 'prompting', dir: 'out', how: 'What you put in context', why: 'Shapes every output.' },

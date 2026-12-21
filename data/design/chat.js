@@ -1,7 +1,6 @@
 export default {
   title: 'Chat / messaging',
   brain: `A chat system is a <b>post office plus phone lines</b>. When both people are online, messages travel over open lines (WebSockets) in milliseconds. But every message is first <b>written in the ledger</b> (stored with an ordered id per conversation), so a phone that was off can catch up later, and a push notification nudges it awake. Ticks (sent ✓, delivered ✓✓, read 🔵) are just small receipts travelling back the same way.`,
-  resume: `Your Socket.io + Redis notification engine gives you the connection layer. Also relevant: rider–customer chat in the food-delivery example. Expect ordering, offline delivery, receipts, group chat fan-out and presence.`,
   limits: [
     ['Ordering', 'Per conversation: a monotonically increasing sequence (server-assigned)'],
     ['Storage pattern', 'Partition by conversation_id, sort by sequence (Cassandra/DynamoDB/Postgres partitions)'],

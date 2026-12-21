@@ -1,7 +1,6 @@
 export default {
   title: 'Embeddings & vector search',
   brain: `An embedding model turns text into a <b>point on a giant map of meaning</b>, a list of hundreds or thousands of numbers. Texts that mean similar things land <b>close together</b>, even with different words ("refund not received" sits near "money not credited back"). Vector search means <b>"find the nearest points to my question's point"</b>. With millions of points you can't measure every distance, so indexes like HNSW take clever shortcuts (approximate nearest neighbours).`,
-  resume: `RAG over policy documents, semantic search over orders or tickets, and duplicate detection all build on this. On AWS you'd use Bedrock embedding models with S3 Vectors, OpenSearch, Aurora pgvector or similar. Expect "what are embeddings?", "cosine similarity?", "which vector store would you use?" and "why hybrid search?"`,
   limits: [
     ['Dimensions', 'Typically 256–3,072 floats per vector; some models support shorter (Matryoshka) vectors'],
     ['Similarity', 'Cosine similarity / dot product (normalised vectors) / Euclidean'],

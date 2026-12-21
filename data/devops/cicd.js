@@ -1,7 +1,6 @@
 export default {
   title: 'CI/CD pipelines',
   brain: `A CI/CD pipeline is an <b>assembly line with quality gates</b>. Every change goes through the same stations: install, lint, test, build, scan. It's packaged <b>once</b> into a labelled box (an artifact or image tagged with the commit). That same box moves through staging, then production. Each gate can stop the line, so a broken change never reaches customers, and every release is <b>boring and repeatable</b>.`,
-  resume: `You've worked with CI/CD for Node services and serverless stacks (GitHub Actions/CodePipeline, CDK or SAM deploys), and this interview-prep site itself deploys through GitHub Actions to Pages. Expect "walk me through your pipeline", "CI vs CD vs continuous deployment?" and "how do you keep pipelines fast and secure?"`,
   limits: [
     ['CI', 'Integrate and verify every change automatically'],
     ['Continuous delivery', 'Every green main is deployable (deploy may be a button)'],

@@ -1,7 +1,6 @@
 export default {
   title: 'Clean architecture & Repository',
   brain: `Picture an <b>onion</b>. At the centre are your <b>business rules</b> (entities and use cases), written in plain TypeScript with no Express, no Postgres, no AWS SDK. Around them are <b>ports</b> (interfaces the core needs). On the outside are <b>adapters</b>: HTTP controllers, Lambda handlers, Postgres repositories, SQS publishers. The one rule is that <b>dependencies point inward</b>. The core never imports the outside. You can then swap Express for Lambda, or Postgres for DynamoDB, without touching what the business actually does.`,
-  resume: `Serverless backends (Lambda handlers as thin adapters), repositories over Postgres/DynamoDB, and swapping LLM providers in the loan pipeline. Expect "how do you structure a Node backend?", "what is hexagonal architecture?", "what's the Repository pattern?" and "is this over-engineering for a small service?"`,
   limits: [
     ['Layered', 'Presentation → service → data access; simple, common'],
     ['Hexagonal (ports & adapters)', 'Core with ports; adapters for each technology (Cockburn)'],

@@ -1,7 +1,6 @@
 export default {
   title: 'Amazon VPC',
   brain: `Picture a <b>gated housing society</b>. The society (VPC) has its own address range. Some lanes face the main road (<b>public subnets</b>: the reception, the load balancer). Others are deep inside, with no gate of their own (<b>private subnets</b>: app servers, the database). The main gate is the <b>Internet Gateway</b>. Residents on inner lanes can go out to shop through a <b>one-way exit</b> (NAT gateway), but outsiders can't walk in that way. Every house has its own guard with a guest list (<b>security group</b>), and every lane has a checkpoint (<b>NACL</b>).`,
-  resume: `Healthcare systems like Pivot Smartflow (hospital data) usually need <b>private networking</b>: databases in private subnets, VPC endpoints so traffic to AWS services never crosses the internet, and tightly scoped security groups. Interviewers like asking "where would your Lambda/RDS live and how does it reach the internet?"`,
   scene: {
     elevation: 55,
     nodes: [
